@@ -98,4 +98,10 @@
 
 遊戲由靜態檔案組成。主分支係 `main`，GitHub Pages 會發佈 `gh-pages` 分支嘅根目錄。更新遊戲時將測試過嘅版本同步到 `gh-pages`，保留 `.nojekyll` 同 `a/` 素材目錄。用 HTTP 或 HTTPS 載入遊戲，離線戰鬥程式先可以正常讀取檔案。
 
+大陸線路如果打不開 GitHub Pages，可以用 Netlify 發佈同一套靜態檔。根目錄已有 `netlify.toml`，發佈目錄就係倉庫根目錄，唔使另外編譯。登入 Netlify 之後，可以用下面按鈕連上呢個 GitHub 倉庫，之後每次推送都會自動更新：
+
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/heymian-dotcom/crimson-moon-blade-9999)
+
+未登入就用指令部署時，Netlify 會先加臨時密碼，而且一小時內要認領，否則網址會失效。認領之後如果專案係私人，要喺 Netlify 將訪客權限改做 Public，大陸玩家先可以免密碼打開。遊戲素材全部放喺本站，唔依賴 Google Fonts 或其他境外字型 CDN。
+
 用 `node --test tests/attacks.cjs tests/challenge.cjs tests/equipment.cjs tests/field-kings.cjs tests/world-kings.cjs` 檢查戰鬥、地圖、存檔、定時刷新、行會召集、搶王、PK 掉裝、連戰同掛機門檻。長程平衡測試用 `node tests/campaign.cjs 0`，職業編號 0、1、2 分別代表戰士、法師、道士，加上 `team` 可以模擬組隊。
