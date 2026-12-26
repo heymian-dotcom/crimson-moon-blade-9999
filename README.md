@@ -22,8 +22,12 @@
 
 ## iPhone 同存檔
 
-用 Safari 開遊戲，亦可以經分享選單「加入主畫面」。進度用瀏覽器本機儲存。不同網址、瀏覽器或者裝置唔會自動同步，清除網站資料會刪除進度。
+用 iPhone 相機掃下面嘅 QR Code，就可以喺 Safari 開遊戲。想下次快啲進入，可以喺分享選單揀「加入主畫面」。
+
+<a href="https://heymian-dotcom.github.io/crimson-moon-blade-9999/"><img src="play-qr.png" width="186" height="186" alt="掃碼玩赤月斬魂"></a>
+
+進度儲喺本機瀏覽器。轉網址、瀏覽器或者裝置唔會自動同步，清除網站資料會刪除進度。
 
 ## 網頁部署
 
-遊戲由靜態檔案組成。GitHub Pages 使用 main 分支嘅根目錄，保留 .nojekyll 同 a 目錄。用 HTTP 或 HTTPS 載入遊戲，確保離線戰鬥程式可以正常讀取檔案。
+遊戲由靜態檔案組成。主分支係 `main`，GitHub Pages 會發佈 `gh-pages` 分支嘅根目錄。更新遊戲時將測試過嘅版本同步到 `gh-pages`，保留 `.nojekyll` 同 `a/` 素材目錄。用 HTTP 或 HTTPS 載入遊戲，離線戰鬥程式先可以正常讀取檔案。
