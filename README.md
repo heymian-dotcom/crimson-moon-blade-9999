@@ -1,6 +1,6 @@
 # 赤月斬魂 · 神裝覺醒
 
-[立即遊玩](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10)　·　[去赤月城外搶龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#field-dragon)　·　[揀地圖搶王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#field)　·　[睇野外搶王實戰](https://heymian-dotcom.github.io/crimson-moon-blade-9999/field-kings.mp4)
+[立即遊玩](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1)　·　[去赤月城外搶龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field-dragon)　·　[揀地圖搶王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field)　·　[睇野外搶王實戰](https://heymian-dotcom.github.io/crimson-moon-blade-9999/field-kings.mp4)
 
 手機同電腦瀏覽器都玩到嘅單人動作 RPG。由六境野外打到九層副本，再同電腦玩家組隊攻城。
 
@@ -10,12 +10,12 @@
 
 | 直接去搶王 | 點拆招 |
 | --- | --- |
-| [赤月城外 · 赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#field-dragon) | 等佢起跳先閃開爪印，再穿過龍息之間嘅空隙。 |
-| [霜河驛 · 霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#field-wolf) | 打橫閃第一撲，留力避第二撲。 |
-| [忘川古渡 · 冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#field-serpent) | 大浪到之前，行入寫住「生」嘅位置。 |
-| [沙海綠洲 · 浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#field-phoenix) | 點熄三粒鳳卵，反震破防。 |
-| [桃花塢 · 九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#field-fox) | 睇實真身同兩個分身，避開交叉射嚟嘅狐火。 |
-| [南天門 · 滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#field-emperor) | 等天劍鎖定位置先走，或者撳亮金光嘅防技擋劍。 |
+| [赤月城外 · 赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field-dragon) | 等佢起跳先閃開爪印，再穿過龍息之間嘅空隙。 |
+| [霜河驛 · 霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field-wolf) | 打橫閃第一撲，留力避第二撲。 |
+| [忘川古渡 · 冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field-serpent) | 大浪到之前，行入寫住「生」嘅位置。 |
+| [沙海綠洲 · 浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field-phoenix) | 點熄三粒鳳卵，反震破防。 |
+| [桃花塢 · 九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field-fox) | 睇實真身同兩個分身，避開交叉射嚟嘅狐火。 |
+| [南天門 · 滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field-emperor) | 等天劍鎖定位置先走，或者撳亮金光嘅防技擋劍。 |
 
 以上係各境起點。已經喺同一境野外嘅話，會就地開戰。想指定另一張已解鎖嘅野外地圖，撳「世界」揀地圖再撳「傳送爭王」。
 
@@ -34,7 +34,7 @@
 | 法師 | 拖放火牆封路，召喚冰風暴 | 直列火牆變成十字火海 |
 | 道士 | 召喚神獸、施毒、治癒 | 神獸由幼獅進化成每擊噴火嘅龍獸 |
 
-[試穿天帝裝備](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#trial)　·　[三職技能對比片](https://heymian-dotcom.github.io/crimson-moon-blade-9999/evolution.html)
+[試穿天帝裝備](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#trial)　·　[三職技能對比片](https://heymian-dotcom.github.io/crimson-moon-blade-9999/evolution.html)
 
 ## 開始玩
 
@@ -69,12 +69,12 @@
 
 | 挑戰首領 | 留意佢點出招 |
 | --- | --- |
-| [赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#dragon) | 先伏低儲力再飛撲，閃開落點，再避散射龍息 |
-| [霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#wolf) | 繞側撲咬，打橫走出冰爪路徑，十字斬就斜走 |
-| [冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#serpent) | 行入青色「生」字陣，等海嘯過去 |
-| [浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#phoenix) | 直接點熄每一粒鳳卵，留意佢展翅射火羽 |
-| [九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#fox) | 三個分身之中，只點腳下寫住金色「真」字嗰個 |
-| [滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10#emperor) | 天劍會追住你，等防技掣亮金光，撳護體、魔法盾或者治癒術擋劍 |
+| [赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#dragon) | 先伏低儲力再飛撲，閃開落點，再避散射龍息 |
+| [霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#wolf) | 繞側撲咬，打橫走出冰爪路徑，十字斬就斜走 |
+| [冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#serpent) | 行入青色「生」字陣，等海嘯過去 |
+| [浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#phoenix) | 直接點熄每一粒鳳卵，留意佢展翅射火羽 |
+| [九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#fox) | 三個分身之中，只點腳下寫住金色「真」字嗰個 |
+| [滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#emperor) | 天劍會追住你，等防技掣亮金光，撳護體、魔法盾或者治癒術擋劍 |
 
 試煉、修羅、煉獄各有過關、無傷、速勝三粒星，可以分開幾次攞，合共 54 星。首勝開通「六王連戰」，每勝一場即袋裝備。下一場之前可以補命、加碼，或者即刻開匣收手。輸咗只會失去未開嘅連戰寶匣。
 

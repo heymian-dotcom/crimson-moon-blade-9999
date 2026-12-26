@@ -21,7 +21,18 @@ class Painter{
  center(dt=0){
  const h=this.g.hero
  this.x=this.w*.5-h.x*this.u;this.y=this.h*(this.w<this.h?.506:.544)-h.y*this.v
- if(!this.g.contest){this.focusOn=null;return}
+ if(!this.g.contest){
+  this.focusOn=null
+  // Give a king approached on foot enough room on a narrow portrait screen.
+  // The ground transform remains the source of truth for touch coordinates.
+  const m=this.g.roamer
+  if(m?.scouted&&!this.g.auto&&!this.g.social.war&&!this.g.social.duel){
+   const edge=this.w/(2*this.u)-2.18,dx=h.x-m.x
+   const shift=clamp(dx-clamp(dx,-edge,edge),-1.72,1.72)
+   this.x+=shift*this.u*clamp((5.7-dist(m,h))/1.5,0,1)
+  }
+  return
+ }
  // Frame the duel inside the moving crowd, keeping the hero near the stick's
  // centreline. Follow the ground position, never the height of a flying boss.
  const f=this.g.contest,subject=f.pursue||(!f.boss.dead?f.boss:f.seek||f.carrier()||h)

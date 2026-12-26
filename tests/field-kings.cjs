@@ -83,6 +83,25 @@ test('walking to a king uses normal movement on all 36 maps and waits for the fi
   assert(g.chasing===g.contest.boss)
  }
 })
+test('a fractional final step clears map navigation and fires a destination action exactly once',()=>{
+ const g=character(0,1),events=[]
+ stockRoamer(g)
+ g.emit=(k,a)=>{if(k==='interact')events.push(a)}
+ for(const fps of [24,30,60,90,120]){
+  for(const gap of [.0899,.0901,.09219,.095,.09999,.1,.10001,.14]){
+   assert(walkToRoamer(g))
+   const target={...g.goTo}
+   Object.assign(g.hero,point(target.x-gap/Math.SQRT2,target.y+gap/Math.SQRT2))
+   const action=fps+'/'+gap
+   g.intent=action
+   const count=events.length
+   for(let t=0;t<9;t++)g.navigate(1/fps)
+   assert(!g.goTo&&!g.follow&&!g.way.length,'finished at '+action)
+   assert(dist(g.hero,target)<=.10001)
+   assert.deepEqual(events.slice(count),[action])
+  }
+ }
+})
 test('a wandering king can be engaged with a targeted spell, but walking past and farming are safe',()=>{
  const g=character(12,1)
  stockRoamer(g)

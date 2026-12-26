@@ -597,7 +597,7 @@ function settle(){
  loop()
  }
  try{
- worker=new Worker('idle.js?v=10')
+ worker=new Worker('idle.js?v=10.1')
  worker.onmessage=e=>{snap=e.data.state;el('progress',e.data.percent+'%');if(e.data.done)finish(snap)}
  worker.onerror=fallback;worker.postMessage({state:S,...debt})
  }catch{fallback()}

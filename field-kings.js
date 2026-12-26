@@ -49,7 +49,10 @@ function patrolFieldKing(g,dt){
   }
   return
  }
- if(d>6)m.watching=false
+ if(d>6){
+  m.watching=false
+  if(!g.goTo)m.scouted=false
+ }
  if(m.gate||d>18)return
  m.phase+=dt*.46
  const a=m.phase,b=m.origin
@@ -94,6 +97,7 @@ function walkToRoamer(g){
  if(!m||g.contest||g.social.war||g.social.duel||g.wait||g.stun)return false
  // Stop to one side so the player still sees the king and can walk past.
  // Ordinary pathfinding, monsters, quests and ground pickups stay active.
+ m.scouted=true
  g.tap(fieldExit(g.land,m.origin,-.46,2.45))
  return true
 }

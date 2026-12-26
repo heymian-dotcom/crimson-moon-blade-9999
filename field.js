@@ -1,6 +1,9 @@
 'use strict'
 const rnd=Math.random, rand=n=>Math.floor(rnd()*n),choose=a=>a[rand(a.length)]
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+// A destination must count as reached as soon as pathfinding can discard
+// its last waypoint, including fractional steps on a diagonal.
+const waypointReach=.10
 function rng(s){return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 function saveBase(old={}){
  return {v:2,n:0,raid:false,hard:false,level:1,xp:0,gold:1500+(old.gold||0),jade:32+(old.jade||0),k:0,boss:0,seconds:0,
@@ -430,7 +433,7 @@ class Adventure{
  followPath(actor,path,amt){
  if(!path.length)return false
  let p=path[0]
- if(dist(actor,p)<.10){path.shift();p=path[0]}
+ if(dist(actor,p)<=waypointReach){path.shift();p=path[0]}
  if(!p)return false
  return this.move(actor,p.x-actor.x,p.y-actor.y,amt)
  }
@@ -614,7 +617,8 @@ class Adventure{
  if(m){
  this.target=m;p=m;range=this.s.job?this.job.range-.55:1.62
  }
- if(p&&dist(h,p)>range+.09||m&&!this.land.clear(h,m)){
+ const reach=m?range+.09:waypointReach
+ if(p&&dist(h,p)>reach||m&&!this.land.clear(h,m)){
  if(!this.way.length||this.follow!==p||this.repath<=0){
  this.route(p);this.follow=p
  if(dist(h,p)<1.6&&this.land.clear(h,p))this.way=[point(p.x,p.y)]
