@@ -1,30 +1,36 @@
 # 赤月斬魂 · 神裝覺醒
 
-[立即遊玩](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1)　·　[去赤月城外搶龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field-dragon)　·　[揀地圖搶王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field)　·　[睇野外搶王實戰](https://heymian-dotcom.github.io/crimson-moon-blade-9999/field-kings.mp4)
+[即刻截擊敵會](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#rally)　·　[揀地圖守王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#field)　·　[睇行會搶王實戰](https://heymian-dotcom.github.io/crimson-moon-blade-9999/guild-war.mp4)　·　[由主線開始](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11)
 
 手機同電腦瀏覽器都玩到嘅單人動作 RPG。由六境野外打到九層副本，再同電腦玩家組隊攻城。
 
-## 野外爭王
+## 行會搶王
 
-36 張野外地圖都有當區大王。打開右上角小地圖，點「王」字就會行過去，到咗再點隻王或者出招。想即刻開打，可以撳「野外爭王」揀一隻王，再撳「追王」。原圖嘅怪物同隊友都會留低，四個電腦對手會分批趕到。行過或者掛機打小怪唔會自動開戰。
+36 張野外圖各有一隻大王，每 2 分鐘刷新一次，六境起點相隔 20 秒。每輪會有一至兩個電腦行會出動，合共 2 至 6 個人。你未到場，佢哋已經會搶先開打。去得遲，王可以畀人打死。
+
+- **直接去截擊**　撳右上「野外爭王」睇六境戰況。「截擊敵會」會帶你去一場打緊嘅仗。「各圖戰報」可以揀已解鎖嘅地圖，睇領先行會、人數同王血。
+- **喺原圖守王**　王死咗，撳地圖卡再揀「前往刷新點守候」。等旗邊倒數完就會見到王。王仲在生，就可以點小地圖上嘅「王」字行過去，睇準時機先點佢或者出招。行過或者掛機打小怪唔會自動開戰。
+- **發行會令**　入場撳「行會令」。行近有敵會搶緊嘅王，未出手都可以就地叫人。撳完之後，散人可以即場揀會加入，會籍會保留。每輪可以召集一次，通常叫到 3 人，升到堂主最多 4 人。同門會分批到，唔佔組隊位。已經跟隊或者等緊復活嘅人唔會重複出現。
+- **叫人清場**　召集預設和平。撳「開PK清場」，揀敵人，戰士會突進、法師會群攻，道士會幫手補血。敵會都會叫附近同門掩護。撳「追王」改為集火大王，或者喺「行會指揮」落令護主回血。轉指令之後 PK 仍然開住，要脫戰四秒先可以撳「停 PK」。
+- **保留進度**　單人世界按本機存檔計時。你轉圖或者重開遊戲，同一輪會保留王血、參戰傷害、已打低嘅對手同召集紀錄。其他地圖嘅行會繼續搶，唔會自動派裝畀你。主線要過關嘅尾王可以即刻再戰，唔使等刷新。
 
 | 直接去搶王 | 點拆招 |
 | --- | --- |
-| [赤月城外 · 赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field-dragon) | 等佢起跳先閃開爪印，再穿過龍息之間嘅空隙。 |
-| [霜河驛 · 霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field-wolf) | 打橫閃第一撲，留力避第二撲。 |
-| [忘川古渡 · 冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field-serpent) | 大浪到之前，行入寫住「生」嘅位置。 |
-| [沙海綠洲 · 浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field-phoenix) | 點熄三粒鳳卵，反震破防。 |
-| [桃花塢 · 九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field-fox) | 睇實真身同兩個分身，避開交叉射嚟嘅狐火。 |
-| [南天門 · 滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#field-emperor) | 等天劍鎖定位置先走，或者撳亮金光嘅防技擋劍。 |
+| [赤月城外 · 赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#field-dragon) | 等佢起跳先閃開爪印，再穿過龍息之間嘅空隙。 |
+| [霜河驛 · 霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#field-wolf) | 打橫閃第一撲，留力避第二撲。 |
+| [忘川古渡 · 冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#field-serpent) | 大浪到之前，行入寫住「生」嘅位置。 |
+| [沙海綠洲 · 浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#field-phoenix) | 點熄三粒鳳卵，反震破防。 |
+| [桃花塢 · 九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#field-fox) | 睇實真身同兩個分身，避開交叉射嚟嘅狐火。 |
+| [南天門 · 滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#field-emperor) | 等天劍鎖定位置先走，或者撳亮金光嘅防技擋劍。 |
 
-以上係各境起點。已經喺同一境野外嘅話，會就地開戰。想指定另一張已解鎖嘅野外地圖，撳「世界」揀地圖再撳「傳送爭王」。
+以上係各境起點。已經喺同一境野外嘅話，會就地開戰。想指定另一張已解鎖嘅野外地圖，撳「各圖戰報」再揀地圖。
 
-1. **搶歸屬**　你同隊友合計傷害。王倒地一刻，仲企得起身、傷害最高嗰方優先執兩件至尊。唔使爭尾刀。裝備未達標要隔幾秒點王或出招續破盾，迎戰章節尾王仲要親手打出至少 16% 傷害同奪王先可以過關。
+1. **搶歸屬**　你、隊友同叫到場嘅同門合計傷害，敵會亦各自合計。王倒地一刻，仲有人企得起身、傷害最高嗰方優先執兩件至尊。唔使爭尾刀。裝備未達標要隔幾秒點王或出招續破盾，迎戰章節尾王仲要親手打出至少 16% 傷害同奪王先可以過關。
 2. **執神裝**　王會爆六件裝。頭三秒有兩件留畀贏家，其餘鬥快執。可以行近、點件裝或者撳「搶神裝」。離開戰場前記得執晒想要嘅裝。
 3. **攔途截寶**　預設和平。撳「開 PK」就可以喺原圖打紅名，隻王照樣出招。撳「揀對手」或者直接點人。擊敗帶寶嘅對手，原件裝備會再跌落地。對手走甩咗就去「行會 → 奪寶追擊」，每個對手喺每個職業保留最近一袋。
 4. **保住身上裝備**　PK 畀電腦對手打低會跌一件已穿裝備，原職業復仇或者花 500 金幣可以攞返。畀怪物或大王打低唔會跌裝。開 PK 期間要手動打，脫戰四秒可以停手。
 
-人多睇唔清，可以打開右上角小地圖搵「寶」字，揀名單上嘅對手。和平時只會標記，開咗 PK 就會直接追擊。電腦爭王期間撳 K 追王、P 開關 PK、T 換對手、X 搶裝、M 查戰況。
+人多睇唔清，可以打開右上角小地圖搵「寶」字，揀名單上嘅對手。和平時只會標記，開咗 PK 就會直接追擊。用電腦玩可以撳 G 發行會令、K 追王、P 開關 PK、T 換對手、X 搶裝、M 查戰況。
 
 ## 揀職業
 
@@ -34,7 +40,7 @@
 | 法師 | 拖放火牆封路，召喚冰風暴 | 直列火牆變成十字火海 |
 | 道士 | 召喚神獸、施毒、治癒 | 神獸由幼獅進化成每擊噴火嘅龍獸 |
 
-[試穿天帝裝備](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#trial)　·　[三職技能對比片](https://heymian-dotcom.github.io/crimson-moon-blade-9999/evolution.html)
+[試穿天帝裝備](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#trial)　·　[三職技能對比片](https://heymian-dotcom.github.io/crimson-moon-blade-9999/evolution.html)
 
 ## 開始玩
 
@@ -69,12 +75,12 @@
 
 | 挑戰首領 | 留意佢點出招 |
 | --- | --- |
-| [赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#dragon) | 先伏低儲力再飛撲，閃開落點，再避散射龍息 |
-| [霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#wolf) | 繞側撲咬，打橫走出冰爪路徑，十字斬就斜走 |
-| [冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#serpent) | 行入青色「生」字陣，等海嘯過去 |
-| [浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#phoenix) | 直接點熄每一粒鳳卵，留意佢展翅射火羽 |
-| [九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#fox) | 三個分身之中，只點腳下寫住金色「真」字嗰個 |
-| [滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=10.1#emperor) | 天劍會追住你，等防技掣亮金光，撳護體、魔法盾或者治癒術擋劍 |
+| [赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#dragon) | 先伏低儲力再飛撲，閃開落點，再避散射龍息 |
+| [霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#wolf) | 繞側撲咬，打橫走出冰爪路徑，十字斬就斜走 |
+| [冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#serpent) | 行入青色「生」字陣，等海嘯過去 |
+| [浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#phoenix) | 直接點熄每一粒鳳卵，留意佢展翅射火羽 |
+| [九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#fox) | 三個分身之中，只點腳下寫住金色「真」字嗰個 |
+| [滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#emperor) | 天劍會追住你，等防技掣亮金光，撳護體、魔法盾或者治癒術擋劍 |
 
 試煉、修羅、煉獄各有過關、無傷、速勝三粒星，可以分開幾次攞，合共 54 星。首勝開通「六王連戰」，每勝一場即袋裝備。下一場之前可以補命、加碼，或者即刻開匣收手。輸咗只會失去未開嘅連戰寶匣。
 
@@ -92,4 +98,4 @@
 
 遊戲由靜態檔案組成。主分支係 `main`，GitHub Pages 會發佈 `gh-pages` 分支嘅根目錄。更新遊戲時將測試過嘅版本同步到 `gh-pages`，保留 `.nojekyll` 同 `a/` 素材目錄。用 HTTP 或 HTTPS 載入遊戲，離線戰鬥程式先可以正常讀取檔案。
 
-用 `node --test tests/attacks.cjs tests/challenge.cjs tests/equipment.cjs tests/field-kings.cjs` 檢查戰鬥、地圖、存檔、搶王、PK 掉裝、連戰同掛機門檻。長程平衡測試用 `node tests/campaign.cjs 0`，職業編號 0、1、2 分別代表戰士、法師、道士，加上 `team` 可以模擬組隊。
+用 `node --test tests/attacks.cjs tests/challenge.cjs tests/equipment.cjs tests/field-kings.cjs tests/world-kings.cjs` 檢查戰鬥、地圖、存檔、定時刷新、行會召集、搶王、PK 掉裝、連戰同掛機門檻。長程平衡測試用 `node tests/campaign.cjs 0`，職業編號 0、1、2 分別代表戰士、法師、道士，加上 `team` 可以模擬組隊。

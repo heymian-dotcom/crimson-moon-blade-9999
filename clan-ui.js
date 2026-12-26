@@ -56,7 +56,7 @@ function guildHall(){
  const tax=D.tax?entry('tax','crest8','領取城稅','金幣 +'+fmt(D.tax),'領取'):''
  const disputes=disputedPlayers().length?entry('claims','crest4','奪寶追擊','挑戰搶走首領掉落嘅對手','追討'):''
  const loot=D.loot.length?entry('reclaim','crest7','失裝追討','仲有 '+D.loot.length+' 件裝備未取回','查看'):''
- open('行會大廳',home+layout+disputes+choose+tax+loot+row(button('battlelog','戰報與排行',''),button('bounty','爭奪首領',''))+'<small class="block">單人世界 · 每張野外地圖有 24 位電腦冒險者</small>','guild')
+ open('行會大廳',home+layout+disputes+choose+entry('fieldHall','crest4','野外爭王','睇各圖戰況，入場發行會令叫同門清場。','戰報')+tax+loot+row(button('battlelog','戰報與排行',''),button('bounty','爭奪首領',''))+'<small class="block">單人世界 · 每張野外地圖有 24 位電腦冒險者</small>','guild')
 }
 function manageGuild(){
  let F=G.social,D=F.data,i=F.clan

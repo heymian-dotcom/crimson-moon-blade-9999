@@ -237,7 +237,7 @@ class Adventure{
  let t=r.terrain[s.raid?(i+q.step)%6:i]
  this.land=new Terrain(seed,r,t,s.raid,s.n);let L=this.land
  this.hero={...L.start};this.home={...L.start}
- this.roamer=null;this.contest=null
+ this.roamer=null;this.contest=null;this.lordWatch=null;this.lordPlans=null;this.campKing=null
  this.waitForGear=false;this.manualUntil=0;this.bossReminder=-1
  this.bossRule=bossNeed(s.n,s.raid,s.hard);this.wildRule=bossNeed(s.n,false,false,'wild')
  if(restore&&s.pos?.seed===seed&&L.pass(s.pos.x,s.pos.y))this.hero=point(s.pos.x,s.pos.y)
@@ -1201,6 +1201,6 @@ class Adventure{
  this.mobs=this.mobs.filter(a=>!a.remove)
  this.resolveZones(dt,prev)
  if(contest&&contest===this.contest)contest.tick(dt,prev)
- else if(this.roamer)patrolFieldKing(this,dt)
+ else if(this.lordWatch)tickLords(this,dt)
  }
 }

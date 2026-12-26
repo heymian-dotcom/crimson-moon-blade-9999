@@ -24,6 +24,7 @@ class FieldArts{
  }
  target(){
   const {g,f,b}=this,leader=f.F.list[f.winner]
+  if(f.world?.active&&f.lastAttack<0&&leader?.invader&&!leader.dead&&dist(leader,b)<8)return leader
   if(!g.stun&&dist(g.hero,b)<8.7&&(this.turn<2||this.turn%3!==2&&!g.auto))return g.hero
   if(leader?.invader&&!leader.dead&&dist(leader,b)<7)return leader
   const contenders=f.fighters.filter(v=>dist(v,b)<6.7)

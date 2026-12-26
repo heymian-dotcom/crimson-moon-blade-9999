@@ -10,11 +10,28 @@ function fieldStats(s){
 function stockRoamer(g){
  if(g.contest||g.social?.war||g.social?.duel)return
  const gate=g.kingReady
- if(g.s.raid&&!gate||g.leader?.throne){g.roamer=null;return}
- if(g.roamer&&g.roamer.gate===gate&&g.roamer.seed===g.land.seed)return
+ if(g.s.raid&&!gate||g.leader?.throne){clearScouts(g);g.roamer=null;g.lordWatch=null;return}
+ const world=lordSample(g,g.s.n,lordNow(g),gate)
+ g.lordWatch={gate,poll:gate?2:.22,wave:world.wave,state:world}
+ if(world.gone){if(g.roamer)clearScouts(g);g.roamer=null;return}
+ if(g.roamer&&(g.roamer.gate!==gate||g.roamer.seed!==g.land.seed||g.roamer.world.wave!==world.wave)){
+  clearScouts(g);g.roamer=null
+ }
+ if(!g.roamer)locateRoamer(g,gate)
+ if(g.campKing)g.roamer.scouted=true
+ g.campKing=null
+ const m=g.roamer
+ m.world=world;m.synced=g.clock;m.max=kingHealth(g,gate);m.life=Math.max(1,Math.round(m.max*world.hp))
+ if(!gate)placeScouts(g,m,world)
+}
+function locateRoamer(g,gate){
  const L=g.land,region=g.region,id=KingIds[region],r=rng(19067+L.seed*41)
  let anchor=posePoint(L.gate)
- if(!gate){
+ const spots=lordBook(g).spots??={}
+ const parked=spots[g.s.n]
+ if(!gate&&parked?.seed===L.seed&&L.pass(parked.x,parked.y)){
+  anchor=posePoint(parked)
+ }else if(!gate){
   // Choose a clearing in the existing navigable terrain. No walls are cut,
   // and neither the wild bounty nor the quest leader has to be displaced.
   let best=-Infinity
@@ -33,6 +50,7 @@ function stockRoamer(g){
     -Math.abs(extras-2)*1.65-edge*1.55
    if(score>best){anchor=posePoint(p);best=score}
   }
+  spots[g.s.n]={...anchor,seed:L.seed}
  }
  g.roamer={...anchor,gate,seed:L.seed,origin:anchor,id,uid:900+id,name:Kings[id],face:-1,pose:-1,boss:true,
   life:1,max:1,elite:2,overlord:true,dormant:true,phase:r()*6}
@@ -41,8 +59,9 @@ function patrolFieldKing(g,dt){
  const m=g.roamer
  if(!m||g.contest||g.social.war||g.social.duel)return
  const d=dist(m,g.hero),look=d<4.85&&g.land.clear(m,g.hero)
+ const busy=watchSkirmish(g,m,dt)
  if(look){
-  m.moving=false;m.face=g.hero.x>=m.x?1:-1
+  m.moving=false;if(!busy)m.face=g.hero.x>=m.x?1:-1
   if(!g.auto&&!m.watching){
    g.emit('lordNear',m)
    m.watching=true
@@ -53,7 +72,8 @@ function patrolFieldKing(g,dt){
   m.watching=false
   if(!g.goTo)m.scouted=false
  }
- if(m.gate||d>18)return
+ if(m.gate||busy||d>18)return
+ m.pose=-1;m.air=0
  m.phase+=dt*.46
  const a=m.phase,b=m.origin
  const p=point(b.x+Math.cos(a)*1.46,b.y+Math.sin(2*a)*.94)
@@ -102,28 +122,34 @@ function walkToRoamer(g){
  return true
 }
 class FieldHunt{
- static start(g,warp=true){
+ static start(g,warp=true,strike=!warp){
   if(g.contest||g.social.war||g.social.duel||g.wait||g.stun||!g.s.chosen)return false
   stockRoamer(g)
   if(!g.roamer)return false
-  g.contest=new FieldHunt(g,warp)
+  g.contest=new FieldHunt(g,warp,strike)
   g.emit('huntBegins',g.contest)
   return true
  }
- constructor(g,warp){
+ constructor(g,warp,strike=!warp){
   const F=g.social,L=g.land,t=g.roamer
   this.g=g;this.F=F;this.gate=t.gate;this.region=g.region;this.map=g.title;this.anchor=posePoint(t)
   this.rule=bossNeed(kingMap(g.region),g.s.raid,g.s.hard)
   this.pk=false;this.pkUntil=0;this.guardAt=-10;this.kills=0;this.deaths=0
   this.time=0;this.mode='fight';this.timeline=[];this.rivals=[];this.taken=[];this.escaped=[];this.drops=[]
-  this.personal=0;this.lastAttack=-10;this.serial=0;this.nextArrival=1.79;this.parries=0
+  this.personal=0;this.lastAttack=-10;this.serial=0;this.parries=0
   this.pursue=null;this.lootTime=0;this.seek=null;this.expire=165
   this.record=fieldStats(g.s)
-  // Gear still gives an advantage. Scale a portion of the encounter to the
-  // visitor so even a veteran sees the arrivals and at least one signature.
-  this.force=Math.max(.94,g.atk*.76+(1+g.region*.095)*.24)
-  const hp=Math.round(1910000*this.force*(1+g.gateRank*.15+(this.gate?.09:0)+F.data.team.length*.047))
-  this.boss=Object.assign(g.spawn(posePoint(t),2),{id:t.id,name:t.name,life:hp,max:hp,overlord:true,face:t.face,pose:-1,air:0,ours:0,shares:{},alert:999})
+  this.world=t.world;this.force=kingForce(g)
+  if(t.gate)F.data.gateAttempts=(F.data.gateAttempts||0)+1
+  this.parade=this.world.upcoming.slice()
+  this.reinforcements=[];this.onWay=[];this.rallied=this.world.rallied;this.order='boss'
+  this.holdFire=!warp&&!strike
+  this.replies={}
+  this.calledAt=-100;this.callPoint=null
+  const hp=t.max,w=this.world
+  this.personal=Math.round(hp*w.personal)
+  this.boss=Object.assign(g.spawn(posePoint(t),2),{id:t.id,name:t.name,life:t.life,max:hp,overlord:true,
+   face:t.face,pose:-1,air:0,ours:Math.round(w.ours*hp),shares:{},alert:999})
   g.cancel();g.manualUntil=-1;g.target=null;g.roamer=null
   if(warp){
    Object.assign(g.hero,fieldExit(L,t,Math.PI*.178,3.27))
@@ -134,20 +160,36 @@ class FieldHunt{
   for(let v of this.allies){
    Object.assign(v,fieldExit(L,g.hero,1.1+v.id*.82,1.6),{path:[],goal:null,think:0})
   }
+  for(const slot of w.slots)if(slot.here&&!slot.dead)this.arrive(slot,true)
+  clearScouts(g)
   this.skills=new FieldArts(this)
   g.target=this.boss
-  if(!warp)this.attackBoss()
-  this.log(t.name+' 現身 · '+g.title)
+  if(strike)this.attackBoss()
+  this.log(w.active?guildTag(g.s,w.leader)+' 已經開打 · '+t.name+' 餘 '+w.pct+'%':t.name+' 現身 · '+g.title)
  }
  get canAuto(){return !this.pk&&canSweep(this.g.kit,this.rule)}
  get standing(){return !this.g.stun||this.allies.some(v=>!v.dead)}
- get winner(){
-  let id=-1,damage=this.standing&&this.personal?this.boss.ours:0
-  // A player knocked out before the kill no longer has a pickup priority.
-  for(const v of this.rivals)if(!v.dead&&!v.fled&&this.score(v)>damage){
-   damage=this.score(v);id=v.id
+ get factions(){
+  const groups=new Map()
+  for(const slot of this.world.slots)if(slot.dead){
+   let team=groups.get(slot.guild)
+   if(!team)groups.set(slot.guild,team={guild:slot.guild,damage:0,count:0,members:[],captain:null})
+   team.damage+=Math.round(slot.dealt*this.boss.max)
+   team.members.push(this.F.list[slot.id])
   }
-  return id
+  for(let v of this.rivals){
+   let party=groups.get(v.guild)
+   if(!party)groups.set(v.guild,party={guild:v.guild,damage:0,count:0,members:[],captain:null})
+   party.damage+=this.score(v);party.members.push(v)
+   if(v.dead||v.fled)continue
+   party.count++
+   if(!party.captain||this.score(v)>this.score(party.captain))party.captain=v
+  }
+  return [...groups.values()].sort((a,b)=>Number(!a.count)-Number(!b.count)||b.damage-a.damage||b.count-a.count)
+ }
+ get winner(){
+  const top=this.factions[0],damage=this.standing&&this.personal?this.boss.ours:0
+  return top?.captain&&top.damage>damage?top.captain.id:-1
  }
  get guide(){return this.pursue||this.seek||(!this.boss.dead?this.boss:this.nearestDrop()||this.carrier())}
  get fighters(){return this.rivals.filter(v=>v.invader&&!v.dead&&!v.fled)}
@@ -161,31 +203,30 @@ class FieldHunt{
   if(this.timeline.length>32)this.timeline.pop()
   this.g.emit('fieldNews',text)
  }
- arrive(){
-  const {F,g,boss:m}=this,i=this.rivals.length
-  const want=[0,1,2,g.s.job][i]
-  const pool=F.list.filter(v=>!v.side&&!v.invader&&!v.dead&&v.guild!==F.clan&&v!==F.duel?.v)
-  if(!pool.length){this.nextArrival=this.time+1;return}
-  const weight=v=>(v.job===want?60:0)+(F.parcel(v.id)?16:0)+(F.data.loot.some(q=>q.job===g.s.job&&q.id===v.id)?9:0)
-   +(!this.rivals.some(o=>o.guild===v.guild)?12:0)-Math.min(11,dist(m,v))+v.lv*.17
-  pool.sort((a,b)=>weight(b)-weight(a))
-  const v=choose(pool.slice(0,Math.min(pool.length,pool.filter(z=>z.job===want).length||1,3)))
+ arrive(slot=this.parade[0],present=false){
+  if(!slot)return null
+  this.parade=this.parade.filter(q=>q!==slot)
+  const {F,g,boss:m}=this,i=slot.role,v=F.list[slot.id]
+  if(!v||v.side||v.invader||v.guild===F.clan||v.dead)return null
   const hp=Math.round((182000+i*7500)*this.force)
   v.beforeHunt={max:v.max,life:v.life,origin:v.origin}
-  // Pull real members from the current map. Off-screen reinforcements enter
-  // on foot on a passable approach; a nearby rival never teleports.
-  if(dist(v,g.hero)>8.2||g.s.raid){
-   const away=fieldExit(g.land,m,[3.42,.23,-.93,1.89][i],6.18)
-   Object.assign(v,away)
+  const onMap=!!v.outpost
+  if(!onMap&&(dist(v,g.hero)>8.2||g.s.raid)){
+   Object.assign(v,fieldExit(g.land,m,slot.angle,present?(v.job?3:1.48):6.3))
   }
-  Object.assign(v,{life:hp,max:hp,invader:true,jobIndex:i,pack:[],path:[],goal:null,stolen:0,
-   think:0,seek:0,attack:.24,cast:1.5+rnd(),stopped:0,hold:0,taking:null,poison:0,
-   fled:false,turn:0,aggro:0,escape:null,flash:0,evade:null,interrupt:0,opponent:null,raidHunter:false})
+  Object.assign(v,{life:Math.max(1,Math.round(hp*slot.life)),max:hp,invader:true,seat:slot.index,
+   strikePower:m.max*slot.power/this.world.plan.weight,
+   outpost:null,jobIndex:i,pack:[],path:[],goal:null,stolen:0,think:0,seek:0,attack:.24,
+   cast:1.5+rnd(),stopped:0,hold:0,taking:null,poison:0,fled:false,turn:0,aggro:0,
+   escape:null,flash:0,evade:null,interrupt:0,opponent:null,raidHunter:false})
+  m.shares[v.id]=Math.round(slot.dealt*m.max)
   this.rivals.push(v)
   if(this.pk)this.arm(v)
-  this.log(v.name+' 趕到 · '+['埋身搶王','遠攻搶王','盯緊神裝','伺機截殺'][i])
-  this.say(v,['隻王我嘅！','睇下邊個快！','神裝留畀我！','趁佢殘血！'][i])
-  this.nextArrival=this.time+[3.6,4.7,4.6,999][i]
+  if(!present){
+   this.log(guildTag(g.s,v.guild)+' · '+v.name+' 趕到搶王')
+   this.say(v,['隻王我哋嘅！','睇下邊會快！','神裝留畀我！','趁佢殘血！'][i])
+  }
+  return v
  }
  say(v,label,duration=1.55){
   v.speech=label;v.talkUntil=this.g.clock+duration
@@ -196,12 +237,12 @@ class FieldHunt{
  }
  peace(){
   const g=this.g
-  this.pk=false;this.pkUntil=0;this.pursue=null
+  this.pk=false;this.pkUntil=0;this.pursue=null;this.order='boss'
   g.mobs=g.mobs.filter(m=>!m.invader)
   if(g.target?.invader)g.target=null
   if(g.chasing?.invader)g.cancelNav()
   for(let v of this.rivals){
-   v.side=0;v.aggro=0;v.poison=0;v.attack=Math.max(.4,v.attack)
+   v.side=0;v.aggro=0;v.aggroUnit=null;v.poison=0;v.attack=Math.max(.4,v.attack)
   }
  }
  togglePK(){
@@ -212,10 +253,10 @@ class FieldHunt{
    this.peace();this.log('和平 · 已停止攻擊其他玩家')
    return
   }
-  g.cancel();this.pk=true
+  g.cancel();this.pk=true;this.order='clear'
   for(let v of this.fighters)this.arm(v)
   this.log('已開 PK · 畀對手擊敗會跌一件裝')
-  this.pickRival(this.watching?.invader&&!this.watching.dead?this.watching:this.carrier())
+  this.pickRival(this.watching?.invader&&!this.watching.dead?this.watching:this.carrier()||this.F.list[this.winner])
  }
  pickRival(v){
   const g=this.g
@@ -227,7 +268,7 @@ class FieldHunt{
   if(!options.length){this.log('等對手入場，見紅名就可以出手');return false}
   const pick=v||options[(options.indexOf(g.target)+1)%options.length]
   if(!options.includes(pick))return false
-  this.seek=this.watching=null;this.pursue=pick;g.tap(pick,pick)
+  this.order='clear';this.seek=this.watching=null;this.pursue=pick;g.tap(pick,pick)
   return true
  }
  attackBoss(){
@@ -235,7 +276,7 @@ class FieldHunt{
    this.seek=this.pursue=null;this.g.tap(this.boss)
    this.log('返回跌裝位置');return
   }
-  this.seek=this.pursue=null;this.g.tap(this.boss,this.boss)
+  this.order='boss';this.seek=this.pursue=null;this.g.tap(this.boss,this.boss)
  }
  pickupTarget(o=this.nearestDrop()){
   const g=this.g
@@ -247,7 +288,7 @@ class FieldHunt{
   let best=null,score=-Infinity
   const hero=who===this.g.hero
   for(const o of this.drops){
-   if(o.claimed||o.lock>0&&o.owner!==(hero?-1:who.id))continue
+   if(o.claimed||o.lock>0&&o.owner!==(hero?-1:who.id)&&(hero||o.guild!==who.guild))continue
    if(!hero&&this.rivals.some(v=>v!==who&&!v.dead&&v.taking===o))continue
    const merit=(o.g.grade-4)*1.08-dist(who,o)+(hero&&o.returned?1.5:0)
    if(merit>score){score=merit;best=o}
@@ -258,6 +299,10 @@ class FieldHunt{
   const {g,boss:b}=this
   if(m.dead||m.fled||g.stun)return
   if(m===b){
+   if(this.holdFire){
+    if(!g.auto&&g.clock>g.manualUntil)return
+    this.holdFire=false
+   }
    if(!this.canAuto&&(g.auto||g.clock>g.manualUntil)){
     if(!ally&&g.clock>g.bossReminder){g.bossReminder=g.clock+2;g.emit('fieldNews','撳普攻或技能 · 手動破盾')}
     return
@@ -270,7 +315,10 @@ class FieldHunt{
   }else{
    if(!m.invader||!this.pk||m.side!==-1)return
    d=Math.min(m.life,Math.round(d*(m.poison>0?1.25:1)))
+   const alert=m.aggro<=0
    m.aggro=4;m.hold=0;m.interrupt=.45
+   m.aggroUnit=ally?.side===1?ally:g.hero
+   if(alert&&d<m.life&&this.alive)this.cover(m)
    this.pkUntil=g.clock+4
   }
   m.life-=d;m.flash=.12
@@ -282,6 +330,16 @@ class FieldHunt{
    if(m===b)this.fell(null)
    else this.down(m,'hero')
   }
+ }
+ // One nearby guildmate may answer a call for help. Luring a guard away
+ // from the king slows that guild down. Bystanders never take sides.
+ cover(v){
+  if((this.replies[v.guild]||0)>this.time)return
+  const ally=this.g.nearest(this.fighters,v,p=>p.guild===v.guild&&p!==v&&p.aggro<=0&&p.jobIndex!==2&&dist(v,p)<5.4)
+  if(!ally)return
+  this.replies[v.guild]=this.time+6.5
+  ally.aggro=3.35;ally.aggroUnit=v.aggroUnit
+  this.say(ally,'掩護同門！',1.1)
  }
  rivalStrike(v,damage){
   const m=this.boss
@@ -303,7 +361,9 @@ class FieldHunt{
   if(g.chasing===v)g.cancelNav()
   if(g.target===v)g.target=null
   if(this.pursue===v)this.pursue=null
-  if(!v.invader)return
+  if(!v.invader){
+   this.log('同門 '+v.name+' 倒地');return
+  }
   const hero=source==='hero'
   for(const o of v.pack){
    this.scatter(o.g,v,hero?-1:null,hero?3.2:0,true)
@@ -339,23 +399,10 @@ class FieldHunt{
   return fieldExit(this.g.land,p,1.77,3.7)
  }
  act(v,dt){
-  const {g,F,boss:m}=this,h=g.hero,ally=!v.invader
-  if(v.fled)return
+  const {g,F,boss:m}=this,h=g.hero
   v.aggro=Math.max(0,(v.aggro||0)-dt)
   v.interrupt=Math.max(0,(v.interrupt||0)-dt)
-  if(ally){
-   const victim=this.pk&&g.target?.invader&&!g.target.dead?g.target:m
-   if(victim.dead||dist(v,h)>7.2||F.data.order===2&&dist(h,victim)>4){
-    F.walk(v,h,1.66,dt,4.9);return
-   }
-   if(F.walk(v,victim,v.job?3.25:1.65,dt,4.6)&&v.attack<=0){
-    F.swing(v,victim);g.hit(victim,Math.round(3950*g.atk*F.bonus),false,false,true)
-   }
-   if(v.job===2&&v.cast<=0&&g.hp<g.max*.67&&!g.stun){
-    g.hp=Math.min(g.max,g.hp+g.max*.1);v.cast=10;g.emit('heal')
-   }
-   return
-  }
+  if(!v.invader){guildAllyStep(this,v,dt);return}
   if(v.evade&&v.evadeUntil>this.time){
    F.walk(v,v.evade,.35,dt,4.2)
    return
@@ -372,7 +419,8 @@ class FieldHunt{
   }
   const retaliation=this.pk&&!g.stun&&(v.aggro>.1||v.jobIndex===3&&dist(v,h)<4.25&&this.time>17)
   if(retaliation){
-   if(F.walk(v,h,v.job?3.55:1.46,dt,3.57)&&v.attack<=0)this.retaliate(v)
+   const mark=v.aggro>0&&v.aggroUnit&&!v.aggroUnit.dead?v.aggroUnit:h
+   if(F.walk(v,mark,v.job?3.55:1.46,dt,3.57)&&v.attack<=0)this.retaliate(v,mark)
    return
   }
   if(!this.alive)return
@@ -391,20 +439,24 @@ class FieldHunt{
   const heavy=v.cast<=0
   if(heavy){v.cast=4.7+rnd()*1.5;g.emit('fieldCast',{v,target:enemy})}
   if(enemy===m){
-   this.rivalStrike(v,Math.ceil(this.force*[30200,21700,14600,18100][v.jobIndex]*(heavy?1.9:1)*(m.life<m.max*.23?1.3:1)))
+   // Keep the same damage budget as the map simulation. Active skills
+   // and the king's last phase can speed it up, regardless of party size.
+   this.rivalStrike(v,Math.ceil(v.strikePower*(heavy?1.9:1)*(m.life<m.max*.23?1.3:1)))
   }else this.wound(enemy,v.max*(heavy?.22:.105),v)
  }
- retaliate(v){
+ retaliate(v,target=this.g.hero){
   const {g,F}=this
-  if(g.stun||!this.pk||!g.land.clear(v,g.hero))return
-  F.swing(v,g.hero)
+  if(g.stun||!this.pk||!g.land.clear(v,target))return
+  F.swing(v,target)
   const power=v.cast<=0
-  if(power){v.cast=5.1;g.emit('fieldCast',{v,target:g.hero})}
-  g.harm(g.max*(power?.134:.076)*(1+v.jobIndex*.05),v)
+  if(power){v.cast=5.1;g.emit('fieldCast',{v,target})}
+  if(target===g.hero)g.harm(g.max*(power?.134:.076)*(1+v.jobIndex*.05),v)
+  else this.wound(target,Math.round(target.max*(power?.20:.105)),v)
+  if(this.pk)this.pkUntil=g.clock+4
  }
  scavenge(v,dt){
   const {g,F}=this
-  if(v.taking&&(v.taking.claimed||v.taking.lock>0&&v.taking.owner!==v.id)){
+  if(v.taking&&(v.taking.claimed||v.taking.lock>0&&v.taking.owner!==v.id&&v.taking.guild!==v.guild)){
    v.taking=null;v.hold=0
   }
   if(v.think<=0||!v.taking){
@@ -472,7 +524,9 @@ class FieldHunt{
   this.outAtKill=new Set(this.rivals.filter(v=>v.dead).map(v=>v.id))
   if(!this.standing)this.outAtKill.add(-1)
   this.mode='loot';this.won=ours;this.lootTime=20
-  this.top=ours?'我方':winner!==-1?F.list[winner].name:'無人'
+  this.winningGuild=ours?-1:winner!==-1?F.list[winner].guild:null
+  this.top=ours?'我方':winner!==-1?guildTag(g.s,this.winningGuild):'無人'
+  this.finalGroups=this.factions.map(q=>({guild:q.guild,count:q.count,damage:q.damage,icon:q.captain?.icon??q.members[0].icon}))
   m.dead=999;m.life=0;g.cancelStrike(m);this.skills.cancel()
   this.lastBlow=killer?killer.name:'我方'
   if(g.chasing===m)g.cancelNav()
@@ -500,9 +554,11 @@ class FieldHunt{
    const prize=this.newGear((i+start)%6,i<2||i===4&&this.parries?5:4)
    const protectedItem=i<2&&(ours||winner!==-1)
    this.scatter(prize,m,protectedItem?winner:null,protectedItem?3.55:0)
+   if(protectedItem&&!ours)this.drops[this.drops.length-1].guild=this.winningGuild
   }
   this.log(this.top==='無人'?'神裝落地 · 鬥快去執':this.top+' 奪王 · 兩件至尊優先 3 秒')
   for(let v of this.rivals){v.opponent=null;v.aggro=0;v.taking=null;v.think=0}
+  saveLord(this)
   g.emit('fieldFell',{m,ours})
  }
  take(o){
@@ -518,6 +574,7 @@ class FieldHunt{
  tick(dt,prev){
   const {g,boss:m}=this
   this.time+=dt
+  if(this.onWay.length)tickGuildCall(this)
   if(this.retired){this.end('retired');return}
   if(this.pursue&&g.chasing!==this.pursue)this.pursue=null
   if(this.seek&&(this.seek.claimed||g.goTo!==this.seek)){
@@ -525,7 +582,7 @@ class FieldHunt{
    this.seek=null
   }
   if(this.mode==='fight'){
-   if(this.rivals.length<4&&(this.time>=this.nextArrival||m.life/m.max<.62-this.rivals.length*.14))this.arrive()
+   while(this.parade.length&&this.parade[0].start<=this.world.age+this.time)this.arrive()
    this.skills.tick(dt,prev)
    if(this.time>=this.expire){this.end('timeout');return}
   }else{
@@ -547,12 +604,14 @@ class FieldHunt{
   const {g,F,boss:m}=this
   if(g.contest!==this)return
   this.reason=reason
+  saveLord(this)
+  dismissGuild(this)
   this.finalScores=this.labels.map(v=>({id:v.id,name:v.name,icon:v.icon,damage:this.score(v)}))
   for(const v of this.rivals)this.flee(v)
   this.peace();g.cancel()
   for(const v of this.rivals){
    if(v.fled)Object.assign(v,g.randPoint(9,g.hero))
-   Object.assign(v,v.beforeHunt,{invader:false,life:v.beforeHunt.max,dead:v.dead&&!v.fled?12:0,fled:false,pack:null,escape:null,
+   Object.assign(v,v.beforeHunt,{invader:false,seat:null,life:v.beforeHunt.max,dead:v.dead&&!v.fled?12:0,fled:false,pack:null,escape:null,
     goal:null,path:[],taking:null,opponent:null,poison:0,think:0,talkUntil:0,attack:1,cast:3,stopped:0})
    delete v.beforeHunt
   }

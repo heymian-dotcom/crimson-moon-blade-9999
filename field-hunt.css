@@ -108,3 +108,87 @@
 }
 #trackKing.remind i{box-shadow:0 0 0 2px #de6726,0 0 12px 3px #ff9f2980}
 #trackKing.remind span{color:#ffda85}
+
+/* Guild banners and the moving world board. */
+#fieldNotice{display:block;font:650 .78em/1.32 system-ui;white-space:nowrap;color:#ffd692}
+#fieldNotice:empty{display:none}
+#fieldDoor.besieged{background:linear-gradient(120deg,#350b06,#961e0f 70%,#390b07);border-color:#ffd98b}
+#guildCall{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;margin-top:-.38em;min-width:5.95em;padding:0 .22em .26em;color:#ffedab;border:1px solid #dab578;background:linear-gradient(#3d1008ec,#28100cf3);box-shadow:0 2px 5px #140903cf,inset 0 0 7px #f1621f78;border-radius:5px;font-size:.97em;line-height:1.35;text-shadow:1px 2px 3px black}
+#guildCall i{display:block;width:3.42em;height:3.42em;margin-top:-.59em;background:50%/contain no-repeat;filter:drop-shadow(0 0 4px #ff9f2e88)}
+#guildCall small{font:700 .77em/1.38 system-ui;color:#a6ffdc;white-space:nowrap}
+#guildCall.signal{border-color:#ffda80;background:linear-gradient(#44170bdb,#7f260ded 46%,#2f0b08fb)}
+#guildCall.signal small{color:#ffe091}
+#guildCall.purge{border-color:#ff7242}
+#guildCall.purge small{color:#ff9781}
+@media(prefers-reduced-motion:no-preference){
+ #guildCall.signal i{animation:bannerBright 1.85s ease-in-out infinite alternate}
+ @keyframes bannerBright{to{filter:drop-shadow(0 0 7px #ffd447e6) brightness(1.29);transform:translateY(-2px)}}
+}
+#fightBelt #openPK span{white-space:nowrap}
+#panel .boardHeading{display:flex;gap:8px;align-items:center;justify-content:space-between;color:#f6dcb8;font:550 clamp(12px,3.2vw,15px)/1.46 system-ui}
+#panel .boardHeading button{border:none;background:none;box-shadow:none;color:#ffcf7a;min-height:34px;white-space:nowrap;margin:0;padding:2px 1px;font-weight:700;max-width:42%;overflow:hidden;text-overflow:ellipsis}
+.boardHeading i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#8aefbc;box-shadow:0 0 6px #38d886;margin:0 6px 2px 1px}
+#panel #raidNow{display:flex;align-items:center;gap:.57em;border-color:#e1aa61;text-align:left;color:#ffedb2;padding:.28em .6em;margin:.34em 0 .52em;overflow:hidden;background:linear-gradient(115deg,#581708db,#9d3516e6 42%,#491308e8),url(crest4.webp) right 18% center/100px no-repeat;box-shadow:inset 0 0 0 2px #4b130b6e,inset 0 0 25px #2609048f,0 2px 6px #21090655}
+#panel #raidNow img{width:2.72em;height:2.72em;object-fit:contain;filter:drop-shadow(0 2px 5px #190803)}
+#panel #raidNow span{flex:1;line-height:1.32;letter-spacing:.06em;font-weight:850}
+#panel #raidNow small{display:block;letter-spacing:0;color:#ffe7c0;font:550 clamp(11px,3.18vw,14px)/1.56 system-ui}
+#panel #raidNow b{font-size:.9em;white-space:nowrap}
+#panel .fieldGrid{margin:.45em 0 .7em;gap:7px}
+#panel .fieldGrid .fieldCard{height:clamp(119px,15.5vh,153px);padding:5px 8px;gap:0;background-color:#2b1210;text-shadow:0 2px 3px #0a0404}
+#panel .fieldCard:before{background:linear-gradient(180deg,#0a0605d9,transparent 40%,#0c0404cf 74%,#0b0605fa 99%),linear-gradient(90deg,#100b0e66,transparent)}
+#panel .fieldCard img{bottom:2%;right:-6%;height:97%;width:97%}
+#panel .fieldCard .postMap{font-size:clamp(11px,3vw,13px);max-width:72%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel .fieldCard strong{font-size:clamp(15px,4.32vw,21px);line-height:1.28}
+#panel .liveReading{display:block;text-align:left;margin:0;position:static;width:100%;font:650 12px/1.45 system-ui}
+#panel .liveReading b{position:absolute;top:5px;right:6px;padding:1px 4px;border:1px solid #daba7bbd;background:#280b07cf;color:#fff0ab;border-radius:3px;font:730 11px/1.27 system-ui}
+#panel .liveReading em{display:block;font:600 clamp(11.5px,3.12vw,14px)/1.5 system-ui;color:#b9f6dd;white-space:nowrap}
+#panel .liveReading i{display:block;background:#573b33;overflow:hidden;margin:2px 0;height:4px;transform:skew(-14deg)}
+#panel .liveReading u{display:block;height:100%;background:#75dfb5}
+#panel .liveReading[data-state=occupied] u{background:linear-gradient(90deg,#ec3d19,#ffb25d)}
+#panel .liveReading[data-state=occupied] em{color:#ffbb89}
+#panel .liveReading[data-state=occupied] b{border-color:#e78049;background:#611403e0}
+#panel .liveReading[data-state=waiting] em{color:#c3d8fa;font-variant-numeric:tabular-nums}
+#panel .liveReading[data-state=waiting] b{background:#1c1623bf;color:#e1dbdb;border-color:#aa9891}
+#panel .fieldCard:has(.liveReading[data-state=waiting]) img{filter:saturate(.25) brightness(.75)}
+#panel .fieldCard:has(.liveReading[data-state=occupied]){border-color:#ea8a4f}
+#panel .mapPost{display:flex;justify-content:space-between;gap:.65em;align-items:center;margin:.32em 0;padding:.5em .78em}
+#panel .mapPost>span:first-child{min-width:4em;font-size:.97em;text-align:left;flex:1}
+#panel .mapPost .liveReading{width:56%}
+#panel .mapPost .liveReading b{position:static;float:right;margin:1px 0 2px 5px}
+#panel .mapPost .liveReading i{clear:both}
+#panel .respawnPane{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.38em;margin:.66em 0 1em}
+.respawnPane img{width:min(12em,26vh);height:min(12em,26vh);object-fit:contain;filter:grayscale(.62)}
+.respawnPane strong{font:760 1.34em system-ui;font-variant-numeric:tabular-nums;color:#ffd27e}
+.callRoster{display:flex;justify-content:center;gap:.38em;margin:1em 0}
+.callRoster div{flex:1;max-width:30%;display:flex;flex-direction:column;align-items:center;font-size:.94em;padding:.45em .08em;border:1px solid #936c45;background:#240f09a6}
+.callRoster img{width:3.25em;height:3.25em;background:radial-gradient(ellipse,#99603169,transparent 72%);object-fit:contain}
+#panel .callRoster small{font-size:clamp(11px,3.1vw,13px);color:#8ff5c4;line-height:1.5}
+@media(orientation:landscape) and (max-height:620px){
+ #guildCall{font-size:.87em;min-width:6.17em}
+ #guildCall i{height:2.83em;width:2.83em}
+ #panel .fieldGrid .fieldCard{height:112px}
+ #panel .fieldCard .postMap{font-size:11px}
+ #panel .fieldCard strong{font-size:16px}
+ #panel .liveReading em{font-size:12px}
+ #fieldDoor{min-height:3.05em}
+}
+@media(orientation:landscape) and (max-height:375px){
+ #guildCall{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;width:7.38em;max-width:25vw;column-gap:.13em;padding:.18em .14em}
+ #guildCall i{height:2.24em;width:2.24em;margin-top:-.14em}
+ #guildCall small{flex-basis:100%}
+}
+@media(max-width:355px){
+ #panel .fieldGrid .fieldCard{height:110px;padding:5px}
+ #panel .fieldCard .postMap{font-size:10px}
+ #panel .liveReading b{font-size:10px;padding:.6px 2px;right:3px}
+ #panel #raidNow{font-size:14px;padding:.28em .38em}
+ #guildCall{font-size:.87em}
+}
+
+/* A nearby contested king exposes a call for aid without opening PK. */
+#guildCall.nearKing{flex-direction:row;flex-wrap:nowrap;min-height:2.83em;margin-top:-.52em;padding:.07em .65em .07em .18em;gap:.25em;align-items:center;justify-content:center}
+#guildCall.nearKing i{height:2.37em;width:2.37em;margin:0}
+#guildCall.nearKing small{display:none}
+@media (orientation:landscape) and (max-height:465px){
+ #guildCall.nearKing{position:absolute;right:calc(100% + .5em);top:49%;width:auto;min-width:6.35em}
+}

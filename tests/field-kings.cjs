@@ -1,13 +1,13 @@
 // node --test tests/field-kings.cjs
 const test=require('node:test'),assert=require('node:assert/strict')
 const fs=require('node:fs')
-const src=['lands','clans','field','challenge','field-kings','king-skills']
+const src=['lands','clans','field','challenge','world-kings','guild-rally','field-kings','king-skills']
  .map(file=>fs.readFileSync(__dirname+'/../'+file+'.js','utf8')).join('\n')
 const math=Object.create(Math)
 let seed=337
 math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32)
-const {Adventure,FieldHunt,saveBase,newQuest,stockRoamer,walkToRoamer,tryFieldStrike,KingIds,fieldSignature,dist,kingMap,qKey,point,itemId}=new Function('Math',src+
- '\nreturn {Adventure,FieldHunt,saveBase,newQuest,stockRoamer,walkToRoamer,tryFieldStrike,KingIds,fieldSignature,dist,kingMap,qKey,point,itemId}')(math)
+const {Adventure,FieldHunt,saveBase,newQuest,stockRoamer,walkToRoamer,tryFieldStrike,KingIds,fieldSignature,dist,kingMap,qKey,point,itemId,lordOffset,lordSample,guildTag}=new Function('Math',src+
+ '\nreturn {Adventure,FieldHunt,saveBase,newQuest,stockRoamer,walkToRoamer,tryFieldStrike,KingIds,fieldSignature,dist,kingMap,qKey,point,itemId,lordOffset,lordSample,guildTag}')(math)
 function character(n=0,job=0,gate=-1,strong=false){
  const s=saveBase()
  Object.assign(s,{chosen:true,n,job,raid:gate>0,hard:gate===2})
@@ -20,7 +20,11 @@ function character(n=0,job=0,gate=-1,strong=false){
   s.forge.fill(14)
   s.growth={[job]:{soul:Array(6).fill(23000),highest:8,look:-1}}
  }
- return new Adventure(s)
+ const g=new Adventure(s)
+ s.worldKings={epoch:0,salt:10,maps:{}}
+ // Start these mechanical tests at a fresh spawn on the selected map.
+ g.lordTime=()=>120-lordOffset(g.s.n)+g.clock
+ return g
 }
 const step=(g,seconds)=>{for(let n=0;n<Math.round(seconds*30);n++)g.update(1/30)}
 function start(g=character(),warp=true){
@@ -44,7 +48,10 @@ test('all 36 outdoor locations keep the terrain, wild bounty, quest and real ros
   step(g,1.06)
   assert.equal(f.skills.cue?.k,fieldSignature[g.region])
   assert.equal(f.rivals.length,0)
-  step(g,1.04)
+  const first=f.parade[0].start
+  step(g,first-f.time-.1)
+  assert.equal(f.rivals.length,0)
+  step(g,.21)
   assert(f.rivals.length===1&&roster.includes(f.rivals[0]))
   f.end('withdraw')
   assert.equal(g.land,L);assert(!g.contest&&g.roamer&&!g.mobs.some(m=>m.overlord))
@@ -135,7 +142,7 @@ test('PK is opt-in, leaves the king attacking, respects teammates and guild and 
  const g=character()
  g.social.join(1);g.social.fill()
  const f=start(g),m=f.boss,list=g.social.list,L=g.land
- step(g,2.1)
+ f.arrive();step(g,2.1)
  const v=f.rivals[0],startHP=v.life,cue=f.skills.cue,life=m.life
  assert.notEqual(v.guild,1);assert(!f.allies.includes(v))
  assert(!g.mobs.includes(v))
@@ -178,7 +185,7 @@ test('a real rival can beat the final hitter, reserve priority gear and carry it
  const v=f.rivals[0]
  f.rivalStrike(v,m.life-100)
  g.manualAttack();g.hit(m,100,true)
- assert.equal(f.won,false);assert.equal(f.top,v.name);assert.equal(f.lastBlow,'我方')
+ assert.equal(f.won,false);assert.equal(f.top,guildTag(g.s,v.guild));assert.equal(f.lastBlow,'我方')
  assert.equal(g.s.boss,0)
  assert.equal(f.drops.length,6)
  assert.equal(f.drops.filter(o=>o.g.grade===5&&o.lock>0).length,2)
@@ -232,7 +239,9 @@ test('a carrier drops the original item on the ground once, with a timed recover
  assert(!g.social.parcel(v.id))
 })
 test('interception locks on to the loot carriers and a direct tap can still override it',()=>{
- const g=character(),f=start(g)
+ const g=character()
+ while(lordSample(g,0).slots.length<4){g.s.worldKings.salt++;g.lordPlans=null}
+ const f=start(g)
  for(let i=0;i<4;i++)f.arrive()
  const [a,b,c,d]=f.rivals
  g.manualAttack();g.hit(f.boss,f.boss.life,true)
@@ -345,6 +354,12 @@ test('a previous manual strike cannot break the next king’s shield',()=>{
  f.attackBoss();g.hit(m,40000,false)
  assert.equal(m.life,m.max-40000)
  f.end('withdraw')
+ const same=start(g)
+ g.hit(same.boss,40000,false)
+ assert.equal(same.personal,40000)
+ assert.equal(same.boss.life,same.boss.max-40000)
+ same.end('withdraw')
+ g.clock+=120
  const next=start(g)
  g.hit(next.boss,40000,false)
  assert.equal(next.personal,0)
@@ -356,14 +371,14 @@ test('a fallen solo hero loses standing until revived, and PK after the kill can
  g.invul=0;g.harm(g.max*2,m)
  assert(g.stun&&!f.standing)
  f.rivalStrike(v,m.life)
- assert.equal(f.top,v.name)
+ assert.equal(f.top,guildTag(g.s,v.guild))
  assert(!f.cleared&&g.kingReady)
  assert(f.outAtKill.has(-1)&&!f.outAtKill.has(v.id))
  assert(f.drops.slice(0,2).every(o=>o.owner===v.id))
  step(g,3.2)
  assert(f.standing)
  f.togglePK();g.hit(v,v.max*4,true)
- assert(v.dead&&!f.outAtKill.has(v.id)&&f.top===v.name)
+ assert(v.dead&&!f.outAtKill.has(v.id)&&f.top===guildTag(g.s,v.guild))
  assert(!f.cleared&&g.kingReady)
 })
 test('chasing a loose prize requires contact; walking through a locked one does not collect it',()=>{

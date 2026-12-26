@@ -31,6 +31,7 @@ function monsterSound(key,element=0,strength=1){
 const lootNames=['青銅','秘銀','玄天','赤金','神裝','至尊']
 function save(){
  if(settling)return
+ if(G.contest)saveLord(G.contest)
  S.pendingDrops=G.pickups.map(o=>({...o}))
  S.pos=G.social.war?.returnPos||{seed:G.land.seed,x:G.hero.x,y:G.hero.y}
  S.away={time:Date.now(),mode:menu||crownFight||G.contest||G.hunting||G.social.war||G.social.duel?0:G.idleMode}
@@ -90,7 +91,7 @@ function push(k,z){
  case 'fireball':case 'charm':sound('cut');break
  case 'summon':case 'poison':case 'blizzard':case 'cleave':case 'firewall':sound('boom');break
  case 'news':line(z,'#98dbff');break
- case 'lordNear':toast(z.name+' · 點王或出招爭奪',2.5);break
+ case 'lordNear':toast(z.world?.active?guildTag(S,z.world.leader)+' 打緊 '+z.name+' · 點王截擊':z.name+' · 點王或出招爭奪',2.5);break
  case 'volley':sound('boom');break
  case 'siegeResult':siegeSummary(z);sound(z.won?'level':'boom');break
  case 'pkResult':pkSummary(z);sound(z.won?'level':'boom');break
@@ -143,6 +144,7 @@ function loadList(){
 function preload(initial=false){
  let keys=loadList(),count=0
  if(G.roamer)keys.push('b'+G.roamer.id,...huntAssets(G.roamer))
+ if(!G.social.war)keys.push('crest0','crest1','crest2','crest4','crest6')
  return Promise.all(keys.map(async n=>{let ok=await loadAsset(n);count++
  if(initial)$('loaded').style.width=100*count/keys.length+'%'
  if(!ok)setTimeout(()=>loadAsset(n),1650)
@@ -299,7 +301,7 @@ function preview(n){
  let d=menu==='atlasD',h=d&&hardTab,r=Realms[Math.floor(n/6)]
  pending={n,d,h}
  const q=G.quest(n,d,h)
- open(areaName(n,d),'<h2>'+(d?r.pack+' · '+(h?'噩夢':'普通'):r.name)+'</h2><p>'+loreAt(n,d)+'</p><p>'+ (d?'九層試煉 · 每層可以揀一項祝福，過關進度會保留。':r.tale)+'</p><hr><small>掉落 '+G.job.names[Math.floor(n/6)]+' 套裝 · '+tier(n,d,h)+' 階<br>轉區會重設怪物位置，裝備同任務進度會保留。</small>'+loadoutCheck(bossNeed(n,d,h))+(awaitsKing(n,d,h,q)?main('kingGate:'+Math.floor(n/6)+':'+throneRank(d,h),'決戰 · '+kingTitle(Math.floor(n/6))):'')+(!d?button('fieldMap:'+n,'傳送爭王 · '+kingTitle(Math.floor(n/6))):'')+main('travel',d?'進入副本':'傳送到此地')+(q.wins?button('repeat','重新挑戰 · 由第一階段開始'):'')+button('back','返回地圖'),'preview')
+ open(areaName(n,d),'<h2>'+(d?r.pack+' · '+(h?'噩夢':'普通'):r.name)+'</h2><p>'+loreAt(n,d)+'</p><p>'+ (d?'九層試煉 · 每層可以揀一項祝福，過關進度會保留。':r.tale)+'</p><hr><small>掉落 '+G.job.names[Math.floor(n/6)]+' 套裝 · '+tier(n,d,h)+' 階<br>轉區會重設怪物位置，裝備同任務進度會保留。</small>'+loadoutCheck(bossNeed(n,d,h))+(awaitsKing(n,d,h,q)?main('kingGate:'+Math.floor(n/6)+':'+throneRank(d,h),'決戰 · '+kingTitle(Math.floor(n/6))):'')+(!d?button('fieldMap:'+n,'爭王 · '+lordSummary(lordAt(G,n))):'')+main('travel',d?'進入副本':'傳送到此地')+(q.wins?button('repeat','重新挑戰 · 由第一階段開始'):'')+button('back','返回地圖'),'preview')
 }
 function travel(replay=false){
  let {n,d,h}=pending
@@ -542,11 +544,12 @@ window.addEventListener('keydown',e=>{
  if(id!==undefined){e.preventDefault();if(!id)controlled().press=true;castInput(id)}
  if(crownFight){if(['1','2','3'].includes(k))crownFight.select(Number(k)-1);return}
  if(G.contest){
-  const cmd=({p:'openPK',t:'switchRival',x:'grab',k:'trackKing',m:'fieldStatus',f:'auto'})[k]
+  const cmd=({g:'guildCall',p:'openPK',t:'switchRival',x:'grab',k:'trackKing',m:'fieldStatus',f:'auto'})[k]
   if(cmd)action(cmd)
   return
  }
  if(k==='f')toggleAuto()
+ if(k==='g'&&canRallyHere())action('guildCall')
  if(k==='m')mini()
  if(k==='k')action('kings')
  if(k==='b')action('gear')
@@ -597,7 +600,7 @@ function settle(){
  loop()
  }
  try{
- worker=new Worker('idle.js?v=10.1')
+ worker=new Worker('idle.js?v=11')
  worker.onmessage=e=>{snap=e.data.state;el('progress',e.data.percent+'%');if(e.data.done)finish(snap)}
  worker.onerror=fallback;worker.postMessage({state:S,...debt})
  }catch{fallback()}
@@ -618,7 +621,7 @@ function frame(now){
  if(ready&&active&&fieldRequest!==null&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
   const pick=fieldRequest
   fieldRequest=null
-  if(pick===-1)fieldHall();else enterField(pick)
+  if(pick===-2)ambush();else if(pick===-1)fieldHall();else enterField(pick)
  }
  if(ready&&active&&bossRequest&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
   const pick=kingRoutes.indexOf(window.location?.hash)
@@ -628,6 +631,7 @@ function frame(now){
   trialRequest=false
   dressRoom();setTrial(8)
  }
+ if(ready&&active&&menu)pollLords()
  if(ready&&active&&menu==='fitting')renderFitting(dt)
  if(ready&&active&&!menu&&crownFight)kingFrame(dt)
  else if(ready&&active&&!menu){

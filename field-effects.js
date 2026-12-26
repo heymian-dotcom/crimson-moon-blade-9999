@@ -116,6 +116,11 @@ function fieldPrizes(v,f,occupied){
  function flag(text,x,y,color,priority,icon){
   draw.push({text,x,y,color,priority,icon})
  }
+ for(const ally of f.reinforcements){
+  if(ally.dead||ally.talkUntil<t)continue
+  const p=v.screen(ally)
+  if(p.x>0&&p.x<v.w)flag(ally.speech,p.x,p.y-u*2.15-font*1.5,'#9dffdf',1)
+ }
  for(const a of f.rivals){
   if(a.dead)continue
   const pos=v.screen(a),x=pos.x,y=pos.y-u*1.87-font
@@ -199,4 +204,81 @@ function fieldPrizes(v,f,occupied){
    v.label('截寶',target.x,target.y,'#ffcd65',font,true)
   }
  }
+}
+
+// A banner lands where the order was issued. The cloth edge, tassels,
+// signal sparks and incoming trails stay anchored to world coordinates.
+function paintWarBanner(v,p,crest,ink,age,scale=1){
+ const {u,c}=v,{x,y}=v.screen(p)
+ if(x<-3*u||x>v.w+3*u||y<0||y>v.h+4*u)return
+ const lift=Math.max(0,1-age/.35)**2
+ const t=v.g.clock,l=u*scale
+ c.save()
+ c.translate(x,y-lift*l*3.6)
+ const wind=Math.sin(t*4+p.x)*.12
+ v.light(0,-l*1.18,l*1.13,ink)
+ c.lineWidth=Math.max(2,.051*l);c.strokeStyle='#250f0c'
+ c.beginPath();c.moveTo(0,0);c.lineTo(0,-2.05*l);c.stroke()
+ c.strokeStyle='#ffdd96';c.lineWidth=Math.max(1,.022*l);c.stroke()
+ c.beginPath();c.moveTo(0,-2.27*l);c.lineTo(.08*l,-2*l);c.lineTo(-.08*l,-2*l);c.closePath();c.fillStyle='#fff3b2';c.fill()
+ c.translate(0,-l*1.94)
+ const tone=c.createLinearGradient(0,0,0,l*1.55)
+ tone.addColorStop(0,ink);tone.addColorStop(.14,'#48180e');tone.addColorStop(.7,'#250a0b');tone.addColorStop(1,ink)
+ c.beginPath();c.moveTo(.05*l,0)
+ c.quadraticCurveTo(.48*l,wind*l,.89*l,-.015*l)
+ c.lineTo((.88+wind)*l,.99*l);c.lineTo((.74+wind)*l,.88*l)
+ c.lineTo((.65+wind)*l,1.4*l);c.lineTo((.38+wind)*l,1.11*l)
+ c.lineTo(.07*l,1.28*l);c.closePath();c.fillStyle=tone;c.fill()
+ c.strokeStyle='#ffd58c';c.lineWidth=1.4;c.stroke()
+ v.img(crest,l*.46,l*.49,.74*l,false,1,true)
+ c.restore()
+}
+function guildGround(v){
+ const {g,u,c}=v,f=g.contest
+ if(!f){
+  if(g.social.war||g.social.duel)return
+  const m=g.roamer
+  if(g.campKing&&!m){
+   const a=g.campKing,p=v.screen(a)
+   v.ellipse(p.x,p.y,u*1.2,v.v*.54,'#ffc66f1d','#ffde99',1.6)
+   paintWarBanner(v,a,'crest4','#ffa76b',1,.92)
+   v.label('刷新 '+battleTime(Math.max(0,Math.ceil(a.until-lordNow(g)))),p.x,p.y-u*2.42,'#ffddae',v.font,true)
+  }else if(m?.world?.active&&dist(g.hero,m)<12){
+   const id=m.world.leader
+   const side=m.x>g.hero.x?-1:1
+   paintWarBanner(v,point(m.x+side*1.52,m.y-.53),lordBadge(id),lordClanColor(id),1,.86)
+  }
+  return
+ }
+ if(!f.callPoint)return
+ const dt=f.time-f.calledAt
+ if(dt>6.4)return
+ const p=f.callPoint,q=v.screen(p),shade=lordClanColor(f.F.clan)
+ c.save()
+ c.globalAlpha=Math.min(1,(6.4-dt)/1.2)
+ if(dt<2.1){
+  const charge=Math.sin(Math.min(1,dt/.32)*Math.PI*.5)*Math.min(1,(2.1-dt)/1.3)
+  const sky=c.createLinearGradient(q.x,q.y-u*6,q.x,q.y)
+  sky.addColorStop(0,shade+'00');sky.addColorStop(.77,shade+'55');sky.addColorStop(1,'#fffedbea')
+  c.globalCompositeOperation='lighter';c.fillStyle=sky
+  c.fillRect(q.x-u*.48*charge,q.y-u*6,.96*u*charge,6*u)
+  for(let i=0;i<26;i++){
+   const p=(dt*.98+i*.618)%1,a=i*2.4+dt*.5
+   v.flare(q.x+Math.cos(a)*u*(1+p)*.68,q.y-u*p*3.15+Math.sin(a)*u*.5,charge*u*(1-p)*.115,shade)
+  }
+  c.globalCompositeOperation='source-over'
+ }
+ paintWarBanner(v,point(p.x-.85,p.y-.25),lordBadge(f.F.clan),shade,dt,1.12)
+ c.restore()
+}
+function roamerLabel(v,m,x,y){
+ const {font,u,c}=v,world=m.world
+ const xx=clamp(x,4.35*font,v.w-4.35*font)
+ if(!world?.active){v.label(m.name+' · 點擊爭王',xx,y,'#ffe086',font*1.06,true);return}
+ const w=Math.min(3.25*u,font*11)
+ v.label(m.name+' '+Math.ceil(m.life/m.max*100)+'%',xx,y-1.43*font,'#ffe4b3',font*1.05,true)
+ c.fillStyle='#210b0c';c.fillRect(xx-w/2-1,y-font*.92,w+2,6)
+ c.fillStyle='#ff6032';c.fillRect(xx-w/2,y-font*.92+1,w*m.life/m.max,4)
+ const notice=world.rank.length>1?lordBanners(world)+' · '+world.count+' 人':lordBanners(world)+' · '+world.count+' 人搶緊'
+ v.label(notice,xx,y,lordClanColor(world.leader),font*.95,true)
 }

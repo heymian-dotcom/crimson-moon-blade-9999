@@ -63,14 +63,14 @@ class Fellowship{
  }
  }
  join(i){
- if(this.war||this.duel)return
+ if(this.war||this.duel||this.g.contest)return
  this.data.guild=i
  for(let v of this.list)v.guild=i===3&&v.id%4===1?3:v.id%3
  this.log(i<0?'已離開行會':'加入 '+guildTag(this.s,i))
  }
  invite(i){
  const team=this.data.team
- if(this.duel||this.war||!this.list[i])return
+ if(this.duel||this.war||this.g.contest||!this.list[i])return
  if(team.includes(i))team.splice(team.indexOf(i),1)
  else if(team.length<4)team.push(i)
  this.sync()
@@ -311,6 +311,7 @@ class Fellowship{
  v.attacking=Math.max(0,v.attacking-dt);v.flash=Math.max(0,v.flash-dt)
  if(v.stopped>0){v.stopped-=dt;continue}
  if(g.contest&&(v.invader||v.side===1))g.contest.act(v,dt)
+ else if(v.outpost&&!v.side&&!this.duel)outpostStep(g,v,dt)
  else if(v.side===-1)this.duelAI(v,dt)
  else if(!this.duel){
  if(!v.side&&dist(v,g.hero)>13){

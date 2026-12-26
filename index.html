@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="赤月斬魂"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="face.webp">
 <title>赤月斬魂 · 神裝覺醒</title>
-<link rel="stylesheet" href="realm.css?v=10.1">
-<link rel="stylesheet" href="crown.css?v=10.1">
-<link rel="stylesheet" href="field-hunt.css?v=10.1">
+<link rel="stylesheet" href="realm.css?v=11">
+<link rel="stylesheet" href="crown.css?v=11">
+<link rel="stylesheet" href="field-hunt.css?v=11">
 </head>
 <body>
 <main id="play">
@@ -30,8 +30,9 @@
 <section id="right">
 <button id="mini" data-op="mini" aria-label="區域地圖"><canvas id="radar" width="260" height="260"></canvas><span id="area"></span></button>
 <div class="icons"><button id="settings" data-op="settings" aria-label="設定與暫停"><svg viewBox="0 0 24 24"><path d="M10 3h4l1 3 3 1 3 0 1 4-2 2-1 3 1 2-3 3-3-1-2 1-2 1-3-3-3-1-1-4 2-2v-2L4 7l3-3 2 1Z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="sound" data-op="sound" aria-label="聲音"></button></div>
-<button id="fieldDoor" data-op="fieldHall"><i></i><span>野外爭王</span></button>
+<button id="fieldDoor" data-op="fieldHall"><i></i><span>野外爭王<small id="fieldNotice"></small></span></button>
 <button id="kingDoor" data-op="kings"><i></i><span id="kingDoorTitle">六王試煉</span><b hidden id="kingCount"></b></button>
+<button id="guildCall" data-op="guildCall" hidden><i></i><span id="rallyTitle">行會令</span><small id="rallySubtitle">召集同門</small></button>
 </section>
 <section id="fieldHud" hidden>
 <button id="fieldBoss" data-op="trackKing"><img alt="" id="fieldPortrait"><div><div id="fieldBossLine"><strong id="fieldName"></strong><span id="fieldPercent"></span><small id="fieldTime"></small></div><div id="fieldBlood"><i></i></div><div id="fieldRace"></div></div></button>
@@ -66,9 +67,10 @@
 <div id="splash"><h1>赤月斬魂</h1><span>戰 士　法 師　道 士</span><div><i id="loaded"></i></div><small>正在開啟赤月大陸</small></div>
 </main>
 <audio loop id="music" preload="none" src="battle.mp3"></audio>
-<script src="lands.js?v=10.1"></script><script src="clans.js?v=10.1"></script><script src="field.js?v=10.1"></script><script src="hunt.js?v=10.1"></script><script src="paint.js?v=10.1"></script>
-<script src="clan-ui.js?v=10.1"></script><script src="fitting.js?v=10.1"></script>
-<script src="challenge.js?v=10.1"></script><script src="crown-paint.js?v=10.1"></script><script src="crown-ui.js?v=10.1"></script>
-<script src="field-kings.js?v=10.1"></script><script src="king-skills.js?v=10.1"></script><script src="field-effects.js?v=10.1"></script><script src="field-ui.js?v=10.1"></script>
-<script src="play.js?v=10.1"></script>
+<script src="lands.js?v=11"></script><script src="clans.js?v=11"></script><script src="field.js?v=11"></script><script src="hunt.js?v=11"></script><script src="paint.js?v=11"></script>
+<script src="clan-ui.js?v=11"></script><script src="fitting.js?v=11"></script>
+<script src="challenge.js?v=11"></script><script src="crown-paint.js?v=11"></script><script src="crown-ui.js?v=11"></script>
+<script src="world-kings.js?v=11"></script><script src="guild-rally.js?v=11"></script><script src="field-kings.js?v=11"></script><script src="king-skills.js?v=11"></script><script src="field-effects.js?v=11"></script><script src="field-ui.js?v=11"></script>
+<script src="war-board.js?v=11"></script>
+<script src="play.js?v=11"></script>
 </body></html>
