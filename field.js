@@ -51,6 +51,62 @@ const itemId=g=>g.set*6+g.slot
 const itemLabel=g=>gearTitle(g)+'・'+Masks[g.mod]
 const gearImg=g=>g.job?'eq'+((g.job-1)*6+g.slot):Faces[g.set%3][g.slot]
 const point=(x,y)=>({x,y})
+const posePoint=p=>point(p.x,p.y)
+const between=(a,b,p)=>point(a.x+(b.x-a.x)*p,a.y+(b.y-a.y)*p)
+const easeStep=t=>(3-2*t)*t*t
+const aimAngle=(from,to)=>Math.atan2(to.y-from.y,to.x-from.x)
+const radialPoint=(o,a,r)=>point(o.x+Math.cos(a)*r,o.y+Math.sin(a)*r)
+// Chasing uses observed positions, never the player's controls or intended destination.
+// Filter out teleports, knockbacks and dashes: those should be useful ways to feint.
+class HunterTrack{
+ constructor(h){
+  this.at=posePoint(h);this.v=point(0,0)
+  this.side=null;this.streak=0;this.pressure=0;this.kiting=0
+ }
+ follow(h,dt,range){
+  if(dt<=0)return
+  const weight=1-Math.exp(-dt*6.3),moved=dist(h,this.at),walking=moved/dt<7
+  const v=walking?point((h.x-this.at.x)/dt,(h.y-this.at.y)/dt):point(0,0)
+  this.v=between(this.v,v,weight)
+  this.at=posePoint(h)
+  this.pressure=clamp(this.pressure+dt*(range<2.4?1:-.8),0,2.4)
+  this.kiting=clamp(this.kiting+dt*(range>4&&walking&&moved/dt>.9?1:-.55),0,2.4)
+ }
+ note(from,h){
+  const d=dist(h,from)
+  if(d<.88)return
+  const s=point((h.x-from.x)/d,(h.y-from.y)/d)
+  this.streak=this.side&&s.x*this.side.x+s.y*this.side.y>.64?this.streak+1:1
+  this.side=s
+ }
+ forecast(h,limit){
+  const v=this.v,vel=Math.hypot(v.x,v.y)
+  if(vel>1.15)return radialPoint(h,Math.atan2(v.y,v.x),Math.min(limit,vel*.26))
+  if(this.streak>=2)return point(h.x+this.side.x*limit*.9,h.y+this.side.y*limit*.9)
+  return posePoint(h)
+ }
+}
+// Same sampled path used by animation, damage checks, and the offline simulation.
+function lungePose(from,to,t,kind,face){
+ t=clamp(t,0,1)
+ const dive=kind==='fire',run=kind==='lane'
+ const progress=dive?t*t*(1.52-.52*t):t
+ const pos=between(from,to,progress)
+ const air=(dive?1.72:run?.45:.84)*4*t*(1-t)
+ return {...pos,air,pose:t<(dive?.35:.1)?1:t<.94?2:3,face}
+}
+function pathDistance(p,a,b){
+ const x=b.x-a.x,y=b.y-a.y
+ const t=clamp(((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1),0,1)
+ return Math.hypot(a.x+x*t-p.x,a.y+y*t-p.y)
+}
+// Movement during the current simulation step counts for both participants.
+// Testing relative segments prevents fast shots skipping through a rolling hero.
+function projectileContact(ray,a,b,prev,now,radius){
+ const start=between(ray.start,ray.end,a),end=between(ray.start,ray.end,b)
+ return pathDistance({x:0,y:0},point(start.x-prev.x,start.y-prev.y),point(end.x-now.x,end.y-now.y))<=radius
+}
+
 const V=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]
 class Terrain{
  constructor(seed,realm,theme,raid,n){
@@ -418,7 +474,7 @@ class Adventure{
  empowered(){return this.setBonus>=6}
  automate(victim){
  const flags=this.s.autoSkills,h=this.hero,j=this.s.job
- const danger=this.zones.some(z=>dist(z,h)<z.radius&&z.left<.64)
+ const danger=this.zones.some(z=>z.left<.64&&(z.path?.action==='lane'?pathDistance(h,z.path.from,z.path.to):dist(z,h))<z.radius)
  if(flags[1]&&!this.cds[1]&&(this.hp<this.max*(j===2?.72:.68)||danger||victim?.elite&&j===1))this.skill(1)
  if(flags[4]&&!this.cds[4]&&danger&&!this.guard)this.skill(4)
  if(flags[2]&&!this.cds[2]&&(j===2||victim)&&(j||!this.s.first))this.skill(2)
@@ -871,6 +927,7 @@ class Adventure{
  if(this.hp<=0&&this.s.relic===2&&this.s.seconds-this.s.revivedAt>120){
  this.s.revivedAt=this.s.seconds;this.hp=this.max*.5;this.invul=3;this.emit('message','長明燈 · 原地還魂')
  }else if(this.hp<=0){
+ for(const m of this.mobs)if(m.assault)this.cancelStrike(m)
  this.hp=0;this.stun=3;this.press=false;this.zones=[];this.cancelNav();this.emit('message','力竭 · 3 秒後回營復活')
  if(this.social.duel)this.social.finishPK(false)
  }else if(this.hp<this.max*.42&&this.healCd<=0){
@@ -878,12 +935,122 @@ class Adventure{
  }
  }
  zone(p,rad,d,seconds,kind=0,m=null){
- this.zones.push({x:p.x,y:p.y,radius:rad,d,left:seconds,total:seconds,kind,m})
+  const z={x:p.x,y:p.y,radius:rad,d,left:seconds,total:seconds,kind,m}
+  this.zones.push(z)
+  return z
+ }
+ cancelStrike(m){
+  m.air=0;m.pose=-1;m.assault=null
+ }
+ // Build targeted strikes here so a live fight and the offline worker make
+ // identical choices. The renderer never asks for extra hits or movement.
+ leaderStrike(m,quick=false){
+  const h=this.hero,L=this.land,track=m.track,id=m.id
+  const rage=m.life<=m.max*.5
+  const distance=dist(m,h),from=posePoint(m),to=track.forecast(h,quick?.18:.73)
+  if(!L.pass(to.x,to.y)||!L.clear(m,to))Object.assign(to,posePoint(h))
+  const covered=this.walls.some(w=>w.segments.some(s=>dist(s,m)<w.radius))
+  let action=quick?'swipe':covered||track.kiting>.54||id===1&&distance>2.84?'lane':
+   distance>3.48||m.lastMove==='fire'||track.streak>=2?'shot':'fire'
+  if(!quick&&action===m.lastMove)action=action==='shot'?'fire':distance>2.44?'lane':'shot'
+  if(action==='lane'){
+   const beyond=radialPoint(to,aimAngle(m,to),1.32)
+   if(L.clear(from,beyond)&&L.pass(beyond.x,beyond.y))Object.assign(to,beyond)
+   if(dist(m,to)<1.9)action='fire'
+  }
+  if(!L.clear(m,to))return false
+  if(!quick)m.lastMove=action
+  const pace=rage?.85:1
+  const total=(quick?.59:action==='lane'?1.48:1.72)*pace
+  const flight=(quick?.23:action==='lane'?.52:.85)*pace
+  const radius=quick?.97:action==='lane'?1:m.wild?(id===3?2.33:1.64):id===6?3.1:1.85
+  const power=quick?1580*(this.s.hard?1.25:1):m.wild?(id===6?3000:1900):id===6?4600:3050
+  const z=this.zone(to,radius,power*this.scale,total,m.wild?(id===1?3:id===2?4:1):0,m)
+  z.path=m.assault={action,from,to,original:posePoint(h),face:to.x>=from.x?1:-1,progress:0,charge:0,flight}
+  m.pose=0;m.moving=false;m.air=0;m.face=z.path.face
+  m.swing=quick?(rage?1.24:1.51):total+.53
+  if(quick)return true
+  m.cd=rage?4.58:5.72
+  this.emit('bossTell',z)
+  const secondary=(pos,size,dmg,delay,kind=1)=>{
+   const effect=this.zone(pos,size,this.scale*dmg,total+delay,kind,m)
+   effect.lob={from:action==='shot'?from:posePoint(to),flight:.75}
+  }
+  if(m.wild){
+   if(id===5)m.life=Math.min(m.max,m.life+m.max*.035)
+   for(let j=1;j<=2;j++)secondary(radialPoint(h,j*2.094+id*.55,2),id===3?2.4:1.65,id===6?3000:1900,.38*j,id===1?3:id===2?4:1)
+  }else{
+   if(id===8||id===1)for(let j=1;j<(id===8?4:2);j++)secondary(point(h.x+(j-1)*1.6,h.y+1),1.75,1350,.48*j)
+   if(id===2)for(let j=0;j<6;j++)secondary(radialPoint(h,j*1.047,2.5),1.25,1350,.31,2)
+   if(id===0||id===5)for(let j=0;j<2&&this.mobs.length<90;j++){
+    const v=this.spawn(L.closest(point(m.x+2*j-1,m.y+1)))
+    v.summon=true;v.alert=6
+   }
+  }
+  return true
+ }
+ advanceStrike(z,prev){
+  const {path:p,m}=z
+  const old=p.progress,h=this.hero
+  p.charge=clamp((z.total-z.left)/(z.total-p.flight),0,1)
+  p.progress=clamp(1-z.left/p.flight,0,1)
+  if(!old&&p.progress)this.emit('bossLaunch',z)
+  if(p.progress&&(p.action==='fire'||p.action==='lane')){
+   const next=lungePose(p.from,p.to,p.progress,p.action,p.face)
+   if(this.land.pass(next.x,next.y))Object.assign(m,next)
+  }else{
+   m.pose=p.charge<.46?0:!p.progress?1:p.progress<.65?2:3
+   m.attacking=p.progress>0?.13:0
+  }
+  if(p.action==='lane'&&p.progress>0&&!p.struck&&projectileContact({start:p.from,end:p.to},old,p.progress,prev,h,z.radius)){
+   p.struck=true
+   this.strikeDamage(z)
+   this.emit('bossHit',{...z,x:h.x,y:h.y,hit:true})
+  }
+ }
+ strikeDamage(z){
+  const {m}=z
+  const received=this.invul<=0&&this.guard<=0&&this.stun<=0&&!this.wait
+  this.harm(z.d,m)
+  if(z.kind===9&&this.guard>0)this.rage=100
+  if(z.kind===3)this.cds[4]+=2
+  if(z.kind===4)this.rage=Math.max(0,this.rage-25)
+  if(z.path&&m&&!m.wild&&m.id===7&&this.guard<=0&&z.path.action==='swipe')m.life=Math.min(m.max,m.life+m.max*.009)
+  if(received&&!this.stun&&z.path&&z.path.action!=='swipe'){
+   const a=aimAngle(z.path.from,z.path.to)
+   for(let i=0;i<4;i++)this.move(this.hero,Math.cos(a),Math.sin(a),.12)
+  }
+ }
+ resolveZones(dt,prev){
+  const h=this.hero
+  for(let i=this.zones.length-1;i>=0;i--){
+   const z=this.zones[i]
+   if(!z)break
+   const m=z.m
+   if(m?.dead||m?.remove||m?.boss&&(this.auto&&!this.farmTarget(m)||z.path&&m.assault!==z.path)){
+    if(m?.boss)this.cancelStrike(m)
+    this.zones.splice(i,1);continue
+   }
+   z.left-=dt
+   if(z.path)this.advanceStrike(z,prev)
+   if(z.left>0)continue
+   this.zones.splice(i,1)
+   const hit=dist(z,h)<=z.radius&&z.path?.action!=='lane'
+   if(hit)this.strikeDamage(z)
+   if(z.path){
+    this.cancelStrike(m)
+    m.pose=3;m.attacking=.23;m.route=[];m.timer=0
+    if(!hit&&!z.path.struck)m.track.note(z.path.original,h)
+   }
+   if(m?.boss)this.emit('bossHit',{...z,hit})
+   else this.emit('explode',z)
+  }
  }
  monster(m,dt){
  if(m.player||m.structure)return
  let h=this.hero,L=this.land,d=dist(m,h)
  if(m.dead>0){
+ if(m.assault)this.cancelStrike(m)
  m.dead-=dt
  if(m.dead<=0){
  if(!m.wild&&(m.quest||m.summon||m.elite===1||m.boss&&!this.q.done)){m.remove=true;m.dead=1;return}
@@ -894,7 +1061,13 @@ class Adventure{
  }
  if(d>12&&!m.quest)return
  if(this.auto&&m.boss&&!this.farmTarget(m)){m.moving=false;m.alert=0;return}
- if(m.stopped>0){m.stopped-=dt;return}
+ if(m.stopped>0&&!m.assault){m.stopped-=dt;return}
+ if(m.boss){
+  m.track??=new HunterTrack(h)
+  m.track.follow(h,dt,d)
+  if(m.assault){m.flash=Math.max(0,m.flash-dt);m.cd-=dt;m.swing-=dt;return}
+  if(!m.attacking)m.pose=-1
+ }
  m.flash=Math.max(0,m.flash-dt);m.attacking=Math.max(0,m.attacking-dt);m.swing-=dt;m.cd-=dt;m.timer-=dt;m.walk-=dt
  m.alert=Math.max(0,(m.alert||0)-dt)
  if(d<(m.boss?5:m.elite?3.7:2.9)&&L.clear(m,h))m.alert=5
@@ -910,6 +1083,7 @@ class Adventure{
  }
  m.face=h.x>=m.x?1:-1
  let line=d<5.5&&L.clear(m,h),range=m.ranged?3.65:m.boss?1.85:1.2
+ if(m.boss&&line&&d<5&&m.cd<=0&&this.leaderStrike(m))return
  if(d>range||!line){
  let speed=(m.boss?1.52:m.elite?2.28:1.64)*(this.s.raid&&this.hazard===3?1.45:1)*dt
  if(line)m.moving=this.move(m,h.x-m.x,h.y-m.y,speed)
@@ -920,33 +1094,16 @@ class Adventure{
  }else{
  m.moving=false
  if(m.swing<=0){
- m.attacking=.24;m.swing=m.boss?1.5:1.85+rnd()*.6
- let d=this.scale*(m.boss?1580:m.elite?820:405)*(this.s.hard?1.25:1)
+ if(m.boss){this.leaderStrike(m,true);return}
+ m.attacking=.24;m.swing=1.85+rnd()*.6
+ let d=this.scale*(m.elite?820:405)*(this.s.hard?1.25:1)
  if(m.ranged)this.zone(h,.87,d,.66,1,m)
  else this.harm(d,m)
- if(m.boss&&!m.wild&&m.id===7&&this.guard<=0)m.life=Math.min(m.max,m.life+m.max*.009)
  }
  }
- if(m.elite&&d<5&&m.cd<=0){
+ if(m.elite&&!m.boss&&d<5&&m.cd<=0){
  m.cd=5.7
- if(m.wild){
- let id=m.id;this.emit('warning',WildPowers[id])
- if(id===5)m.life=Math.min(m.max,m.life+m.max*.035)
- for(let j=0;j<3;j++){
- const a=j*2.094+id*.55
- const p=j===0?h:point(h.x+Math.cos(a)*2,h.y+Math.sin(a)*2)
- this.zone(p,id===3?2.4:1.65,this.scale*(id===6?3000:1900),1.6+.37*j,id===1?3:id===2?4:1,m)
- }
- return
- }
- const id=m.boss?m.id:-1
- this.zone(h,id===6?3.3:1.9,this.scale*(m.boss?id===6?4600:3050:1260),1.6,0,m)
- if(m.boss){
- this.emit('warning',Legends[id])
- if(id===8||id===1)for(let j=1;j<(id===8?4:2);j++)this.zone(point(h.x+(j-1)*1.6,h.y+1),1.75,this.scale*1350,1.65+j*.4,1,m)
- if(id===2)for(let j=0;j<6;j++)this.zone(point(h.x+Math.cos(j*1.047)*2.5,h.y+Math.sin(j*1.047)*2.5),1.25,this.scale*1350,1.8,2,m)
- if(id===0||id===5)for(let j=0;j<2&&this.mobs.length<90;j++){let v=this.spawn(L.closest(point(m.x+2*j-1,m.y+1)));v.summon=true;v.alert=6}
- }
+ this.zone(h,1.9,this.scale*1260,1.6,0,m)
  }
  }
  frontier(dt){
@@ -973,7 +1130,7 @@ class Adventure{
  if(this.stun===0){this.hero={...this.home};this.hp=this.max;this.invul=5;this.emit('revive')}
  return
  }
- const {hero:h,s}=this
+ const {hero:h,s}=this,prev=posePoint(h)
  for(let k of ['invul','guard','strike','healCd','repath','rest','petCd'])this[k]=Math.max(0,this[k]-dt)
  for(let i=0;i<5;i++)this.cds[i]=Math.max(0,this.cds[i]-dt)
  if(this.clock-this.lastHit>2.6)this.combo=0
@@ -1013,18 +1170,6 @@ class Adventure{
  }
  for(let m of this.mobs)this.monster(m,dt)
  this.mobs=this.mobs.filter(a=>!a.remove)
- for(let i=this.zones.length-1;i>=0;i--){
- let z=this.zones[i];if(!z)break
- if((z.left-=dt)<=0){
- this.zones.splice(i,1)
- if(dist(z,h)<=z.radius&&(!z.m||!z.m.dead)){
- this.harm(z.d,z.m)
- if(z.kind===9&&this.guard>0)this.rage=100
- if(z.kind===3)this.cds[4]+=2
- if(z.kind===4)this.rage=Math.max(0,this.rage-25)
- }
- this.emit('explode',z)
- }
- }
+ this.resolveZones(dt,prev)
  }
 }

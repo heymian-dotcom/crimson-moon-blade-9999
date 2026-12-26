@@ -3,8 +3,8 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const src=['lands','clans','field','challenge'].map(n=>fs.readFileSync(__dirname+'/../'+n+'.js','utf8')).join('\n')
-const model=new Function(src+'\nreturn {Adventure,saveBase,CrownBattle,settleCrown,waitingKings,kingMap,newQuest,ringCenter,ringRadius,dist,rng,crownRecord,startRush,rushOptions,prepareRush,cashRush,crownStars}')()
-const {Adventure,saveBase,CrownBattle,settleCrown,waitingKings,kingMap,newQuest,ringCenter,ringRadius,dist,rng,crownRecord,startRush,rushOptions,prepareRush,cashRush,crownStars}=model
+const model=new Function(src+'\nreturn {Adventure,saveBase,CrownBattle,settleCrown,waitingKings,kingMap,newQuest,ringCenter,ringRadius,crownClearance,dist,rng,crownRecord,startRush,rushOptions,prepareRush,cashRush,crownStars}')()
+const {Adventure,saveBase,CrownBattle,settleCrown,waitingKings,kingMap,newQuest,ringCenter,ringRadius,crownClearance,dist,rng,crownRecord,startRush,rushOptions,prepareRush,cashRush,crownStars}=model
 function character(job=0,geared=false){
  const g=new Adventure(saveBase())
  g.changeJob(job)
@@ -28,15 +28,28 @@ function respond(f,t=.58){
   if(f.duration-f.left>=t+index*.36)f.select(index)
   return
  }
- if(f.destination||f.safe)return
+ if(f.safe)return
+ if(f.decision===c){
+  if(f.canParry&&f.nextHit<.16)f.cast(1)
+  return
+ }
+ f.decision=c
  if(c.kind==='haven'){f.tap(c);return}
+ // A late start near the wall is a real reason to use a class movement skill.
+ if(c.kind==='sweep'&&f.rank===2&&dist(g.hero,ringCenter)>2.78){
+  const a=Math.atan2(c.origin.y-g.hero.y,c.origin.x-g.hero.x)
+  g.joy={x:Math.cos(a),y:Math.sin(a)}
+  f.cast(4);g.joy={x:0,y:0}
+  if(f.safe)return
+ }
  let aim=null,score=-Infinity
- for(let i=0;i<48;i++){
-  let a=i*Math.PI/24
-  const p={x:c.x+2.75*Math.cos(a),y:c.y+2.75*Math.sin(a)}
-  if(dist(p,ringCenter)>ringRadius)continue
-  const clearance=c.kind==='fire'?dist(p,c):Math.min(...c.angles.map(u=>Math.abs((p.x-c.x)*Math.sin(u)-(p.y-c.y)*Math.cos(u))))
-  const value=clearance-dist(p,f.boss)*.05
+ // Choose a reachable clear point from the visible attack paths. No direct
+ // position edits, time skips, damage injection or invulnerability.
+ for(let i=0;i<56;i++)for(let l=1;l<=4.3;l+=.46){
+  const a=i*Math.PI/28,p={x:g.hero.x+l*Math.cos(a),y:g.hero.y+l*Math.sin(a)}
+  if(dist(p,ringCenter)>ringRadius-.07)continue
+  const margin=crownClearance(c,p)
+  const value=Math.min(c.kind==='salvo'?.2:.6,margin)-l*.085-dist(p,f.boss)*.018
   if(value>score){score=value;aim=p}
  }
  assert(aim)
@@ -46,7 +59,7 @@ function play(f,skill=true){
  let attack=0
  for(let n=0;n<240/step&&f.active;n++){
   if(skill)respond(f)
-  if(f.phase==='open'&&f.elapsed>=attack){
+  if(f.phase==='open'&&f.elapsed>=attack&&f.queued==null){
    if(!f.g.chasing)f.tap(f.boss)
    else if(!f.g.cds[2])f.cast(2)
    else if(f.g.rage===100)f.cast(3)

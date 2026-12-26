@@ -1,6 +1,6 @@
 # 赤月斬魂 · 神裝覺醒
 
-[立即遊玩](https://heymian-dotcom.github.io/crimson-moon-blade-9999/)　·　[六王試煉](https://heymian-dotcom.github.io/crimson-moon-blade-9999/#boss)　·　[試穿天帝裝備](https://heymian-dotcom.github.io/crimson-moon-blade-9999/#trial)　·　[三職技能對比片](https://heymian-dotcom.github.io/crimson-moon-blade-9999/evolution.html)
+[立即遊玩](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=9)　·　[直入龍王戰](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=9#dragon)　·　[六王實戰片](https://heymian-dotcom.github.io/crimson-moon-blade-9999/six-kings.mp4)　·　[試穿天帝裝備](https://heymian-dotcom.github.io/crimson-moon-blade-9999/#trial)　·　[三職技能對比片](https://heymian-dotcom.github.io/crimson-moon-blade-9999/evolution.html)
 
 手機同電腦瀏覽器都玩到嘅單人動作 RPG。由六境野外打到九層副本，再同電腦玩家組隊攻城。
 
@@ -32,16 +32,23 @@
 
 ## 六王試煉
 
-開局就可以試。揀護心印多一命、破軍印加 25% 反擊傷害同一秒時間，或者貪狼印用兩條命搏多兩件裝。每拆完一組連招就會滿怒，點首領追擊再出大招。中招會扣一命，下一輪可以再試同一組招式。
+開局就可以試。首領會睇你嘅移動方向，連續向同一邊閃，下一招可能封住你條退路。佢鎖定咗先轉方向，就可以呃佢撲空。打到半血，首領會狂暴，出招同追擊都會加快。
 
-| 首領 | 拆招方法 |
+- **撲擊同橫掃**　爪印係預計落點。見到長條就打橫避，見到扇形可以退後、繞背，或者等刀鋒掃過再切入去。
+- **飛彈**　唔好沿住射線跑。避開飛行路徑，等彈頭過咗先行返去。俾佢逼到牆角就用位移。
+- **反震**　防技掣亮金光，撳一下就可以擋住攻擊。太早開盾會錯過反震時機。最後 0.55 秒用位移避開攻擊，或者精準反震，下一輪反擊加 45% 傷害，贏咗再多一件至尊。天劍要喺最後 0.38 秒擋先有呢個加成。
+- **破防**　首領蓄力時可以用普攻同主技打走該段最多 35% 血量。每拆完一組連招就會滿怒，趁佢破防即刻放怒技。中招會扣一命，要由呢組第一招再拆。已經打走嘅血量會保留。
+
+戰印可以揀護心多一命、破軍加 25% 反擊傷害同一秒時間，或者貪狼用兩條命搏多兩件裝。
+
+| 挑戰首領 | 留意佢點出招 |
 | --- | --- |
-| 赤焰龍王 | 等紅圈鎖定，點圈外空位閃避 |
-| 霜牙狼神 | 打橫走出紅線，十字斬就斜走 |
-| 冥海骨蛟 | 行入青色「生」字圈，等海嘯過去 |
-| 浴火朱雀 | 直接點熄每一粒鳳卵 |
-| 九尾狐后 | 三個分身之中只點腳下寫住金色「真」字嗰個 |
-| 滅世天帝 | 等防技掣亮金光，撳護體、魔法盾或者治癒術擋雷 |
+| [赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=9#dragon) | 先伏低儲力再飛撲，閃開落點，再避散射龍息 |
+| [霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=9#wolf) | 繞側撲咬，打橫走出冰爪路徑，十字斬就斜走 |
+| [冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=9#serpent) | 行入青色「生」字陣，等海嘯過去 |
+| [浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=9#phoenix) | 直接點熄每一粒鳳卵，留意佢展翅射火羽 |
+| [九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=9#fox) | 三個分身之中，只點腳下寫住金色「真」字嗰個 |
+| [滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=9#emperor) | 天劍會追住你，等防技掣亮金光，撳護體、魔法盾或者治癒術擋劍 |
 
 試煉、修羅、煉獄各有過關、無傷、速勝三粒星，可以分開幾次攞，合共 54 星。首勝開通「六王連戰」，每勝一場即袋裝備。下一場之前可以補命、加碼，或者即刻開匣收手。輸咗只會失去未開嘅連戰寶匣。
 
@@ -59,4 +66,4 @@
 
 遊戲由靜態檔案組成。主分支係 `main`，GitHub Pages 會發佈 `gh-pages` 分支嘅根目錄。更新遊戲時將測試過嘅版本同步到 `gh-pages`，保留 `.nojekyll` 同 `a/` 素材目錄。用 HTTP 或 HTTPS 載入遊戲，離線戰鬥程式先可以正常讀取檔案。
 
-用 `node --test tests/challenge.cjs tests/equipment.cjs` 檢查戰鬥、存檔、掉裝、連戰同掛機門檻。長程平衡測試用 `node tests/campaign.cjs 0`，職業編號 0、1、2 分別代表戰士、法師、道士，加上 `team` 可以模擬組隊。
+用 `node --test tests/attacks.cjs tests/challenge.cjs tests/equipment.cjs` 檢查戰鬥、存檔、掉裝、連戰同掛機門檻。長程平衡測試用 `node tests/campaign.cjs 0`，職業編號 0、1、2 分別代表戰士、法師、道士，加上 `team` 可以模擬組隊。

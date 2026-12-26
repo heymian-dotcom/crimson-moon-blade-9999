@@ -345,3 +345,12 @@ svg{width:61%;stroke:var(--gold);fill:none;stroke-width:1.9;stroke-linejoin:roun
 }
 
 #panel .comparison{display:block;max-width:100%;height:min(64vh,800px);aspect-ratio:9/16;object-fit:contain;margin:auto;border:1px solid #b48453;background:#0e111a}
+
+/* Make room above the arena when a field boss takes flight. */
+@media(max-aspect-ratio:11/10){
+ .againstLeader #mission{margin-top:.86em}
+ .againstLeader #mission #chapter,.againstLeader #mission #subtitle{display:none}
+ .againstLeader #mission #task{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .againstLeader #focus{left:var(--side);top:calc(var(--top) + 8.33em);width:min(16em,62vw);transform:none;padding:.3em .44em .5em;background:linear-gradient(90deg,#140908ed,#120f17b0);border-left:2px solid #e7a151}
+ .againstLeader #target{font-size:1.06em;letter-spacing:.04em;white-space:nowrap}
+}

@@ -23,7 +23,7 @@
 #kingLine i{background:var(--call);box-shadow:0 0 8px var(--call);display:block;height:100%;border-radius:inherit}
 #kingHint{font:600 .94em/1.2 system-ui;color:#fcf2d8;white-space:nowrap}
 .showdown #controls .skill{transition:filter .18s}
-.showdown #controls:not(.breakable) :is(#hit,#light,#ult){filter:saturate(.54) brightness(.74)}
+.showdown #controls:not(.breakable) #ult{filter:saturate(.54) brightness(.74)}
 .showdown #controls #shield.canBlock,.showdown #controls.breakable #ult.ready{border-color:white;box-shadow:0 0 0 4px #ffc936,0 0 24px 8px #ffb300;animation:counterPulse .44s ease-out infinite alternate}
 @keyframes counterPulse{from{box-shadow:0 0 0 3px #ffc936,0 0 12px 3px #ff8c00}to{box-shadow:0 0 0 4px #fff7a9,0 0 26px 9px #ffb300}}
 @media (prefers-reduced-motion:reduce){.showdown #controls .skill{animation:none!important}}
@@ -135,3 +135,13 @@
  #panel .kingBoard .kingOptions>small:last-child{display:none}
  #panel .kingBoard .kingNav{margin-bottom:1px}
 }
+
+#kingRow.fury{background:linear-gradient(90deg,#180806ba,#61100ee6 52%,#180703d9);border-color:#fe925e}
+#kingRow.fury #kingName{color:#ffe498;text-shadow:0 0 .6em #ff3200}
+#kingRow.fury #kingBars i{background:linear-gradient(#fff7c7,#ff970e 37%,#c02006 80%,#ff9542)}
+#kingOrder{white-space:nowrap;font-weight:800}
+@media(max-width:365px){#kingOrder{font-size:1.11em}#kingHint{font-size:.91em}}
+#kingRow{position:relative}
+#kingHud.compactHud #kingCue{visibility:hidden}
+#kingHud.compactHud #kingName{font-size:.95em;letter-spacing:0;white-space:nowrap;color:var(--counter)}
+#kingHud.compactHud #kingRow::after{content:'';position:absolute;left:12%;width:76%;bottom:-.23em;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--counter) var(--left),#150d15 var(--left))}

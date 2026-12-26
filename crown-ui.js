@@ -1,5 +1,7 @@
 'use strict'
-let crownFight=null,crownPainter=null,bossRequest=window.location?.hash==='#boss'
+const kingRoutes=['#dragon','#wolf','#serpent','#phoenix','#fox','#emperor']
+const requestsKing=()=>window.location?.hash==='#boss'||kingRoutes.includes(window.location?.hash)
+let crownFight=null,crownPainter=null,bossRequest=requestsKing()
 let kingPick=null,kingRank=0,kingSeal=1,kingMode='single',kingLoading=0
 const kingTitle=i=>Kings[KingIds[i]]
 const kingTime=t=>Math.floor(Math.ceil(t)/60).toString().padStart(2,'0')+':'+String(Math.ceil(t)%60).padStart(2,'0')
@@ -57,7 +59,7 @@ function kingBoard(){
   kingArt(region,'<small>'+desc+'</small><h2>'+kingTitle(region)+'</h2><p>'+lord.line+'</p>')+
   (gate?loadoutCheck(need)+(options.length>1?'<div class="row">'+routes+'</div>':''):'<div class="kingRanks">'+ranks+'</div>')+
   '</div><div class="kingOptions"><div class="kingAside"><span>揀戰印</span><small>'+stat+'</small></div><div class="kingSeals">'+seals+'</div>'+
-  '<p class="kingRule">先拆招，破防後點首領追擊，趁滿怒放「'+G.job.skills[3]+'」。</p>'+
+  '<p class="kingRule">走位避招，或者防技閃金光時反震。破防後放「'+G.job.skills[3]+'」。</p>'+
   '<small class="block">必出 '+loot+' 件神裝或至尊 · 無傷再加一件至尊</small>'+
   main('kingStart',entrance)+
   (gate?row(button('kingAuto',canSweep(G.kit,need)?'掛機打王':'先刷裝',''),button('lord:'+region,'只玩試煉','')):options.length?'<div class="row">'+routes+'</div>':'')+
@@ -65,7 +67,7 @@ function kingBoard(){
   button('kingBook','戰績 · '+crownTotal(S)+'/54 ★','')+'</div>'+
   '<small>單人手動 · 戰敗唔跌裝 · '+G.job.name+'</small></div></div>'
  open(gate?throneNames[rank]+'決戰':'六王試煉',panel,'kingBoard')
- loadAsset('b'+KingIds[region]);loadAsset(lord.bg);loadAsset('t'+lord.tile)
+ loadAsset('b'+KingIds[region]);loadAsset(huntAtlas(region));loadAsset('bursts');loadAsset('volley');loadAsset(lord.bg);loadAsset('t'+lord.tile)
 }
 function kingBook(){
  const rows=KingIds.map((id,i)=>{
@@ -79,8 +81,8 @@ function kingBook(){
  open('六王戰績','<h2>'+crownTotal(S)+' / 54 ★　連戰最高 '+(S.crown?.best||0)+' 王</h2>'+
  '<small class="block">過關、無傷、速勝各一星，可以分開幾次攞。<br>速勝目標 · '+kingTitle(kingPick)+'「'+CrownRanks[kingRank]+'」'+swiftGoal(kingPick,kingRank)+' 秒內</small>'+
  (pending.length?'<hr><h2>等緊你嘅尾王</h2>'+pending.map(g=>button('kingGate:'+g.region+':'+g.rank,throneNames[g.rank]+' · '+kingTitle(g.region)+' · '+(canSweepGate(G.kit,g)?'可掛機':'手動'))).join(''):'')+rows+
- '<hr><p>拆晒一組連招先可以反擊。中招扣一條命，呢組要由第一招再拆。反擊期未斬完一段，打咗嘅傷害會保留。</p>'+
- '<p>拆招連擊每次加 12% 傷害，最多加 60%。破軍印額外加 25%。最後 0.6 秒用位移閃出危險區，或者最後 0.42 秒擋雷，全場多一件至尊。</p>'+
+ '<hr><p>出招時可以先打走最多 35% 呢段血，拆晒一組連招先可以全力反擊。半血後首領會狂暴，出招加快。中招扣一條命，呢組要由第一招再拆。反擊期未斬完一段，打咗嘅傷害會保留。</p>'+
+ '<p>拆招連擊每次加 12% 傷害，最多加 60%。破軍印額外加 25%。最後 0.55 秒用位移閃出危險區，或者金光亮起時用防技反震，下一次反擊再加 45%。完場額外一件至尊。天劍要最後 0.38 秒擋先有加成。</p>'+
  '<small>電腦用方向鍵移動，空白鍵追擊，Q 防技，E 主技，R 怒技，Shift 位移。數字鍵 1 至 3 點鳳卵或真身。</small>'+
  main('kingBack','返回試煉'),'kingBook')
 }
@@ -117,11 +119,11 @@ async function startKing(options){
  if(mode==='gate'&&!waitingKings(S).some(g=>g.region===region&&g.rank===rank)){kingLobby();return}
  const id=++kingLoading
  open('決戰在即','<h2>'+kingTitle(region)+'</h2><p>'+lord.line+'</p><small>準備戰場…</small>'+button('kingCancel','返回'),'kingLoad',false)
- const names=['b'+KingIds[region],lord.bg,'t'+lord.tile,'a23',...lookAssets()]
+ const names=['b'+KingIds[region],lord.bg,'t'+lord.tile,'a23',huntAtlas(region),'bursts','volley',...lookAssets()]
  if(S.job===2)names.push('beast0','beast1','beast2','beast3','beast4','beast5')
  const ok=await Promise.all(names.map(loadAsset))
  if(id!==kingLoading||menu!=='kingLoad')return
- if(!ok[0]){
+ if(!ok[0]||!ok[4]||!ok[5]||!ok[6]){
   open('未能載入首領','<p>檢查網絡再試。進度已保留。</p>'+main('kingCancel','返回'),'kingLoad',false)
   return
  }
@@ -140,66 +142,93 @@ async function startKing(options){
  $('kingHud').hidden=false
  html('kingBars',f.chains.map(()=>'<span><i></i></span>').join(''))
  el('kingName',f.boss.name+' · '+(mode==='gate'?throneNames[rank]:CrownRanks[rank]))
- close();kingHud();p.layout(P.w,P.h);p.draw(0)
+ close();p.layout(P.w,P.h);p.draw(0);kingHud()
 }
 function kingHud(){
  const f=crownFight,g=f.g,c=f.cue
- const piece=f.phase==='open'?'反擊':f.warning?f.step+1+' / '+f.chain.length:'第 '+Math.min(f.segment+1,f.chains.length)+' 段'
+ const phase=f.phase,job=g.job.skills
+ const piece=phase==='open'?'反擊':f.warning?f.step+1+' / '+f.chain.length:'第 '+Math.min(f.segment+1,f.chains.length)+' 段'
  let prompt='',hint='',tone='#ffd479'
  if(f.warning){
   prompt=CrownMoves[c.kind].order
   tone=f.safe?'#88ffd4':'#ff9781'
   if(c.kind==='guard'){
-   prompt=c.blocked?'已經擋住':f.canParry?'即撳「'+g.job.skills[1]+'」':'等金光先擋'
-   hint=c.blocked?'守住，準備反擊':'用「'+g.job.skills[1]+'」接天雷 · 太早會中招'
+   prompt=c.blocked?'擋住咗':f.canParry?'即撳「'+job[1]+'」':'等金光先擋'
+   hint=c.blocked?'擋住天劍，準備反擊':'用「'+job[1]+'」接天劍 · 太早會中招'
    tone=f.canParry?'#ffeb77':c.blocked?'#88ffd4':'#debcff'
   }else if(c.kind==='mirror'||c.kind==='eggs'){
    hint=c.kind==='eggs'?'仲有 '+c.targets.filter(o=>!o.hit).length+' 粒 · 直接點鳳卵':'睇腳下記號 · 只可以揀一次'
+  }else if(c.kind==='haven'){
+   hint=f.safe?'守住呢度，等浪退':'點「生」字走入去，避開巨浪'
+  }else if(c.blocked){
+   prompt='反震架勢';hint='守住呢下，準備反擊';tone='#ffed79'
+  }else if(f.canParry){
+   prompt='撳「'+job[1]+'」反震'
+   hint='最後一刻 · 擋中反擊加 45% 傷害'
+   tone='#ffeb77'
   }else{
-   hint=f.safe?'✓ 安全 · 留喺呢度':c.kind==='haven'?'點青圈入陣 · 留到倒數完':'點安全位置走過去 · 或者推搖桿'
+   if(c.kind==='salvo')prompt=f.lord.salvo
+   hint=f.safe?'已避開 · 可以趁機出招削甲':f.intent+' · '+(c.kind==='salvo'?'走開，避開射線':c.kind==='sweep'?'走出扇形範圍':c.kind==='cross'?'斜走出爪痕':c.kind==='fire'?'點爪印外空地':'向兩邊閃')
+   if(c.kind==='salvo'&&f.safe)hint='已避開 · 等飛彈過咗先行返去'
+   if(c.kind==='fire'&&f.boss.air>.61)hint=f.safe?'避開咗 · 等佢落地再斬':'快閃 · 點爪印外空地'
   }
- }else if(f.phase==='ready'){
-  prompt='準備拆招';hint='先避開攻擊，破防再出招'
- }else if(f.phase==='open'){
-  prompt='破防！點王追擊';tone='#8affd7'
-  hint=g.rage===100?'滿怒 · 即放「'+g.job.skills[3]+'」':'趁而家用「'+g.job.skills[2]+'」同普攻'
- }else if(f.phase==='shatter'){
-  prompt='斬破一段！';hint='連續拆招 '+f.combo+' 次 · 傷害 +'+Math.min(60,f.combo*12)+'%'
- }else if(f.phase==='link'){
-  prompt='接住下一招';hint='下一招 · '+CrownMoves[f.chain[f.step]].order
- }else if(f.phase==='wound'){
+ }else if(phase==='ready'){
+  prompt='迎戰！';hint='見佢起手就走位，金光一閃可以擋'
+ }else if(phase==='open'){
+  prompt=f.riposte?'破防！傷害 +45%':'破防！點王追擊';tone='#8affd7'
+  hint=g.rage===100?'滿怒 · 即放「'+job[3]+'」':'趁而家用「'+job[2]+'」同普攻'
+ }else if(phase==='shatter'){
+  prompt=f.enraged?'狂暴 · '+f.intent:'斬破一段！';hint='連續拆招 '+f.combo+' 次 · 傷害 +'+Math.min(60,f.combo*12)+'%'
+ }else if(phase==='link'){
+  prompt=f.intent;hint='仲有 '+(f.chain.length-f.step)+' 招 · 小心佢轉向'
+ }else if(phase==='wound'){
   prompt=f.lastMiss.early?'太早擋！扣一命':'中招！扣一命';hint='再試呢組 · '+CrownMoves[f.lastMiss.kind].order;tone='#ff8773'
- }else if(f.phase==='missed'){
+ }else if(phase==='missed'){
   prompt='護盾重現';hint='傷害保留 · 下次破防即刻放怒技'
  }else{prompt=f.result?.won?'首領伏誅':'挑戰結束'}
  el('kingOrder',prompt);el('kingStep',piece);el('kingHint',hint)
+ const compact=crownPainter.compact
+ const remaining=f.warning&&!f.safe?f.nextHit:f.left
+ const timer=Math.max(0,remaining).toFixed(1)+'s'
+ const compactLabel=c?.kind==='salvo'&&!f.canParry?'避開飛彈':prompt
+ $('kingHud').classList.toggle('compactHud',compact)
+ el('kingName',compact?compactLabel+' '+timer:f.boss.name+' · '+(f.enraged?'狂暴':f.mode==='gate'?throneNames[f.rank]:CrownRanks[f.rank]))
+ $('kingRow').classList.toggle('fury',f.enraged)
  el('kingHearts','♥'.repeat(f.hearts)||'0 ♥');el('kingClock',kingTime(f.remaining))
- el('kingSecs',Math.max(0,f.left).toFixed(1)+'s')
+ el('kingSecs',timer)
+ $('kingRow').style.setProperty('--counter',tone)
+ $('kingRow').style.setProperty('--left',100*clamp(f.left/f.duration,0,1)+'%')
  $('kingCue').style.setProperty('--call',tone)
  $('kingLine').firstElementChild.style.width=(100*clamp(f.left/f.duration,0,1))+'%'
  const bars=$('kingBars').children
  for(let i=0;i<bars.length;i++)bars[i].firstElementChild.style.width=clamp(f.boss.life/f.segmentHP-i,0,1)*100+'%'
  $('shield').classList.toggle('canBlock',!!f.canParry)
- $('controls').classList.toggle('breakable',f.phase==='open')
+ $('controls').classList.toggle('breakable',phase==='open')
  skillHUD(g)
 }
 function pauseKing(){
  const f=crownFight
  if(!f?.active||menu)return
- const help=f.warning?CrownMoves[f.mark].tip:'破防後先出手，點首領追擊，放「'+G.job.skills[3]+'」打出傷害。'
- open('決戰暫停','<h2>'+f.boss.name+' · '+f.hearts+' ♥</h2><p>'+help+'</p>'+main('kingResume','繼續決戰')+
+ const help=f.warning?CrownMoves[f.mark].tip:'閃避或趁防技閃金光反震，破防後點首領追擊，放「'+G.job.skills[3]+'」打出傷害。'
+ open('決戰暫停','<h2>'+f.boss.name+' · '+f.hearts+' ♥</h2><p>'+help+'</p>'+main('kingResume','繼續決戰')+button('kingSound',S.muted?'開啟聲音':'靜音')+
  (f.mode==='rush'?'<p>棄戰會失去未收取嘅 '+S.crown.run.pool+' 個寶匣。</p>':'')+button('kingLeave',f.mode==='rush'?'棄戰 · 放棄未收寶匣':'離開決戰'),'kingPause',false)
 }
 function leaveKing(){
  resetInputs();crownFight=null;crownPainter=null
  $('play').classList.toggle('showdown',false)
  $('kingHud').hidden=true
+ $('kingHud').classList.toggle('compactHud',false)
  $('shield').classList.toggle('canBlock',false)
  $('controls').classList.toggle('breakable',false)
  P.draw(0);hud(0)
 }
 function kingFrame(dt){
  const f=crownFight
+ // Brief local hit stop. World, animation and HUD all use the same clock.
+ if(crownPainter.hold>0){
+  const brief=Math.min(dt,crownPainter.hold)
+  crownPainter.hold-=brief;dt-=brief*.79
+ }
  let left=dt
  while(left>0&&f.active){const part=Math.min(.0334,left);f.tick(part);left-=part}
  if(f.result&&!f.paid){
@@ -218,7 +247,7 @@ function kingResult(f){
  if(!a){kingLobby();return}
  if(!r.won){
   const m=f.lastMiss,timeout=r.reason==='timeout'
-  const reason=timeout?'時間到':m.early?'太早擋雷':'失守 · '+CrownMoves[m.kind].name
+  const reason=timeout?'時間到':m.early?'太早擋劍':'失守 · '+CrownMoves[m.kind].name
   const tip=timeout?'避完一組連招，點首領追擊，再放「'+G.job.skills[3]+'」。裝備強啲，反擊期就斬得快啲。':CrownMoves[m.kind].tip
   open('再戰一場',kingArt(i,'<small>'+f.boss.name+' · 已斬破 '+f.segment+' / '+f.chains.length+' 段</small><h2>'+reason+'</h2><p>'+tip+'</p>')+
    '<small>裝備同主線進度已保留。'+(a.lost?'失去未開嘅 '+a.lost+' 個寶匣。':'')+'</small>'+
@@ -243,6 +272,7 @@ function kingAction(k,i,z){
  if(crownFight){
   if(k==='kingPause')pauseKing()
   if(k==='kingResume'&&menu==='kingPause')close()
+  if(k==='kingSound'&&menu==='kingPause'){toggleSound();close();pauseKing()}
   if(k==='kingLeave'&&menu==='kingPause'){
    if(crownFight.mode==='rush')S.crown.run=null
    leaveKing();kingBoard()

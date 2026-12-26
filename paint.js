@@ -8,7 +8,7 @@ const allyPoses={
 }
 class Painter{
  constructor(game,ctx,assets){
- this.g=game;this.c=ctx;this.assets=assets;this.fx=[];this.particles=[];this.shake=0;this.pet=null;this.k=0;this.mark=null
+ this.g=game;this.c=ctx;this.strikes=new HuntFX(this);this.assets=assets;this.fx=[];this.particles=[];this.shake=0;this.pet=null;this.k=0;this.mark=null
  }
  resize(w,h){
  this.w=w;this.h=h
@@ -38,7 +38,14 @@ class Painter{
  break
  case 'block':add(h,'burst',.68);break
  case 'firewall':add(z,'burst',.46);break
- case 'enter':this.fx=[];this.pet=null;this.mark=null;break
+ case 'bossHit':{
+  if(dist(h,z)>9)break
+  const k=z.path?.action,quick=k==='swipe',e=huntElement(z.m)
+  this.strikes.burst(z,e,quick?.65:z.lob?.64:clamp(z.radius*.54,.76,1.27),{small:quick||!!z.lob,claw:quick||k==='lane',face:z.m.face})
+  if(!this.strikes.calm)this.shake=Math.max(this.shake,z.hit?7:quick?1:4)
+  break
+ }
+ case 'enter':this.strikes.debris=[];this.fx=[];this.pet=null;this.mark=null;break
  case 'snatch':{
  add(z.m,'word',1.05,{text:z.v.name+(z.m.wild?' 奪寶！':' 搶怪'),col:'#9ddaff',dx:.6})
  break}
@@ -167,6 +174,7 @@ class Painter{
  this.ellipse(base.x,base.y,2.85*u,2.85*v,'','#ffc38354')
  }
  for(let z of g.zones){
+ if(z.m?.boss){this.strikes.warning(z);continue}
  let p=this.screen(z),r=z.radius,col=z.kind===3?'#57dfff':'#ff3420'
  this.ellipse(p.x,p.y,u*r,v*r,col+'3f',col,2)
  this.ellipse(p.x,p.y,u*r*(1-z.left/z.total),v*r*(1-z.left/z.total),col+'53','#ffec9f')
@@ -343,7 +351,7 @@ class Painter{
  let {c,g,w,h,u,v,font}=this,hero=g.hero,L=g.land,t=g.clock
  this.center();c.save()
  if(this.shake>0){c.translate((rnd()-.5)*this.shake,(rnd()-.5)*this.shake);this.shake=Math.max(0,this.shake-40*dt)}
- this.ground();this.magic();this.paintFX(dt,true)
+ this.ground();this.strikes.floor(dt);this.magic();this.paintFX(dt,true)
  const list=[],names=[],war=g.social.war,duel=g.social.duel
  const tags=[],mobTags=[]
  const tag=(x,y,color,name,ratio,selected,friend)=>{
@@ -415,12 +423,13 @@ class Painter{
  this.shadow(x,y,.54*width)
  let dx=o.attacking?o.face*u*.22:0,dy=o.moving?Math.abs(Math.sin(t*10+o.uid))*.085*u:bob
  if(o.elite)this.light(x,y-width*.35,width*.57,o.boss?'#ff3606':'#c040fa')
- this.img((o.wild?'w':o.boss?'b':'m')+o.id,x+dx,y-dy,width,o.face===1)
+ if(o.boss)this.strikes.leader(o,x,y,width,dy)
+ else this.img('m'+o.id,x+dx,y-dy,width,o.face===1)
  if(o.poison>0){this.light(x,y-width*.45,width*.56,'#15ef75');this.ellipse(x,y,width*.48,width*.15,'#53ff3a35','#5fff95')}
  if(o.stopped>0)this.ellipse(x,y-width*.4,width*.54,width*.55,'#6fddff5e','#bfeaff',1.5)
  if(o.flash>0)this.light(x,y-width*.43,width*.4,'#fff4b2')
- if(o.elite||selected||o.life<o.max||depth<4){
- let by=y-width*.92-font*.55
+ if(!(selected&&o.boss)&&(o.elite||selected||o.life<o.max||depth<4)){
+ let by=y-width*.92-font*.55-u*(o.air||0)
  names.push(()=>{if(o.elite||selected||o.life===o.max)this.label(o.name,x,by,o.elite?'#ffb45e':'#ffddd0',font*.95)
  let bw=Math.max(32,width*.61);c.fillStyle='#210b0c';c.fillRect(x-bw/2-1,by+font*.65,bw+2,5);c.fillStyle='#fa4437';c.fillRect(x-bw/2,by+font*.65+1,bw*o.life/o.max,3)})
  }
@@ -461,6 +470,7 @@ class Painter{
  let width=u*1.1;c.fillStyle='#130909';c.fillRect(x-width/2-1,ny+font*.72,width+2,6);c.fillStyle='#4cdd8c';c.fillRect(x-width/2,ny+font*.72+1,width*g.hp/g.max,4)})
  }
  }
+ this.strikes.projectiles(g.zones);this.strikes.shower()
  // Keep the player's name and target readable when the battlefield is crowded.
  const center=this.screen(hero)
  mobTags.push({x:center.x,y:center.y-2*u,tw:font*8,bh:font*2.2})

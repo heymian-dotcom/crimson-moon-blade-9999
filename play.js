@@ -7,6 +7,27 @@ let S=read(key)||saveBase(read('moonblade-1')||{}),G=new Adventure(S),art={},C=$
 let menu='',region=Math.floor(S.n/6),hardTab=false,active=true,ready=false,toastTime=0,feed=[],last=0,elapsed=0,uiWait=0,downId=null,joyId=null,keys={},moved=false
 let trialRequest=window.location?.hash==='#trial'
 let music=$('music'),ac,noise,worker=null,settling=false,sleepAt=0
+let hitReel,hitMix
+// One small, same-origin effects reel. Start offsets are the audible transients.
+const monsterSounds={
+ roar:[.093,1.78,.86],land:[2.69,1.17,.9],rush:[5.32,.61,.72],fire:[5.85,1.95,.76],
+ claw:[8.21,1.19,.61],ice:[8.68,.91,.65],thunder:[10.31,2,.72],parry:[12.99,1.61,.62]
+}
+function monsterSound(key,element=0,strength=1){
+ if(!ac||S.muted||document.hidden)return
+ if(!hitReel){sound(key==='rush'||key==='claw'?'dash':key==='parry'?'block':'boom');return}
+ const [offset,len,volume]=monsterSounds[key]
+ const at=ac.currentTime,source=ac.createBufferSource(),gain=ac.createGain()
+ source.buffer=hitReel
+ const rate=key==='roar'?[.77,1.16,.68,1.34,1.47,.62][element]:[1,1.11,.88,1.08,1.18,.84][element]
+ source.playbackRate.value=rate
+ gain.gain.setValueAtTime(.001,at)
+ gain.gain.linearRampToValueAtTime(volume*strength,at+.008)
+ gain.gain.setValueAtTime(volume*strength,at+len*.72/rate)
+ gain.gain.linearRampToValueAtTime(.001,at+len/rate)
+ source.connect(gain);gain.connect(hitMix)
+ source.start(at,offset,len)
+}
 const lootNames=['青銅','秘銀','玄天','赤金','神裝','至尊']
 function save(){
  if(settling)return
@@ -20,10 +41,13 @@ function initSound(){
  try{
  if(!ac){
  ac=new (window.AudioContext||window.webkitAudioContext)()
+ hitMix=ac.createGain();hitMix.connect(ac.destination)
+ fetch('strikes.mp3').then(r=>r.arrayBuffer()).then(buf=>ac.decodeAudioData(buf)).then(buf=>{hitReel=buf}).catch(()=>{})
  noise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.46),ac.sampleRate)
  let d=noise.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=rnd()*2-1
  if(ac.createMediaElementSource){let mix=ac.createGain();mix.gain.value=.21;ac.createMediaElementSource(music).connect(mix);mix.connect(ac.destination)}
  }
+ if(hitMix)hitMix.gain.value=1
  if(ac.state!=='running')ac.resume().catch(()=>{})
  if(music.paused)music.play().catch(()=>{})
  }catch{}
@@ -46,6 +70,12 @@ function sound(k){
 function speaker(){
  html('sound','<svg viewBox="0 0 32 32"><path d="M4 12h5l7-6v20l-7-6H4z" fill="currentColor"/><path d="'+(S.muted?'M21 12l8 8m0-8-8 8':'M20 10q6 6 0 12M24 6q10 10 0 20')+'"/></svg>')
 }
+function toggleSound(){
+ S.muted=!S.muted
+ if(S.muted){music.pause();if(hitMix)hitMix.gain.value=0}
+ else initSound()
+ speaker();save()
+}
 function toast(t,seconds=2){el('toast',t);toastTime=seconds}
 function line(t,color='#fff1ba'){
  feed.unshift({t,color,time:5});feed.length=Math.min(3,feed.length)
@@ -63,7 +93,20 @@ function push(k,z){
  case 'siegeResult':siegeSummary(z);sound(z.won?'level':'boom');break
  case 'pkResult':pkSummary(z);sound(z.won?'level':'boom');break
  case 'enter':preload();toast(G.title+(S.raid&&!G.social.war?' · '+floorNames[G.q.step]:''));save();break
- case 'kingArrived':loadAsset('b'+z.id);toast('裝備達標 · 自動挑戰 '+z.name);break
+ case 'bossTell':{
+  if(dist(z.m,G.hero)>8)break
+  const move=z.path.action==='lane'?'橫移避撲擊':z.path.action==='shot'?'避開飛彈':'走出爪印'
+  toast((z.m.wild?WildPowers:Legends)[z.m.id]+' · '+move,1.34)
+  monsterSound('roar',huntElement(z.m),.55)
+  break
+ }
+ case 'bossLaunch':
+  if(dist(z.m,G.hero)<8)monsterSound(z.path.action==='swipe'||z.path.action==='lane'?'claw':'rush',huntElement(z.m),.72)
+  break
+ case 'bossHit':
+  if(dist(z,G.hero)<7&&z.path?.action!=='swipe')monsterSound(huntElement(z.m)===1?'ice':'land',huntElement(z.m),z.hit?.78:.45)
+  break
+ case 'kingArrived':huntAssets(z).forEach(loadAsset);loadAsset('b'+z.id);toast('裝備達標 · 自動挑戰 '+z.name);break
  case 'progress':preload();toast(G.label);save();break
  case 'warning':toast(z+' · 避開紅圈',1.5);break
  case 'message':toast(z);break
@@ -92,7 +135,7 @@ function loadList(){
  let skin=S.skin<0?(S.equipped[0]?.set||0)%3:S.skin
  const sheet=prefix=>Array.from({length:9},(_,i)=>prefix+i)
  const jobArts=S.job===2?sheet('beast').slice(0,6):[]
- return Array.from(new Set([...lookAssets(),...sheet('hero'),...(G.social.war?sheet('fort'):[]),...jobArts,'p00','mage0','dao0','beast0',...Array.from({length:12},(_,i)=>'eq'+i),'a23','m5',...(G.wild?['w'+G.wild.id]:[]),'t'+G.land.theme,'p'+skin+'0','p'+skin+'1','p'+skin+'2','p'+skin+'3','n'+S.pet,'n'+G.r.guide,'n4','n5','n0','a12','a23','a25','a0','ui3',...G.r.dec.map(i=>'a'+i),...G.r.mobs.map(i=>'m'+i),...(G.leader?['b'+G.leader.id]:[]),...Array.from({length:12},(_,i)=>'r'+i),...Faces.flat(),'wi7','wi12','wui7']))
+ return Array.from(new Set([...lookAssets(),...huntAssets(G.wild),...huntAssets(G.leader),...sheet('hero'),...(G.social.war?sheet('fort'):[]),...jobArts,'p00','mage0','dao0','beast0',...Array.from({length:12},(_,i)=>'eq'+i),'a23','m5',...(G.wild?['w'+G.wild.id]:[]),'t'+G.land.theme,'p'+skin+'0','p'+skin+'1','p'+skin+'2','p'+skin+'3','n'+S.pet,'n'+G.r.guide,'n4','n5','n0','a12','a23','a25','a0','ui3',...G.r.dec.map(i=>'a'+i),...G.r.mobs.map(i=>'m'+i),...(G.leader?['b'+G.leader.id]:[]),...Array.from({length:12},(_,i)=>'r'+i),...Faces.flat(),'wi7','wi12','wui7']))
 }
 function preload(initial=false){
  let keys=loadList(),count=0
@@ -124,6 +167,7 @@ function hud(dt){
  let selected=G.target
  if(!selected||selected.dead||dist(G.hero,selected)>8)selected=null
  $('focus').hidden=!selected
+ $('play').classList.toggle('againstLeader',!!selected?.boss)
  if(selected){
  const shield=selected.boss&&!(selected.wild?G.sweepWild:G.sweepBoss)
  const windowLeft=G.manualUntil-G.clock
@@ -211,7 +255,7 @@ function info(){
  open(G.job.name+' · Lv.'+S.level,'<div class="flex"><img src="class'+S.job+'.webp"><div><h2>戰力 '+fmt(G.rating)+'</h2><small>最高氣血 '+fmt(G.max)+'<br>'+G.job.stat+'倍率 ×'+G.atk.toFixed(2)+'<br>經驗 '+S.xp+' / '+cost(S.level)+'</small></div></div>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<hr><h2>征戰 '+duration(S.seconds)+'</h2><p>斬妖 '+fmt(S.k)+' 隻　首領 '+S.boss+' 隻<br>獲得裝備 '+fmt(S.drops)+' 件　通關 '+w+' 區<br>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</p>'+(S.legacy?'<small>承接舊傳 '+S.legacy+' 勝，開局已帶入舊傳金幣、靈玉及勝場加成。</small>':'')+main('gear',suitTitle(G)+' · 查看神裝')+button('fitting','試穿・試招')+button('relics','六境神器')+button('bounty','野外懸賞')+button('settings','操作與設定'))
 }
 function settings(){
- open('赤月斬魂',row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>紅圈出現時用「'+G.job.skills[4]+'」避開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。進度自動儲存喺本機瀏覽器，清除網站資料會失去進度。</p>'+main('close','繼續遊戲'),'settings')
+ open('赤月斬魂',row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。進度自動儲存喺本機瀏覽器，清除網站資料會失去進度。</p>'+main('close','繼續遊戲'),'settings')
 }
 function modes(){
  open('自動掛機','<p>自動尋路、追擊、放技、拾取、回血同復活。推搖桿、點地或者再撳掛機就可以接管。</p>'+button('skills',G.job.name+' · 自動技能設定')+button('bossKit','查看打王裝備要求')+entry('mode:1','ui1','自動推圖','裝備達標先會自動打王。未夠裝會先刷怪或推其他關，達標再返去打。',S.mode!==2?'已選':'選用')+entry('mode:2','i0','留圖刷怪','留喺呢張地圖，循環清怪執裝。',S.mode===2?'已選':'選用')+'<hr><small>開住掛機離開時會記錄時間。返嚟可以結算最多 8 小時離線戰鬥，結算用遊戲模擬，手機鎖屏期間唔會持續執行。</small>'+main('autoStart','開始掛機')+button('autoStop','停止掛機'),'modes')
@@ -228,7 +272,7 @@ function mission(){
  if(G.kingReady&&!G.social.war&&!G.social.duel){kingGate(G.region,G.gateRank);return}
  if(G.type===8&&!G.q.done&&!G.social.war&&!G.social.duel){bossKitPage();return}
  let q=G.q
- open(G.title,'<div class="flex"><img src="a/n'+G.r.guide+'.webp"><p>'+G.r.npc+'<br>「'+(q.done?ending():S.raid?loreAt(S.n,true):G.r.tale)+'」</p></div><hr><h2>'+G.extra+'</h2><p>'+G.label+'<br>'+(['擊倒附近怪物，營外亦會再生。','去火盆附近引出伏兵，清除每一隊。','走近金色標記，收集失落寶匣。','靠近村民再擊退困住佢哋嘅守衛。','帶鏢師行到金色標記，再擊退伏兵。','去到靈碑，擊退一波又一波來敵。','接近魔石，斬殺守護妖獸。','小地圖紫點標出精英位置。','前往東北角決戰，留意地面紅圈。','可以繼續刷怪，或者轉去另一區。'][G.type])+'</p>'+(q.done?main('next','前往下一區'):main('guide','尋路至任務目標'))+(S.raid?'<hr><h2>'+G.effect.title+'</h2><p>'+G.effect.desc+'</p>'+button('relics','六境神器'):button('bounty','野外懸賞 · '+WildNames[G.wildId]))+button('modes','掛機設定')+row(button('atlas','野外世界',''),button('raids','副本','')),'mission')
+ open(G.title,'<div class="flex"><img src="a/n'+G.r.guide+'.webp"><p>'+G.r.npc+'<br>「'+(q.done?ending():S.raid?loreAt(S.n,true):G.r.tale)+'」</p></div><hr><h2>'+G.extra+'</h2><p>'+G.label+'<br>'+(['擊倒附近怪物，營外亦會再生。','去火盆附近引出伏兵，清除每一隊。','走近金色標記，收集失落寶匣。','靠近村民再擊退困住佢哋嘅守衛。','帶鏢師行到金色標記，再擊退伏兵。','去到靈碑，擊退一波又一波來敵。','接近魔石，斬殺守護妖獸。','小地圖紫點標出精英位置。','前往東北角決戰，留意首領起手同爪印。','可以繼續刷怪，或者轉去另一區。'][G.type])+'</p>'+(q.done?main('next','前往下一區'):main('guide','尋路至任務目標'))+(S.raid?'<hr><h2>'+G.effect.title+'</h2><p>'+G.effect.desc+'</p>'+button('relics','六境神器'):button('bounty','野外懸賞 · '+WildNames[G.wildId]))+button('modes','掛機設定')+row(button('atlas','野外世界',''),button('raids','副本','')),'mission')
 }
 function atlas(d=false){
  const r=Realms[region],h=d&&hardTab
@@ -389,7 +433,7 @@ function action(op){
  case 'settings':settings();break
  case 'looks':looks();break
  case 'skin':if(!S.job){S.skin=i;G.growth.classic=i;G.growth.look=-1;preload();close();toast(i<0?'已開啟跟裝變身':'已固定經典外觀')}break
- case 'sound':S.muted=!S.muted;if(S.muted)music.pause();else initSound();speaker();if(menu==='settings')settings();save();break
+ case 'sound':toggleSound();if(menu==='settings')settings();break
  case 'skip':close();break
  case 'settle':settle();break
  }
@@ -480,7 +524,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{let k=e.key.toLowerCase();keys[k]=false;if(!joyId)keyMove();if(k===' ')controlled().press=false})
 window.addEventListener('blur',resetInputs)
 window.addEventListener('hashchange',()=>{
- bossRequest=window.location.hash==='#boss'
+ bossRequest=requestsKing()
  trialRequest=window.location.hash==='#trial'
 })
 window.addEventListener('resize',fit)
@@ -522,7 +566,7 @@ function settle(){
  loop()
  }
  try{
- worker=new Worker('idle.js?v=8')
+ worker=new Worker('idle.js?v=9')
  worker.onmessage=e=>{snap=e.data.state;el('progress',e.data.percent+'%');if(e.data.done)finish(snap)}
  worker.onerror=fallback;worker.postMessage({state:S,...debt})
  }catch{fallback()}
@@ -540,7 +584,10 @@ document.addEventListener('visibilitychange',()=>{
 })
 function frame(now){
  let dt=Math.min(.12,(now-last)/1000);last=now
- if(ready&&active&&bossRequest&&S.chosen&&!menu&&!crownFight&&!G.social.war&&!G.social.duel){bossRequest=false;kingLobby()}
+ if(ready&&active&&bossRequest&&S.chosen&&!menu&&!crownFight&&!G.social.war&&!G.social.duel){
+  const pick=kingRoutes.indexOf(window.location?.hash)
+  bossRequest=false;kingLobby(pick<0?undefined:pick)
+ }
  if(ready&&active&&trialRequest&&S.chosen&&!menu&&!crownFight&&!G.social.war&&!G.social.duel){
   trialRequest=false
   dressRoom();setTrial(8)
