@@ -12,13 +12,25 @@ class Painter{
  }
  resize(w,h){
  this.w=w;this.h=h
- this.u=Math.min(w/8.3,h/10.4,111);this.v=this.u*.77
+ this.inHunt=!!this.g.contest
+ this.tileStamp=null
+ this.u=this.inHunt?Math.min(w/11.2,h/13.8,99):Math.min(w/8.3,h/10.4,111);this.v=this.u*.77
  this.font=clamp(this.u*.25,12,19)
  this.center()
  }
- center(){
+ center(dt=0){
  const h=this.g.hero
  this.x=this.w*.5-h.x*this.u;this.y=this.h*(this.w<this.h?.506:.544)-h.y*this.v
+ if(!this.g.contest){this.focusOn=null;return}
+ // Frame the duel inside the moving crowd, keeping the hero near the stick's
+ // centreline. Follow the ground position, never the height of a flying boss.
+ const f=this.g.contest,subject=f.pursue||(!f.boss.dead?f.boss:f.seek||f.carrier()||h)
+ const landscape=this.w>this.h*1.1
+ const offset=point(clamp((h.x-subject.x)*.33,-1.29,1.29),clamp((h.y-subject.y)*.39,-1.41,landscape?1.66:1.35))
+ if(!this.focusOn||!dt)this.focusOn=offset
+ else this.focusOn=between(this.focusOn,offset,1-Math.exp(-6.3*dt))
+ this.x+=this.focusOn.x*this.u
+ this.y+=this.focusOn.y*this.v+(landscape?.042:0)*this.h
  }
  world(x,y){return point((x-this.x)/this.u,(y-this.y)/this.v)}
  screen(p){return point(this.x+p.x*this.u,this.y+p.y*this.v)}
@@ -27,6 +39,18 @@ class Painter{
  const tone=g.palette,level=g.artLevel(skill)
  const add=(p,mode,t,opt={})=>fx.push({x:p.x,y:p.y,mode,age:0,t,tone,level,...opt})
  switch(k){
+ case 'fieldCast':add(z.target,z.v.job===1?'bolt':z.v.job===2?'poison':'burst',.37,{peer:true,radius:1.24});break
+ case 'fieldParry':add(h,'ring',.49,{col:'#ffe489'});add(z,'word',.89,{text:'反震！',col:'#fff988',big:true,dx:0});break
+ case 'fieldRage':this.strikes.burst(z,huntElement(z),1.18);add(z,'word',.93,{text:'狂暴',col:'#ff623d',dx:0});break
+ case 'fieldSmash':
+ if(dist(h,z.at)<9){
+  this.strikes.burst(z.at,huntElement(z.m),z.quick?.64:1.27,{small:z.quick,claw:z.quick,face:z.m.face})
+  if(!this.strikes.calm)this.shake=Math.max(this.shake,z.hit?8:z.quick?2:5)
+ }
+ break
+ case 'eggOut':this.strikes.burst(z,3,.63,{small:true});break
+ case 'fieldSnatch':add(z.v,'ring',.42,{col:'#ff7260'});break
+ case 'fieldPickup':add(h,'attune',.48,{glint:Colors[z.g.grade],slot:z.g.slot});break
  case 'transform':case 'mantle':case 'skillUp':
  add(h,'rise',1.23,{fall:k==='transform'&&z.before>z.after})
  break
@@ -136,7 +160,7 @@ class Painter{
  grad.addColorStop(0,col+'74');grad.addColorStop(1,col+'00')
  c.fillStyle=grad;c.fillRect(x-r,y-r,2*r,2*r);c.restore()
  }
- ground(){
+ landscape(){
  const {c,g,u,v,w,h,x,y}=this,L=g.land
  let t=this.assets['t'+L.theme],a=u*7,b=v*7
  c.fillStyle='#262729';c.fillRect(0,0,w,h)
@@ -157,6 +181,31 @@ class Painter{
  }
  }
  }
+ }
+ // The map does not change as the camera follows combat. Stamp a viewport
+ // with a little overscan, bounded independently of the size of the world.
+ // Dynamic props still participate in normal depth sorting and fading.
+ landscapeWindow(){
+  const {x,y,w,h,u,v,c,g}=this,tile=this.assets['t'+g.land.theme]
+  if(!this.inHunt||!tile||!document.createElement)return this.landscape()
+  const mx=Math.ceil(4.4*u),my=Math.ceil(4.4*v)
+  let stamp=this.tileStamp
+  if(!stamp||tile!==stamp.tile||g.land!==stamp.land||Math.abs(x-stamp.x)>mx-2||Math.abs(y-stamp.y)>my-2){
+   const canvas=stamp?.canvas||document.createElement('canvas'),width=w+2*mx,height=h+2*my
+   const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(2200000/(width*height)))
+   canvas.width=Math.ceil(width*ratio);canvas.height=Math.ceil(height*ratio)
+   const back=canvas.getContext('2d',{alpha:false})
+   if(!back)return this.landscape()
+   back.setTransform(canvas.width/width,0,0,canvas.height/height,0,0)
+   const copy=Object.assign(Object.create(this),{c:back,x:x+mx,y:y+my,w:width,h:height})
+   copy.landscape()
+   this.tileStamp=stamp={canvas,tile,land:g.land,x,y,width,height}
+  }
+  c.drawImage(stamp.canvas,x-stamp.x-mx,y-stamp.y-my,stamp.width,stamp.height)
+ }
+ ground(){
+ const {g,u,v,c}=this
+ this.landscapeWindow()
  const base=this.screen(g.home)
  const war=g.social.war
  if(war){
@@ -348,10 +397,12 @@ class Painter{
  }
  }
  draw(dt){
+ if(this.inHunt!==!!this.g.contest)this.resize(this.w,this.h)
  let {c,g,w,h,u,v,font}=this,hero=g.hero,L=g.land,t=g.clock
- this.center();c.save()
+ this.center(dt);c.save()
  if(this.shake>0){c.translate((rnd()-.5)*this.shake,(rnd()-.5)*this.shake);this.shake=Math.max(0,this.shake-40*dt)}
  this.ground();this.strikes.floor(dt);this.magic();this.paintFX(dt,true)
+ if(g.contest)fieldGround(this,g.contest)
  const list=[],names=[],war=g.social.war,duel=g.social.duel
  const tags=[],mobTags=[]
  const tag=(x,y,color,name,ratio,selected,friend)=>{
@@ -361,7 +412,8 @@ class Painter{
  const add=(o,type)=>{let x=this.x+o.x*u,y=this.y+o.y*v;if(x>-u*(o.w||3)&&x<w+u*(o.w||3)&&y>-u&&y<h+(o.w||5)*u)list.push({o,x,y,type})}
  for(let a of L.props)add(a,0)
  for(let m of g.mobs)if(!m.dead&&!m.player&&!m.structure)add(m,1)
- for(let z of g.social.list)if(!z.dead&&(!g.s.raid||z.side||war)&&(!duel||duel.v===z))add(z,11)
+ for(let z of g.social.list)if(!z.dead&&(!g.s.raid||z.side||war||z.invader)&&(!duel||duel.v===z))add(z,11)
+ if(!war&&!duel&&g.roamer)add(g.roamer,1)
  if(war){
  if(!war.gate.dead)add(war.gate,12)
  add(war.flag,13);add(war.throne,14)
@@ -371,7 +423,7 @@ class Painter{
  for(let o of g.pickups)add(o,3)
  if(!war&&!duel&&!g.s.raid)add(g.npc,4)
  if(g.escort)add(g.escort,5)
- if(!war&&!duel&&(g.q.done||g.kingReady))add(L.gate,6)
+ if(!war&&!duel&&!g.contest&&!g.roamer?.gate&&(g.q.done||g.kingReady))add(L.gate,6)
  if(!this.pet||dist(this.pet,hero)>6)this.pet={x:hero.x-.85,y:hero.y+.52}
  let desired=point(hero.x-g.face*.95,hero.y+.64)
  if(!L.pass(desired.x,desired.y))desired=hero
@@ -389,7 +441,7 @@ class Painter{
  if([0,1,8,21,23,25].includes(o.kind))this.light(x,y-.53*u,u*.8,'#ff7618')
  }else if(type===11){
  const selected=g.target===o,party=war?o.party:o.side===1
- let color=selected?'#ffce79':o.side===-1?'#ff7569':party?'#75ffd4':o.side?'#94deff':o.guild===g.social.clan?'#a9f6c9':'#a7d9ff'
+ let color=selected?'#ffce79':o.side===-1?'#ff7569':o.invader?'#ffc189':party?'#75ffd4':o.side?'#94deff':o.guild===g.social.clan?'#a9f6c9':'#a7d9ff'
  const wave=o.moving?Math.abs(Math.sin(t*10+o.uid))*.093*u:bob
  const width=u*(war?1.4:1.56),by=y-width*.92-font*.44
  const dash=o.attacking>0?o.face*u*Math.sin(o.attacking/.34*3.14)*.26:0
@@ -399,7 +451,8 @@ class Painter{
  if(o.flash>0)this.light(x,y-width*.51,u*.62,'#ffbb6f')
  if(o.poison>0)this.light(x,y-width*.38,u*.75,'#43fa73')
  if(o.stopped>0)this.ellipse(x,y-.66*u,.64*u,.78*u,'#83cfff55','#beefff',1)
- tag(x,by,color,(!war&&!duel&&g.social.data.claims[o.id]?'奪寶 · ':party?'◆':!o.side&&o.guild===g.social.clan?'盟 · ':'')+o.name,o.life/o.max,selected,party)
+ const title=o.invader?(o.pack.length?'寶 · ':o.side===-1?'PK · ':'爭 · '):!war&&!duel&&(g.social.data.claims[o.id]||g.social.parcel(o.id))?'奪寶 · ':party?'◆':!o.side&&o.guild===g.social.clan?'盟 · ':''
+ if(!o.invader||!o.pack.length&&!o.hold)tag(x,by,color,title+o.name,o.life/o.max,selected,party)
  }else if(type===12){
  this.shadow(x,y,u*2.9)
  this.img('fort0',x,y,5.7*u,false,hero.y<o.y?.58:1)
@@ -418,7 +471,7 @@ class Painter{
  this.img(type===13?(war.stage===2?!war.defend:war.defend)?'fort6':'fort7':'fort8',x,y,u*(type===13?2.55:2.8),false,depth<1.45?.57:1)
  if(active)names.push(()=>this.label((type===13?'戰旗':'王座')+' · '+Math.floor(war.hold)+'/'+(type===13?'8':'15'),x,y-u*2.7,'#ffe299',font*1.07,true))
  }else if(type===1){
- let width=(o.boss?3.15:o.elite?1.95:1.37)*u,selected=g.target===o
+ let width=(o.overlord?3.85:o.boss?3.15:o.elite?1.95:1.37)*u,selected=g.target===o
  if(selected||o.elite)this.ellipse(x,y,.48*width,.18*width,'#e9322020',o.boss?'#ff6730':selected?'#fff7ac':'#e25af0',2)
  this.shadow(x,y,.54*width)
  let dx=o.attacking?o.face*u*.22:0,dy=o.moving?Math.abs(Math.sin(t*10+o.uid))*.085*u:bob
@@ -428,7 +481,10 @@ class Painter{
  if(o.poison>0){this.light(x,y-width*.45,width*.56,'#15ef75');this.ellipse(x,y,width*.48,width*.15,'#53ff3a35','#5fff95')}
  if(o.stopped>0)this.ellipse(x,y-width*.4,width*.54,width*.55,'#6fddff5e','#bfeaff',1.5)
  if(o.flash>0)this.light(x,y-width*.43,width*.4,'#fff4b2')
- if(!(selected&&o.boss)&&(o.elite||selected||o.life<o.max||depth<4)){
+ if(o.dormant){
+ const by=y-width*.97-font*.36
+ names.push(()=>this.label(o.name+' · 點擊爭王',x,by,'#ffe086',font*1.06,true))
+ }else if(!o.overlord&&!(selected&&o.boss)&&(o.elite||selected||!g.contest&&(o.life<o.max||depth<4))){
  let by=y-width*.92-font*.55-u*(o.air||0)
  names.push(()=>{if(o.elite||selected||o.life===o.max)this.label(o.name,x,by,o.elite?'#ffb45e':'#ffddd0',font*.95)
  let bw=Math.max(32,width*.61);c.fillStyle='#210b0c';c.fillRect(x-bw/2-1,by+font*.65,bw+2,5);c.fillStyle='#fa4437';c.fillRect(x-bw/2,by+font*.65+1,bw*o.life/o.max,3)})
@@ -471,6 +527,7 @@ class Painter{
  }
  }
  this.strikes.projectiles(g.zones);this.strikes.shower()
+ if(g.contest)fieldFront(this,g.contest)
  // Keep the player's name and target readable when the battlefield is crowded.
  const center=this.screen(hero)
  mobTags.push({x:center.x,y:center.y-2*u,tw:font*8,bh:font*2.2})
@@ -494,6 +551,7 @@ class Painter{
  for(let i=0;i<120;i++)this.ellipse((i*.61+t*.25)%1*w,(i*.27+t*.57)%1*h,2,2,'#fff9')
  }
  this.paintFX(dt,false)
+ if(g.contest)fieldPrizes(this,g.contest,mobTags)
  this.compass()
  for(let i=0;i<42;i++){
  let q=t*(.036+i%6*.009),x=(1+(i*.618+Math.sin(q*5+i)*.051)%1)%1*w,y=(i*.179+q)%1*h
@@ -503,7 +561,7 @@ class Painter{
  }
  compass(){
  let {g,c,w,h}=this,z=g.social.war?g.social.waypoint:g.hunting?g.wild:g.objective()
- if(!z||g.wait||g.q.done&&!g.social.war&&!g.social.duel)return
+ if(!z||g.wait||g.q.done&&!g.social.war&&!g.social.duel&&!g.contest)return
  let p=this.screen(z),a=Math.atan2(p.y-h*.51,p.x-w*.5)
  if(p.x>26&&p.y>h*.18&&p.x<w-26&&p.y<h*.72)return
  let r=Math.min(.40*w/Math.max(.001,Math.abs(Math.cos(a))),.195*h/Math.max(.001,Math.abs(Math.sin(a))))
@@ -571,7 +629,7 @@ class Painter{
  this.flare(d*pulse*Math.cos(a),d*.74*pulse*Math.sin(a)-u*.53*p,u*.12*(1-p),tone.shine)
  }
  }else if(f.mode==='word'){
- let sz=Math.max(17,u*(f.big?.6:.38))
+ let sz=g.contest?Math.max(f.big?16:13,u*(f.big?.57:.37)):Math.max(17,u*(f.big?.6:.38))
  let x=(f.dx||0)*u*(.65+p),y=-u*(1.15+p*1.8)
  if(f.uid!==undefined){
   if(a.x<-u*.45||a.x>this.w+u*.45){c.restore();continue}
@@ -720,7 +778,20 @@ class Painter{
  for(let o of g.nodes)dot(o,5.8,o.type==='goal'?'#ffdc43':'#ffab34')
  if(!war&&!duel&&!g.s.raid)dot(g.npc,6,'#7bff98')
  if(!war&&!duel&&(g.q.done||g.kingReady))dot(L.gate,7,'#f9b244')
- for(let v of g.social.list)if(!v.dead&&(!g.s.raid||v.side||war)&&(!duel||v===duel.v))dot(v,v.side?5.8:4.8,v.side===-1?'#ff5146':v.side===1?'#5cf99a':'#96a6ff')
+ for(let v of g.social.list)if(!v.dead&&(!g.s.raid||v.side||war||v.invader)&&(!duel||v===duel.v))dot(v,v.side||v.invader?5.8:4.8,v.pack?.length?'#ffe974':v.side===-1?'#ff5146':v.invader?'#ff994d':v.side===1?'#5cf99a':'#96a6ff')
+ const lord=g.contest?.boss||g.roamer
+ if(!war&&!duel&&lord&&!lord.dead){
+  const x=ox+lord.x*unit,y=oy+lord.y*unit
+  dot(lord,small?12:14,'#b92a16');c.fillStyle='#ffe89e';c.font='bold '+(small?18:20)+'px serif'
+  c.textAlign='center';c.textBaseline='middle';c.fillText('王',x,y)
+ }
+ if(g.contest)for(let o of g.contest.drops)if(!o.claimed)dot(o,5.5,'#ffef55')
+ if(g.contest)for(let v of g.contest.carriers){
+  const x=ox+v.x*unit,y=oy+v.y*unit
+  dot(v,small?11:15,'#fed066');c.fillStyle='#4b1b08'
+  c.font='bold '+(small?16:21)+'px serif';c.textAlign='center';c.textBaseline='middle'
+  c.fillText('寶',x,y)
+ }
  if(war){
  if(!war.gate.dead)dot(war.gate,7,'#e19a39')
  dot(war.flag,7,'#e19a39');dot(war.throne,7,'#e19a39')

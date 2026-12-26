@@ -1,0 +1,110 @@
+/* Field contest interface uses the regular world camera and touch controls. */
+#fieldDoor{display:flex;align-items:center;justify-content:center;margin-top:-.6em;padding:.09em .53em .09em .14em;gap:.23em;min-height:3.04em;background:linear-gradient(115deg,#300d07ed,#922713ee 60%,#380b04ec);color:#ffedb8;border:1px solid #ffc577;border-radius:3px 1em 3px 1em;box-shadow:0 1px 5px #120909,inset 0 0 0 2px #4c160782;text-shadow:0 1px 3px #130000}
+#fieldDoor i,#fightBelt i{display:block;background:50%/contain no-repeat}
+#fieldDoor i{width:2.52em;height:2.52em;background-image:url(crest4.webp);filter:drop-shadow(0 1px 4px #190403)}
+.inFieldHunt #shortcuts,.inFieldHunt #focus,.inFieldHunt #mission,.inFieldHunt #kingDoor,.inFieldHunt #fieldDoor,.inFieldHunt #feed,.inFieldHunt #toast{display:none!important}
+#fieldHud{width:min(37vw,472px);left:50%;transform:translateX(-50%);top:var(--top);pointer-events:none;z-index:3;text-align:center;font-size:clamp(12px,min(1.36vw,2.15vh),20px);filter:drop-shadow(0 1px 4px #080304ad)}
+#fieldBoss{display:flex;align-items:center;gap:.48em;width:100%;padding:.18em .68em .21em .15em;color:#fff3ca;background:linear-gradient(110deg,#25100cf2,#140b0df2 55%,#130e1cda);border:1px solid #d3a667;border-radius:2.4em 5px 5px 2.4em;box-shadow:inset 0 0 0 2px #2b1913;pointer-events:auto}
+#fieldPortrait{object-fit:contain;width:3.85em;height:3.85em;background:radial-gradient(#e28348a3,#280a06 67%);border:1px solid #dc9858;border-radius:50%}
+#fieldBoss>div{flex:1;min-width:0}
+#fieldBossLine,#fieldTell{display:flex;align-items:center;gap:.35em}
+#fieldBossLine strong{font-size:1.02em;font-weight:800;letter-spacing:.04em;color:#ffdfad;white-space:nowrap}
+#fieldPercent,#fieldTime,#fieldRemain{font:700 .95em/1.2 system-ui;font-variant-numeric:tabular-nums}
+#fieldPercent{color:#ff957c}
+#fieldTime{margin-left:auto;color:#ffe1a1}
+#fieldBlood{height:.65em;margin:.3em .1em;background:#2d0c0a;border:1px solid #cd9146;transform:skew(-14deg);overflow:hidden;position:relative}
+#fieldBlood i{display:block;height:100%;background:linear-gradient(#ffa558,#e12d10 47%,#891605)}
+#fieldBlood:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(10% - 2px),#210606a6 calc(10% - 1px) 10%)}
+#fieldRace{font:600 .9em/1.38 system-ui;text-align:left;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#a6f2df}
+#fieldTell{margin:.16em 0 0 1.85em;padding:.22em .65em .26em;border-left:2px solid currentColor;background:linear-gradient(90deg,#300706ea,#1b0a0ad4);font:650 1.03em/1.38 system-ui;color:#ffba9d;text-shadow:0 1px 3px black;text-align:left}
+#fieldTell strong{flex:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#fieldTell.safe{color:#a5ffde;background:linear-gradient(90deg,#003026e8,#100d13c4)}
+#fieldTell.react{color:#fff49e;background:linear-gradient(90deg,#834200fa,#3b1605dd)}
+#fieldNews{width:max-content;max-width:90vw;margin:.22em auto;text-shadow:0 1px 3px #080406;background:linear-gradient(90deg,#0e050200,#130705e8 12% 86%,transparent);color:#ffe395;font:650 .95em/1.35 system-ui;letter-spacing:.02em;padding:.21em 1.12em .3em}
+#fieldNews:empty{display:none}
+#fightBelt{display:flex;justify-content:center;bottom:var(--bottom);left:50%;transform:translateX(-50%);gap:1.12em;font-size:clamp(12px,min(1.36vw,2.15vh),20px)}
+#fightBelt button{width:4.45em;display:flex;flex-direction:column;align-items:center;gap:.09em;justify-content:flex-end;min-height:44px;white-space:nowrap}
+#fightBelt span{line-height:1.4}
+#fightBelt i{border:1px solid #dba064;border-radius:50%;width:3.52em;aspect-ratio:1;background-color:#1f0e0dd9;box-shadow:0 1px 6px #070000,0 0 0 2px #241315cd,inset 0 0 12px #ffb42342}
+#fightBelt #trackKing i{background-image:url(b0.webp)}
+#fightBelt #switchRival i{background-image:url(crest5.webp)}
+#fightBelt #grab i{background-image:url(ui0.webp)}
+#fightBelt #fieldStatus i{background-image:url(ui1.webp)}
+#fightBelt #openPK i{background-color:#552317;background-image:url(crest4.webp)}
+#openPK small{position:absolute;bottom:calc(100% + .03em);padding:.11em .37em;background:#300807df;color:#ffb78e;border:1px solid #c77349;border-radius:3px;font:650 .86em/1.3 system-ui}
+#openPK.red span{color:#ff9778}
+#openPK.red i{box-shadow:0 0 0 2px #ff5922,0 0 16px 4px #d90700;border-color:#fff3b4;background-color:#c63214}
+#grab.hot i,.inFieldHunt #controls #shield.huntsBlock{border-color:#ffffd7;box-shadow:0 0 0 3px #ffbb25,0 0 19px 6px #ff9b00}
+#grab.hot span{color:#fff6a0}
+.inFieldHunt #auto.manual{display:none}
+#panel .fieldHall>.block{text-align:center;font-size:14px}
+.fieldNotch{display:flex;justify-content:space-around;gap:.5em;color:#e1c7a0;background:linear-gradient(90deg,transparent,#84492545,transparent);margin:.48em auto;padding:.39em 0;font:600 .92em system-ui}
+.fieldNotch b{font-size:1.16em;color:#ffdd99}
+.fieldGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:.8em 0}
+#panel .fieldCard{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;height:clamp(105px,15.5vh,150px);isolation:isolate;overflow:hidden;padding:7px 9px;border-color:#a77d53;background:var(--land) center/cover no-repeat}
+.fieldCard img{position:absolute;z-index:-2;right:-10%;bottom:-6%;height:96%;width:96%;object-fit:contain;object-position:bottom right;filter:drop-shadow(0 0 8px var(--tone))}
+.fieldCard:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0e080be0,transparent 33%,#09060b2e 42%,#0e080be0 98%),linear-gradient(90deg,#0b060ba3 0%,transparent 71%);z-index:-1}
+.fieldCard span,.fieldCard em{font:650 clamp(11px,3.22vw,14px)/1.48 system-ui;color:#ffddaf}
+.fieldCard span{margin-bottom:auto}
+.fieldCard strong{font-size:clamp(16px,4.45vw,22px);color:white;letter-spacing:.055em}
+.fieldCard em{color:var(--tone)}
+.fieldScores{margin:.69em 0}
+.fieldScores>div{display:flex;align-items:center;gap:.68em;margin:0 auto;padding:.32em .6em;border-bottom:1px solid #916e493e;background:#100c1169;font-size:.94em}
+.fieldScores>div.ours{color:#87fabb;background:#25675247}
+.fieldScores>div.out{color:#cfb4a4;background:#160e10a6}
+.fieldScores .out b{color:#f6937a}
+.fieldScores .out img{filter:grayscale(1)}
+.fieldScores img{width:2.65em;height:2.65em;object-fit:contain;border:1px solid #b69663;background:#311712;border-radius:50%}
+.fieldScores span{flex:1;text-align:left}
+.fieldScores b{color:#eaba77}
+.fieldScores strong{font:700 1em system-ui;text-align:right}
+.fieldScores strong small{display:block}
+.fieldScores i{display:block;height:.31em;transform:skew(-12deg);background:#181013;margin-top:.36em}
+.fieldScores em{display:block;height:100%;background:#ca6036}
+.fieldScores .ours em{background:#34cf9b}
+.fieldTray{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin:.5em 0}
+.fieldTray>div{width:15%;background:radial-gradient(#853e29,#1f100d);border:1px solid #ab7543}
+.fieldTray img{display:block;width:92%;margin:auto;aspect-ratio:1;object-fit:contain}
+#panel .fieldTray small{font-size:12px}
+.fieldPrize{text-align:center}
+@media(max-aspect-ratio:11/10){
+ #fieldHud{width:65vw;top:calc(var(--top) + 5.35em);left:var(--side);transform:none;font-size:clamp(12px,3.3vw,19px)}
+ #fieldBoss{gap:.32em;padding-right:.46em}
+ #fieldPortrait{width:3.68em;height:3.68em}
+ #fieldTell{margin-left:.42em}
+ #fieldNews{font-size:1.02em;margin:.2em 0 0;width:max-content;max-width:92vw}
+ #fightBelt{width:94vw;gap:0;justify-content:space-around;font-size:min(3.58vw,2vh)}
+ #fightBelt i{width:3.28em}
+ #fieldDoor{font-size:.98em}
+}
+@media(max-width:355px) and (orientation:portrait){
+ #fieldHud{font-size:11px;top:calc(var(--top) + 5.5em)}
+ #fieldName{letter-spacing:0!important}
+ #fieldBossLine{gap:.17em}
+ #fieldDoor{font-size:.92em}
+ #fieldPortrait{width:3.1em;height:3.1em}
+}
+@media(orientation:landscape) and (max-height:620px){
+ #fightBelt{font-size:clamp(10px,1.5vw,15px);gap:.7em}
+ #fightBelt i{width:2.94em}
+ #fieldDoor{font-size:.91em}
+ #fieldHud{font-size:clamp(10px,1.42vw,14px);width:37vw;left:52%}
+ #fieldNews{position:absolute;right:calc(100% + .85em);top:5.89em;max-width:28vw;font-size:.99em;padding:.32em .45em;white-space:normal;background:linear-gradient(90deg,#0e050222,#120609cf 12% 86%,transparent)}
+ .fieldGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #panel .fieldCard{height:98px}
+ .inFieldHunt #right .icons{margin-top:-.5em}
+}
+@media(orientation:landscape) and (max-aspect-ratio:17/10){
+ #fieldHud{left:56%;width:42vw}
+ .inFieldHunt #top{font-size:min(1.79vw,2.3vh)}
+ #fightBelt{font-size:1.48vw}
+}
+@media(orientation:landscape) and (max-height:410px){
+ #fieldDoor,#kingDoor{min-height:2.66em}
+ #fieldDoor i,#kingDoor i{width:2.22em;height:2.22em}
+ #right{gap:.77em}
+ #fieldTell{margin-left:.8em}
+ .inFieldHunt #fieldNews{font-size:1.02em}
+}
+#trackKing.remind i{box-shadow:0 0 0 2px #de6726,0 0 12px 3px #ff9f2980}
+#trackKing.remind span{color:#ffda85}

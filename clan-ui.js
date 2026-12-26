@@ -54,7 +54,7 @@ function guildHall(){
  }
  const layout='<div class="grid features">'+crestButton('crew',5,'組隊',(D.team.length+1)+' / 5 人')+crestButton('siege',3,'攻城戰',D.owner===i&&i>=0?'攻城・守城':'赤沙城',true)+crestButton('pk',4,'野外 PK',D.pk+' 勝 '+D.loss+' 負')+'</div>'
  const tax=D.tax?entry('tax','crest8','領取城稅','金幣 +'+fmt(D.tax),'領取'):''
- const disputes=Object.keys(D.claims).length?entry('claims','crest4','奪寶追擊','挑戰搶走首領掉落嘅對手','追討'):''
+ const disputes=disputedPlayers().length?entry('claims','crest4','奪寶追擊','挑戰搶走首領掉落嘅對手','追討'):''
  const loot=D.loot.length?entry('reclaim','crest7','失裝追討','仲有 '+D.loot.length+' 件裝備未取回','查看'):''
  open('行會大廳',home+layout+disputes+choose+tax+loot+row(button('battlelog','戰報與排行',''),button('bounty','爭奪首領',''))+'<small class="block">單人世界 · 每張野外地圖有 24 位電腦冒險者</small>','guild')
 }
@@ -91,19 +91,26 @@ function viewPeer(i){
  let debt=D.loot.filter(o=>o.id===i).length
  open(v.name,header+invite+pk+(debt?button('reclaim','追回 '+debt+' 件失裝'):'')+row(button('crew','組隊',''),button('pk','PK 名冊',''))+button('guild','行會大廳'),'peer')
 }
+function disputedPlayers(){
+ const F=G.social
+ return F.list.filter(v=>F.data.claims[v.id]||F.parcel(v.id))
+}
 function claims(){
- const D=G.social.data
- open('奪寶追擊','<p>呢啲對手搶走過你打緊嘅首領。贏返佢哋，除咗正常 PK 掉落，仲可以攞返兩件至尊裝備。每名對手保留最近一次爭奪紀錄。</p>'+
- Object.entries(D.claims).map(([i,claim])=>{
- let v=G.social.list[i],ok=G.social.eligible(v)
- return entry((ok?'challenge:':'peer:')+i,'hero'+v.icon,v.name,claim.boss+' · '+guildTag(S,v.guild),ok?'挑戰':'查看')
- }).join('')+row(button('guild','行會大廳',''),button('pk','野外 PK','')),'claims')
+ const F=G.social,D=F.data
+ const items=disputedPlayers().map(v=>{
+  const i=v.id,bundle=F.parcel(i),old=D.claims[i],ok=F.eligible(v)
+  const detail=(bundle?bundle.boss+' · '+bundle.items.map(itemLabel).join('、'):'')+(old?(bundle?' ／ ':'')+old.boss+' · 兩件至尊':'')
+  return entry((ok?'challenge:':'peer:')+i,'hero'+v.icon,v.name,detail,ok?'追討':'查看')
+ }).join('')
+ open('奪寶追擊','<p>打贏帶寶離場嘅對手，奪回佢帶走嘅原裝備。每個對手每個職業只保留最近一袋。越境懸賞嘅舊戰利品另外計。</p>'+
+ (items||'<small>目前職業冇待追討嘅戰利品。</small>')+
+ (G.s.raid?main('outside','返野外追討'):'')+row(button('guild','行會大廳',''),button('pk','野外 PK','')),'claims')
 }
 function pkHall(){
  let F=G.social,D=F.data
  let rivals=F.list.filter(v=>v.side!==1&&v.guild!==F.clan).sort((a,b)=>a.id%6-b.id%6||dist(a,G.hero)-dist(b,G.hero))
  open('野外 PK','<h2>單挑 '+D.pk+' 勝 · '+D.loss+' 負</h2><small>敵方由弱至強排列。打贏會爆神裝，輸咗身上隨機跌一件。掛機唔會自動向人挑戰。</small>'+
- (Object.keys(D.claims).length?button('claims','奪寶追擊 · '+Object.keys(D.claims).length+' 人'):'')+
+ (disputedPlayers().length?button('claims','奪寶追擊 · '+disputedPlayers().length+' 人'):'')+
  row(button('guild','行會大廳',''),button('reclaim','失裝追討 '+D.loot.length,'main'))+
  (S.raid?'<p>要喺野外先可以 PK。離開副本會保留進度。</p>'+main('outside','返回野外'):G.stun||G.wait?'<p>角色復活或結算後先可以挑戰。</p>'+main('close','返回戰場'):
  rivals.map(v=>entry('challenge:'+v.id,'hero'+v.icon,v.name+' · '+RivalLevels[v.id%6],jobsLine(v),v.dead?peerNote(v):'挑戰',!!v.dead)).join('')),'pk')
@@ -113,7 +120,7 @@ function challenge(v){
  if(!F.eligible(v)){viewPeer(v.id);return}
  let prize=G.job.parts[v.id%6]
  open('約戰 · '+v.name,'<div class="flex rival"><img src="hero'+v.icon+'.webp"><div><h2>'+jobsLine(v)+'</h2><small>'+RivalLevels[v.id%6]+' · 限時 90 秒</small></div></div>'+
- '<p>單對單決鬥，隊友唔會插手。自動開打，推搖桿可以接管。避開紅圈，時間到當和局。</p><p class="good">贏咗必爆神裝或至尊'+prize+'，另加 800 金幣。'+(D.claims[v.id]?'奪寶成功額外攞返兩件至尊裝備。':'')+(stolen?'復仇成功會取回 '+itemLabel(stolen.gear)+'。':'')+'</p>'+
+ '<p>單對單決鬥，隊友唔會插手。自動開打，推搖桿可以接管。避開紅圈，時間到當和局。</p><p class="good">贏咗必爆神裝或至尊'+prize+'，另加 800 金幣。'+(F.parcel(v.id)?'可奪回 '+F.parcel(v.id).items.map(itemLabel).join('、')+'。':'')+(D.claims[v.id]?'奪寶成功額外攞返兩件至尊裝備。':'')+(stolen?'復仇成功會取回 '+itemLabel(stolen.gear)+'。':'')+'</p>'+
  '<div class="risk">'+(S.equipped.some(Boolean)?'落敗或認輸會隨機跌一件身上裝備。可以用 500 金幣贖回，或者贏返同一個對手取回。':'你而家無穿戴裝備，輸咗唔會跌裝。')+'</div>'+
  main('fight:'+v.id,stolen?'接受風險 · 開始復仇':'接受風險 · 開始 PK')+button('pk','取消'),'challenge')
 }

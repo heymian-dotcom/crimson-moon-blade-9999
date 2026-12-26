@@ -61,11 +61,12 @@ function kingBoard(){
   '</div><div class="kingOptions"><div class="kingAside"><span>揀戰印</span><small>'+stat+'</small></div><div class="kingSeals">'+seals+'</div>'+
   '<p class="kingRule">走位避招，或者防技閃金光時反震。破防後放「'+G.job.skills[3]+'」。</p>'+
   '<small class="block">必出 '+loot+' 件神裝或至尊 · 無傷再加一件至尊</small>'+
-  main('kingStart',entrance)+
+  (gate?main('fieldGate:'+region+':'+rank,'原圖爭王 · '+kingTitle(region)):'')+
+  (gate?button('kingStart','單人試煉 · '+CrownRanks[rank]):main('kingStart',entrance))+
   (gate?row(button('kingAuto',canSweep(G.kit,need)?'掛機打王':'先刷裝',''),button('lord:'+region,'只玩試煉','')):options.length?'<div class="row">'+routes+'</div>':'')+
   '<div class="kingNav">'+button('rush',(run?'連戰 '+(run.index+1)+'/6 · '+run.pool+' 匣':crownTotal(S)?'六王連戰':'首勝開連戰'),'')+
   button('kingBook','戰績 · '+crownTotal(S)+'/54 ★','')+'</div>'+
-  '<small>單人手動 · 戰敗唔跌裝 · '+G.job.name+'</small></div></div>'
+  (gate?'<small>原圖有電腦玩家搶王 · 單人試煉唔跌裝</small>':button('fieldGo:'+region,'去'+fieldMapName(region)+'搶王 · 可開 PK'))+'</div></div>'
  open(gate?throneNames[rank]+'決戰':'六王試煉',panel,'kingBoard')
  loadAsset('b'+KingIds[region]);loadAsset(huntAtlas(region));loadAsset('bursts');loadAsset('volley');loadAsset(lord.bg);loadAsset('t'+lord.tile)
 }

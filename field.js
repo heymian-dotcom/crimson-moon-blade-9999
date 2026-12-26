@@ -206,13 +206,14 @@ class Adventure{
  get sweepWild(){return canSweep(this.kit,this.wildRule)}
  get waitingBoss(){return this.type===8&&!this.q.done&&!this.sweepBoss}
  get idleMode(){return this.auto===2&&this.waitForGear?1:this.auto}
- farmTarget(m){return !m.dead&&(!m.boss||(m.wild?this.sweepWild:this.sweepBoss))}
+ farmTarget(m){return !m.dead&&(m.overlord?!!this.contest?.canAuto:!m.boss||(m.wild?this.sweepWild:this.sweepBoss))}
  open(n,d=false,h=false){
  if(n<0||n>=36)return false
  if(h)return !!this.quest(n,true,false).wins
  return n%6===0||!!this.quest(n-1,d,false).wins||!!this.quest(n,d,false).wins||(d&&!!this.quest(n,false,false).wins)
  }
  enter(n,d=false,h=false,restore=false){
+ if(this.contest)return false
  const s=this.s;if(!this.open(n,d,h))return false
  if(this.pickups)for(let o of this.pickups)this.collect(o)
  s.n=n;s.raid=d;s.hard=h
@@ -233,6 +234,7 @@ class Adventure{
  let t=r.terrain[s.raid?(i+q.step)%6:i]
  this.land=new Terrain(seed,r,t,s.raid,s.n);let L=this.land
  this.hero={...L.start};this.home={...L.start}
+ this.roamer=null;this.contest=null
  this.waitForGear=false;this.manualUntil=0;this.bossReminder=-1
  this.bossRule=bossNeed(s.n,s.raid,s.hard);this.wildRule=bossNeed(s.n,false,false,'wild')
  if(restore&&s.pos?.seed===seed&&L.pass(s.pos.x,s.pos.y))this.hero=point(s.pos.x,s.pos.y)
@@ -286,7 +288,9 @@ class Adventure{
  if(this.waitForGear&&this.auto===2&&waitingKings(this.s).some(gate=>canSweepGate(this.kit,gate))){
   this.waitForGear=false;this.auto=1;this.focus=null
  }
+ if(this.contest&&this.auto&&!this.contest.canAuto)this.cancel()
  if(this.leader?.throne&&!this.sweepBoss&&this.kingReady){
+  this.roamer=this.leader.roamer||null
   this.mobs=this.mobs.filter(m=>m!==this.leader)
   this.leader.remove=true;this.leader.dead=1;this.leader=this.focus=this.target=null
   this.cancelNav()
@@ -380,6 +384,7 @@ class Adventure{
  }
  }
  get label(){
+ if(this.contest)return this.contest.boss.name
  if(this.social?.war)return this.social.mission
  if(this.social?.duel)return '擊敗 '+this.social.duel.v.name
  let t=this.type,q=this.q
@@ -402,6 +407,7 @@ class Adventure{
  return best
  }
  objective(){
+ if(this.contest)return this.contest.guide
  if(this.social?.war)return this.social.siegeGoal
  if(this.social?.duel)return this.social.duel.v
  if(this.q.done||this.kingReady&&!this.leader)return this.land.gate
@@ -443,7 +449,7 @@ class Adventure{
  get job(){return Jobs[this.s.job]}
  changeJob(id){
  const s=this.s
- if(!Jobs[id]||this.social?.war||this.social?.duel)return
+ if(!Jobs[id]||this.social?.war||this.social?.duel||this.contest)return
  s.chosen=true
  if(s.job===id)return
  for(let o of this.pickups)this.collect(o)
@@ -564,6 +570,7 @@ class Adventure{
  const m=this.spawn(this.land.gate,2)
  m.id=KingIds[this.region];m.name=Kings[m.id];m.throne=true
  m.life=m.max=Math.round(m.max*(1.6+this.gateRank*.4))
+ m.roamer=this.roamer;this.roamer=null
  this.leader=m;this.focus=null
  this.emit('kingArrived',m)
  }
@@ -575,7 +582,11 @@ class Adventure{
  this.direction=this.joy.y;this.face=h.face||1
  }else{
  if(this.press&&!this.chasing&&!this.aim())this.chasing=this.nearest(this.mobs,h,a=>!a.dead)
- if(this.auto&&(this.social.war||this.social.duel)){
+ if(this.auto&&this.contest){
+ if(!this.contest.canAuto){this.cancel();return}
+ if(!this.contest.boss.dead)m=this.contest.boss
+ else p=this.contest.nearestDrop()
+ }else if(this.auto&&(this.social.war||this.social.duel)){
  const objective=this.objective()
  if(objective?.life)m=objective
  else p=objective
@@ -653,6 +664,7 @@ class Adventure{
  this.emit('dash',{...h,from});return
  }
  if(i===1){
+ if(this.contest)this.contest.guardAt=this.clock
  if(this.s.relic===1)for(let e of this.mobs)if(!e.dead&&dist(h,e)<4)e.stopped=3
  this.guard=[2.7,4,1.6][j]*mult;this.hp=Math.min(this.max,this.hp+this.max*[.2,.1,.4][j]*mult)
  this.emit('block',h);if(j===2)this.emit('heal',h);return
@@ -728,6 +740,10 @@ class Adventure{
  }
  hit(m,d,crit,instant=false,ally=false){
  if(m.dead)return
+ if(this.contest&&(m===this.contest.boss||m.invader)){
+  this.contest.hit(m,d,crit,ally)
+  return
+ }
  if(m.boss&&!(m.wild?this.sweepWild:this.sweepBoss)){
   if(this.auto||this.clock>this.manualUntil||m.throne){
    if(!this.auto&&!ally&&this.clock>this.bossReminder){
@@ -836,6 +852,7 @@ class Adventure{
  if(this.kingReady&&!(this.sweepBoss&&this.leader?.throne&&this.leader.dead))return
  q.count=Math.min(this.quota,q.count+num)
  if(q.count>=this.quota){
+ if(this.contest){this.contest.pendingQuest=true;return}
  this.wait=1.55
  this.emit('message',this.type===8?'首領伏誅 · 神裝掉落！':'目標完成 · '+Trials[this.type])
  }
@@ -927,8 +944,10 @@ class Adventure{
  if(this.hp<=0&&this.s.relic===2&&this.s.seconds-this.s.revivedAt>120){
  this.s.revivedAt=this.s.seconds;this.hp=this.max*.5;this.invul=3;this.emit('message','長明燈 · 原地還魂')
  }else if(this.hp<=0){
- for(const m of this.mobs)if(m.assault)this.cancelStrike(m)
- this.hp=0;this.stun=3;this.press=false;this.zones=[];this.cancelNav();this.emit('message','力竭 · 3 秒後回營復活')
+ for(const m of this.mobs)if(m.assault&&!m.overlord)this.cancelStrike(m)
+ this.hp=0;this.stun=3;this.press=false;this.zones=[];this.cancelNav()
+ if(this.contest)this.contest.knockout(m)
+ else this.emit('message','力竭 · 3 秒後回營復活')
  if(this.social.duel)this.social.finishPK(false)
  }else if(this.hp<this.max*.42&&this.healCd<=0){
  this.healCd=15;this.hp=Math.min(this.max,this.hp+this.max*.44);this.emit('heal')
@@ -1047,7 +1066,7 @@ class Adventure{
   }
  }
  monster(m,dt){
- if(m.player||m.structure)return
+ if(m.player||m.structure||m.overlord)return
  let h=this.hero,L=this.land,d=dist(m,h)
  if(m.dead>0){
  if(m.assault)this.cancelStrike(m)
@@ -1123,11 +1142,17 @@ class Adventure{
  }
  update(dt){
  this.dt=dt;this.clock+=dt;this.s.seconds+=dt
+ const contest=this.contest
  if(this.stun>0){
  let social=this.social
  if(social.war){social.tick(dt);if(this.social!==social)return}
+ if(contest){
+  social.tick(dt)
+  contest.tick(dt,posePoint(this.hero))
+  if(!this.contest)return
+ }
  this.stun=Math.max(0,this.stun-dt)
- if(this.stun===0){this.hero={...this.home};this.hp=this.max;this.invul=5;this.emit('revive')}
+ if(this.stun===0){this.hero=contest?contest.respawn():{...this.home};this.hp=this.max;this.invul=contest?2.6:5;this.emit('revive')}
  return
  }
  const {hero:h,s}=this,prev=posePoint(h)
@@ -1153,7 +1178,7 @@ class Adventure{
  this.navigate(dt)
  if(duel&&!social.duel)return
  if(h!==this.hero||this.wait>0)return
- if(!social.war&&!duel)this.touch()
+ if(!social.war&&!duel&&!contest)this.touch()
  if(this.petCd<=0){
  this.petCd=1.65
  let m=this.aim()
@@ -1171,5 +1196,7 @@ class Adventure{
  for(let m of this.mobs)this.monster(m,dt)
  this.mobs=this.mobs.filter(a=>!a.remove)
  this.resolveZones(dt,prev)
+ if(contest&&contest===this.contest)contest.tick(dt,prev)
+ else if(this.roamer)patrolFieldKing(this,dt)
  }
 }

@@ -10,6 +10,7 @@ const guildTag=(s,i)=>i<0?'散人':i===3?s.company.custom:GuildNames[i]
 function companyData(s){
  const data=s.company??={guild:-1,custom:'',team:[],marks:[0,0,0,0],pk:0,loss:0,loot:[],owner:-1,wins:0,renown:0,tax:0,roster:WarriorNames.map(()=>({kills:0,pk:0,score:0})),log:[],order:0}
  data.claims??={}
+ data.spoils??={}
  return data
 }
 const badge=(s,i)=>i===3?'crest6':'crest'+i
@@ -84,7 +85,28 @@ class Fellowship{
  if(v)this.invite(v.id)
  }
  }
- eligible(v){return v&&!this.g.s.raid&&!v.side&&!this.war&&!this.duel&&!v.dead&&v.guild!==this.clan&&!this.g.stun&&!this.g.wait}
+ eligible(v){return v&&!this.g.contest&&!this.g.s.raid&&!v.side&&!this.war&&!this.duel&&!v.dead&&v.guild!==this.clan&&!this.g.stun&&!this.g.wait}
+ parcel(id){return this.data.spoils[this.s.job+':'+id]}
+ recoverParcel(v){
+  const key=this.s.job+':'+v.id,parcel=this.data.spoils[key]
+  if(!parcel)return []
+  delete this.data.spoils[key]
+  for(const g of parcel.items)this.g.collect({g,pk:true,gold:0,xp:0,jade:0})
+  this.log('從 '+v.name+' 手上奪回 '+parcel.boss+' 嘅 '+parcel.items.length+' 件裝備')
+  return parcel.items
+ }
+ // Open PK and formal duels share the same recoverable equipment ledger.
+ loseTo(v){
+  const a=this.s.equipped.filter(Boolean)
+  if(!a.length)return null
+  const gear=choose(a),index=itemId(gear)
+  this.s.equipped[gear.slot]=null
+  const copy=this.s.library[index]
+  if(copy&&copy.power===gear.power&&copy.mod===gear.mod)delete this.s.library[index]
+  this.data.loot.push({job:this.s.job,id:v.id,gear})
+  this.g.rerate()
+  return gear
+ }
  startPK(v){
  if(!this.eligible(v))return false
  const g=this.g
@@ -123,19 +145,16 @@ class Fellowship{
  }
  delete D.claims[v.id];note+='，奪回 '+claim.boss+' 嘅兩件至尊裝備'
  }
+ const parcel=this.recoverParcel(v)
+ if(parcel.length){prizes.push(...parcel);note+='，奪回 '+parcel.length+' 件野外戰利品'}
  const stolen=D.loot.findIndex(l=>l.id===v.id&&l.job===this.s.job)
  if(stolen>=0){this.reclaim(stolen,true);note+='，追回失裝'}
  }else if(!timeout){
  D.loss++;D.roster[v.id].pk++
- const a=this.s.equipped.filter(Boolean)
- if(a.length){
- const gear=choose(a),index=itemId(gear)
- this.s.equipped[gear.slot]=null
- const copy=this.s.library[index]
- if(copy&&copy.power===gear.power&&copy.mod===gear.mod)delete this.s.library[index]
- D.loot.push({job:this.s.job,id:v.id,gear});prizes.push(gear)
+ const gear=this.loseTo(v)
+ if(gear){
+ prizes.push(gear)
  g.pickups.push({x:g.hero.x,y:g.hero.y,age:0,g:gear,claimed:true,taken:true,name:itemLabel(gear)})
- g.rerate()
  note=v.name+' 奪走 '+itemLabel(gear)+'，復仇或贖回可取回'
  }else note='敗畀 '+v.name+'，身上冇穿戴裝備，無損失'
  }
@@ -286,12 +305,13 @@ class Fellowship{
  this.thinkBoss+=dt
  if(!this.duel)this.spread(dt)
  for(let v of this.list){
- if(!v.side&&g.s.raid)continue
+ if(!v.side&&g.s.raid&&!v.invader)continue
  if(v.dead){v.dead=Math.max(0,v.dead-dt);continue}
  v.attack-=dt;v.think-=dt;v.patrol-=dt;v.cast-=dt
  v.attacking=Math.max(0,v.attacking-dt);v.flash=Math.max(0,v.flash-dt)
  if(v.stopped>0){v.stopped-=dt;continue}
- if(v.side===-1)this.duelAI(v,dt)
+ if(g.contest&&(v.invader||v.side===1))g.contest.act(v,dt)
+ else if(v.side===-1)this.duelAI(v,dt)
  else if(!this.duel){
  if(!v.side&&dist(v,g.hero)>13){
  v.slept=(v.slept||0)+dt
@@ -305,7 +325,7 @@ class Fellowship{
  this.delay=(this.delay||0)-dt
  if(this.delay>0)return
  this.delay=.071
- const near=this.list.filter(v=>!v.dead&&(war||(!g.s.raid||v.side)&&Math.abs(v.x-g.hero.x)<10&&Math.abs(v.y-g.hero.y)<14))
+ const near=this.list.filter(v=>!v.dead&&(war||(!g.s.raid||v.side||v.invader)&&Math.abs(v.x-g.hero.x)<10&&Math.abs(v.y-g.hero.y)<14))
  let step=.26
  for(let i=0;i<near.length;i++){
  let v=near[i]
@@ -325,6 +345,7 @@ class Fellowship{
  }
  }
  siege(difficulty=0,defend=false){
+ if(this.g.contest)return false
  const g=this.g,s=this.s,D=this.data
  if(this.clan<0||this.duel||this.war||g.stun||g.wait||defend&&D.owner!==this.clan)return false
  difficulty=clamp(difficulty,0,2)

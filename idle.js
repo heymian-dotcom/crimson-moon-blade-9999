@@ -1,5 +1,5 @@
 'use strict'
-importScripts('lands.js?v=9','clans.js?v=9','field.js?v=9')
+importScripts('lands.js?v=10','clans.js?v=10','field.js?v=10')
 self.onmessage=event=>{
  const {state,seconds,mode}=event.data
  const game=new Adventure(state)
