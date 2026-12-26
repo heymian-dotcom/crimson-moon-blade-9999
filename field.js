@@ -1,0 +1,934 @@
+'use strict'
+const rnd=Math.random, rand=n=>Math.floor(rnd()*n),choose=a=>a[rand(a.length)]
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+function rng(s){return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
+function saveBase(old={}){
+ return {v:2,n:0,raid:false,hard:false,level:1,xp:0,gold:1500+(old.gold||0),jade:32+(old.jade||0),k:0,boss:0,seconds:0,
+ equipped:Array(6).fill(null),forge:[0,0,0,0,0,0],pet:6,skin:old.look??-1,muted:!!old.mute,library:{},quests:{},drops:0,
+ first:true,mode:0,cast:0,stats:{},pity:0,legacy:old.wins||0,seen:{},wear:true,bag:[],returnTo:0,rank:0}
+}
+const qKey=(n,d,h)=> (d?h?'h':'d':'f')+n
+const newQuest=()=>({step:0,count:0,sub:0,bless:[0,0,0],wins:0,done:false,found:[]})
+const tier=(n,d,h)=>1+(n%6)*8+Math.floor(n/6)*2+(d?5:0)+(h?30:0)
+const cost=l=>80+l*16
+const itemId=g=>g.set*6+g.slot
+const itemLabel=g=>gearTitle(g)+'・'+Masks[g.mod]
+const gearImg=g=>g.job?'eq'+((g.job-1)*6+g.slot):Faces[g.set%3][g.slot]
+const point=(x,y)=>({x,y})
+const V=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]
+class Terrain{
+ constructor(seed,realm,theme,raid,n){
+ this.seed=seed
+ const r=rng(seed),N=(raid?47:53)+2*(seed%5),M=raid?45:49
+ this.w=N;this.h=M;this.grid=new Uint8Array(N*M);this.props=[];this.roads=[];this.free=[];this.theme=theme
+ const grid=this.grid,style=(seed>>3)%6
+ const decor=(x,y,kind,w)=>this.props.push({x,y,kind,w,flip:r()>.5})
+ const rect=(x,y,w,h,b=1)=>{for(let j=Math.max(1,y);j<Math.min(M-1,y+h);j++)for(let i=Math.max(1,x);i<Math.min(N-1,x+w);i++)grid[i+j*N]=b}
+ // Six region layouts: courtyards, ridges, islands, fortress, ruins and switchback passes
+ if(style===0)for(let i=5;i<N;i+=10)for(let j=5;j<M;j+=10){rect(i,j,6,2);rect(i,j,2,6);if(r()<.6)rect(i+5,j+4,1,3)}
+ if(style===1)for(let j=6;j<M;j+=8){for(let x=2;x<N;x+=12)rect(x+Math.floor(r()*4),j+Math.floor(r()*3),8,2)}
+ if(style===2)for(let i=9;i<N;i+=11){rect(i,1,2,M);for(let j=3;j<M;j+=12)rect(i,j+Math.floor(r()*7),2,4,0)}
+ if(style===3)for(let k=6;k<21;k+=8){rect(k,k,N-2*k,2);rect(k,k,2,M-2*k);rect(k,M-k,N-2*k,2);rect(N-k,k,2,M-2*k);rect(N-k,M>>1,2,4,0);rect(k,(M>>1)-6,2,4,0)}
+ if(style===4)for(let i=0;i<65;i++)rect(2+Math.floor(r()*(N-5)),2+Math.floor(r()*(M-5)),2+Math.floor(r()*4),2)
+ if(style===5)for(let j=7;j<M;j+=9){let a=r()>.5;rect(a?1:10,j,N-10,2);rect(8+Math.floor(r()*(N-17)),j,4,2,0)}
+ for(let i=0;i<58;i++)rect(Math.floor(r()*N),Math.floor(r()*M),1+Math.floor(r()*3),1+Math.floor(r()*2))
+ this.start=point(7,M-8);const sy=this.start.y
+ rect(1,sy-5,15,12,0)
+ this.gate=point(N-6,5);rect(N-10,1,9,9,0)
+ if(!raid){
+ rect(3,sy-3,3,1);rect(8,sy-4,3,1);rect(3,sy+2,2,1)
+ decor(4,sy-3,realm.dec[1],3.7);decor(9,sy-4,realm.dec[0],3.6)
+ decor(3.6,sy+2,realm.dec[2],2.7)
+ }
+ for(let i=0;i<N*M;i++){
+ let x=i%N,y=Math.floor(i/N)
+ if(!x||!y||x===N-1||y===M-1)grid[i]=1
+ }
+ let seen=new Uint8Array(N*M),todo=[7+sy*N];seen[todo[0]]=1
+ for(let j=0;j<todo.length;j++){
+ let v=todo[j];for(let step of [1,-1,N,-N])if(!grid[v+step]&&!seen[v+step]){seen[v+step]=1;todo.push(v+step)}
+ }
+ if(!seen[N-6+5*N]){
+ rect(12,5,3,sy-4,0);rect(12,4,N-15,3,0)
+ seen.fill(0);todo.length=1;seen[todo[0]]=1
+ for(let j=0;j<todo.length;j++)for(let s of [1,-1,N,-N]){let v=todo[j]+s;if(!grid[v]&&!seen[v]){seen[v]=1;todo.push(v)}}
+ }
+ for(let y=0;y<M;y++)for(let x=0;x<N;x++){
+ const i=x+y*N
+ if(!seen[i])grid[i]=1
+ if(!grid[i]){this.free.push(point(x,y));continue}
+ if(!raid&&x>=2&&x<=11&&Math.abs(y-sy)<5)continue
+ if((x+y)%2===0||r()<.35){
+ let k=realm.dec[Math.floor(r()*realm.dec.length)]
+ if([0,1,2,3,17,19,25].includes(k)&&r()<.86)k=realm.dec[0]
+ decor(x+r()*.3-.15,y+.18,k,1.52+r()*1.04)
+ }
+ }
+ this.queue=new Int32Array(N*M);this.prev=new Int32Array(N*M)
+ }
+ pass(x,y){x=Math.round(x);y=Math.round(y);return x>=0&&y>=0&&x<this.w&&y<this.h&&!this.grid[x+y*this.w]}
+ closest(p){
+ let x=clamp(Math.round(p.x),1,this.w-2),y=clamp(Math.round(p.y),1,this.h-2)
+ if(this.pass(x,y))return point(x,y)
+ let best=Infinity,o
+ for(let q of this.free){let d=(q.x-x)**2+(q.y-y)**2;if(d<best){best=d;o=q}}
+ return {...o}
+ }
+ clear(a,b){
+ const n=Math.ceil(dist(a,b)*4)
+ for(let i=1;i<=n;i++)if(!this.pass(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false
+ return true
+ }
+ path(a,b){
+ let end=this.closest(b)
+ if(dist(a,end)<1.1&&this.clear(a,end))return [end]
+ let w=this.w,src=Math.round(a.x)+w*Math.round(a.y),dst=end.x+end.y*w
+ let prev=this.prev,q=this.queue;prev.fill(-1);q[0]=src;prev[src]=src;let len=1
+ for(let j=0;j<len&&prev[dst]<0;j++){
+ let v=q[j],x=v%w,y=Math.floor(v/w)
+ for(let [dx,dy] of V){
+ let u=v+dx+dy*w
+ if(prev[u]!==-1||this.grid[u]||(dx&&dy&&(this.grid[v+dx]||this.grid[v+dy*w])))continue
+ prev[u]=v;q[len++]=u
+ }
+ }
+ let out=[]
+ if(prev[dst]<0)return out
+ for(let i=dst;i!==src;i=prev[i])out.push(point(i%w,Math.floor(i/w)))
+ return out.reverse()
+ }
+}
+class Adventure{
+ constructor(state,notify=()=>{}){
+ this.s=state;this.emit=notify;this.clock=0;this.lastHit=-100;this.serial=0
+ state.job??=0;state.chosen??=false;state.loadouts??={};state.jobKills??=state.k
+ state.practice??=[0,0,0,0,0];state.autoSkills??=[true,true,true,true,false]
+ state.wild??={};state.relic??=-1;state.revivedAt??=-200
+ this.auto=0;this.joy=point(0,0);this.press=false;this.face=1;this.rest=0;this.direction=0
+ this.enter(state.n,state.raid,state.hard,true)
+ }
+ quest(n=this.s.n,d=this.s.raid,h=this.s.hard){return this.s.quests[qKey(n,d,h)]??newQuest()}
+ open(n,d=false,h=false){
+ if(n<0||n>=36)return false
+ if(h)return !!this.quest(n,true,false).wins
+ return n%6===0||!!this.quest(n-1,d,false).wins||!!this.quest(n,d,false).wins||(d&&!!this.quest(n,false,false).wins)
+ }
+ enter(n,d=false,h=false,restore=false){
+ const s=this.s;if(!this.open(n,d,h))return false
+ if(this.pickups)for(let o of this.pickups)this.collect(o)
+ s.n=n;s.raid=d;s.hard=h
+ if(!d)s.returnTo=n
+ this.q=s.quests[qKey(n,d,h)]??=newQuest()
+ this.region=Math.floor(n/6);this.r=Realms[this.region]
+ this.wildId=(n*5+Math.floor(n/6))%9
+ this.effect=Frontiers[this.region]
+ this.tier=tier(n,d,h);this.title=areaName(n,d)
+ this.steps=d?9:7
+ this.build(restore)
+ if(restore&&s.pendingDrops?.length){for(let o of s.pendingDrops)this.collect(o)}
+ s.pendingDrops=[]
+ return true
+ }
+ build(restore=false){
+ const {s,q,r}=this,i=s.n%6,seed=2741+s.n*127+(s.raid?7703+q.step*277:0)+(s.hard?99991:0)
+ let t=r.terrain[s.raid?(i+q.step)%6:i]
+ this.land=new Terrain(seed,r,t,s.raid,s.n);let L=this.land
+ this.hero={...L.start};this.home={...L.start}
+ if(restore&&s.pos?.seed===seed&&L.pass(s.pos.x,s.pos.y))this.hero=point(s.pos.x,s.pos.y)
+ this.mobs=[];this.pickups=[];this.zones=[];this.nodes=[];this.way=[];this.target=null;this.follow=null;this.goTo=null;this.chasing=null
+ this.cds=[0,0,0,0,0];this.rage=50;this.invul=1.6;this.guard=0;this.strike=0;this.repath=0;this.healCd=0;this.streak=0;this.stun=0;this.wait=0;this.petCd=0
+ this.escort=null;this.defense=null;this.combo=0;this.blizzard=0;this.pulse=16;this.fire=0;this.cuts=0;this.souls=0;this.wild=null;this.hunting=false;this.braziers=[];this.refill=0;this.arrived=false;this.intent=null;this.danger=3
+ this.resetClass();this.compute();this.hp=this.max
+ const rand=rng(seed*37)
+ this.randPoint=(min=6,away=L.start)=>{
+ let p;for(let j=0;j<200;j++){p=L.free[Math.floor(rand()*L.free.length)];if(dist(p,away)>=min&&dist(p,L.start)>5.4)break}return {...p}}
+ this.npc={x:L.start.x-1.8,y:L.start.y-.7}
+ for(let k=0;k<9;k++){
+ let p=this.randPoint(8)
+ if(!q.found.includes(k))this.nodes.push({...p,type:'chest',index:k,name:'秘寶箱'})
+ }
+ for(let k=0;k<46;k++){
+ let p=k<3?point(10+k,L.start.y-1+(k%2)*2):this.randPoint(6)
+ this.spawn(p,0,k)
+ }
+ if(s.raid&&this.region===1){
+ for(let j=0;j<14;j++)this.braziers.push(this.randPoint(2))
+ }
+ this.assign()
+ this.social=new Fellowship(this)
+ if(q.count>=this.quota&&!q.done)this.wait=.9
+ this.emit('enter')
+ }
+ compute(){
+ const s=this.s
+ let power=0,mods=[0,0,0,0,0,0],sets=Array(6).fill(0)
+ s.equipped.forEach(g=>{if(g){power+=g.power;mods[g.mod]++;sets[g.set]++}})
+ let forge=s.forge.reduce((a,b)=>a+b,0),level=Math.min(180,s.level)
+ this.growth=initGrowth(s)
+ let gear=gearState(s)
+ this.stars=gear.stars;this.starCount=gear.total;this.resolve=gear.resolve;this.form=gear.form;this.currentJob=s.job
+ this.outfit=updateMantle(this.growth,this.form)
+ let mix=1+(power+gear.total*1.5)/650+Math.sqrt(forge)*.038+Math.sqrt(level-1)*.085+Math.min(s.legacy,9)*.01
+ let bonus=Math.max(...sets)
+ this.power=power;this.mods=mods;this.setBonus=bonus
+ this.atk=mix*(1+Math.sqrt(this.growth.turns)*.009)*(1+this.q.bless[0]*.18+mods[5]*.04+(bonus>=4?.1:0))
+ this.max=Math.round([12500,9650,10500][s.job]*mix*(1+.08*mods[2]+(bonus>=2?.1:0)))
+ this.speed=3.55*(1+this.q.bless[2]*.2+mods[0]*.05)
+ this.vamp=.004+this.q.bless[1]*.03+mods[1]*.004
+ this.rating=Math.round(9999*this.atk+this.max*.32)
+ this.scale=1+this.tier*.096
+ }
+ rerate(){
+ const before=this.form,beforeTurn=this.growth?.turns,same=this.currentJob===this.s.job,frac=this.hp/this.max
+ this.compute();this.hp=clamp(frac*this.max,1,this.max)
+ if(same&&this.form!==before)this.emit('transform',{before,after:this.form})
+ else if(same&&beforeTurn!==this.growth.turns)this.emit('mantle',this.growth.turns)
+ }
+ get costume(){return this.growth.look>=0?this.growth.look:this.outfit}
+ get palette(){return allLooks[this.outfit]}
+ get classic(){return this.s.job===0?this.growth.classic??-1:-1}
+ artLevel(i){return spiritLevel(this.form,this.s.practice[i])}
+ get companionName(){return BeastTitles[this.artLevel(2)]}
+ spawn(p,elite=0,k=rand(100)){
+ const n=this.s.n%6,boss=elite===2,id=boss?(this.s.raid?(this.s.n+Math.floor(this.s.n/6)+this.q.step)%9:this.r.boss[n]):this.r.mobs[(k+n+this.q.step)%this.r.mobs.length]
+ let strength=this.scale*(this.s.raid?1.14:1)*(this.s.hard?1.15:1)
+ let life=Math.round((boss?920000:elite?211000:72000+(k%4)*6600)*strength*(this.s.n===0&&!this.s.raid&&this.q.step===0?.44:1))
+ let m={...p,origin:{...p},id,uid:++this.serial,elite,name:boss?Kings[id]:(elite?'精英・':'')+Beasts[id],boss,life,max:life,swing:1+rnd(),cd:1.6+rnd(),walk:rnd()*4,face:-1,flash:0,attacking:0,stopped:0,route:[],timer:0,patrol:null,dead:0,ranged:!boss&&[5,14,15,23].includes(id)}
+ if(!this.s.k&&!this.s.raid&&!this.s.n&&!elite&&k===0)m.life=m.max=9999
+ this.mobs.push(m);return m
+ }
+ order(){
+ const i=this.s.n%6,region=Math.floor(this.s.n/6)
+ if(this.s.raid){
+ let a=[0,1,2,3,4,5,6,7]
+ return [...a.slice((i*3+region)%8),...a.slice(0,(i*3+region)%8),8]
+ }
+ return [0,...[[2,3,4,5,7],[1,2,5,6,7],[3,1,4,6,7],[6,4,2,5,7],[5,3,6,1,7],[1,6,2,4,7]][(i+region)%6],8]
+ }
+ assign(){
+ const {q,s,land:L}=this
+ this.type=this.order()[q.step]
+ this.nodes=this.nodes.filter(a=>a.type==='chest')
+ this.escort=null;this.defense=null
+ this.mobs=this.mobs.filter(m=>m.wild||!m.elite&&!m.quest&&!m.summon)
+ this.focus=null;this.leader=null;this.target=null;this.chasing=null;this.way=[];this.follow=null;this.goTo=null
+ this.hazard=(s.n+q.step)%6
+ this.quota=([33,32,10,8,6,6,9,8,1])[this.type]+(s.raid?[9,8,2,2,2,2,2,2,0][this.type]:0)
+ if(s.n===0&&!s.raid&&q.step===0)this.quota=8
+ if(!s.raid&&!this.wild){
+ let v=this.spawn(L.closest(point(L.w-7,L.h-9)),2)
+ this.wild=v;v.wild=true;v.id=this.wildId;v.name=WildNames[v.id];v.life=v.max=Math.floor(1350000*this.scale)
+ }
+ if(q.done){this.type=9;this.quota=1;this.leader=this.spawn(L.gate,2);return}
+ let r=rng(L.seed*61+q.step)
+ const place=(k,far=6)=>{
+ let p
+ for(let j=0;j<100;j++){
+ p=L.free[Math.floor(r()*L.free.length)]
+ if(dist(p,L.start)>far&&!this.nodes.some(t=>dist(p,t)<3))break
+ }
+ return {...p}
+ }
+ const node=(p,name,type='goal')=>this.nodes.push({...p,name,type})
+ switch(this.type){
+ case 1:for(let i=0;i<6;i++)node(place(i),'伏兵營');break
+ case 2:case 3:case 6:
+ for(let j=0;j<this.quota;j++){
+ let p=place(j)
+ if(j>=q.count)node(p,['失落寶匣','被困村民','','','鎮魔石'][this.type-2])
+ }
+ break
+ case 4:this.makeEscort();break
+ case 5:node({...L.gate},'守護靈碑');break
+ case 7:for(let i=q.count;i<this.quota;i++)this.spawn(place(i),1,i);break
+ case 8:this.leader=this.spawn(L.gate,2);break
+ }
+ if([1,3,4,5,6].includes(this.type)&&!q.done&&q.sub){
+ if(this.type===5||this.type===4)this.nodes=this.nodes.filter(n=>n.type!=="goal");else if(this.type!==1)this.nodes.splice(this.nodes.findIndex(n=>n.type==="goal"),1)
+ this.wave(this.hero,q.sub)
+ }
+ }
+ makeEscort(){
+ const L=this.land
+ this.escort={...this.hero}
+ const k=this.q.count,r=rng(L.seed+51*k)
+ const end=k===this.quota-1?L.gate:L.closest(point((k%2?.12:.87)*L.w,(.08+.84*r())*L.h))
+ this.nodes.push({...end,name:'接應點 '+(k+1),type:'goal'})
+ if(!this.q.sub)for(let i=0;i<3;i++){
+ let sentry=this.spawn(L.closest(point(end.x+i-1,end.y+1)))
+ sentry.summon=true
+ }
+ }
+ wave(p,num){
+ this.q.sub=num
+ for(let j=0;j<num;j++){
+ let a=Math.PI*2*j/num
+ let m=this.spawn(this.land.closest({x:p.x+Math.cos(a)*2.5,y:p.y+Math.sin(a)*2.5}),0,j)
+ m.quest=true;m.alert=12
+ }
+ }
+ get label(){
+ if(this.social?.war)return this.social.mission
+ if(this.social?.duel)return '擊敗 '+this.social.duel.v.name
+ let t=this.type,q=this.q
+ if(q.done)return '地區已平定 · 前往下一站'
+ if(q.sub)return '清剿守衛 · 餘下 '+q.sub+' 隻'
+ return [ '擊倒妖獸','搜剿伏兵','尋找寶匣','救出村民','護送鏢車','守護靈碑','破除魔石','追殺精英','斬殺'+this.leader?.name ][t]+'　'+q.count+'/'+this.quota
+ }
+ get extra(){
+ let w=this.social?.war,u=this.social?.duel
+ if(w)return battleTime(w.seconds)+' · '+(w.contested?'敵軍佔優 · 清場！':'擊敗 '+w.kills+' 人 · 點此指揮')
+ if(u)return battleTime(u.seconds)+' · 單挑 · 勝方爆裝'
+ return this.s.raid?'第 '+(this.q.step+1)+' 層 · '+floorNames[this.q.step]+' · '+Hazards[this.hazard]:this.r.scenes[this.s.n%6]
+ }
+ nearest(a,p=this.hero,ok=()=>true){
+ let best=null,d=Infinity
+ for(let o of a)if(ok(o)){let len=dist(o,p);if(len<d){d=len;best=o}}
+ return best
+ }
+ objective(){
+ if(this.social?.war)return this.social.siegeGoal
+ if(this.social?.duel)return this.social.duel.v
+ if(this.q.done)return this.land.gate
+ if(this.q.sub)return this.nearest(this.mobs,this.hero,m=>m.quest&&!m.dead)
+ if(this.type===8)return this.leader
+ if(this.type===7)return this.nearest(this.mobs,this.hero,m=>m.elite===1&&!m.dead)
+ if(this.type===0)return this.nearest(this.mobs,this.hero,m=>!m.dead&&!m.wild)
+ return this.nearest(this.nodes,this.hero,a=>a.type==='goal')
+ }
+ move(who,dx,dy,amount){
+ const length=Math.hypot(dx,dy)
+ if(!length)return false
+ const k=Math.min(amount/length,1)
+ let x=who.x+dx*k,y=who.y+dy*k,oldx=who.x,oldy=who.y
+ if(this.land.pass(x,y)){who.x=x;who.y=y}else if(this.land.pass(x,oldy))who.x=x
+ if(this.land.pass(who.x,y))who.y=y
+ if(Math.abs(dx)>.025)who.face=Math.sign(dx)
+ return oldx!==who.x||oldy!==who.y
+ }
+ followPath(actor,path,amt){
+ if(!path.length)return false
+ let p=path[0]
+ if(dist(actor,p)<.10){path.shift();p=path[0]}
+ if(!p)return false
+ return this.move(actor,p.x-actor.x,p.y-actor.y,amt)
+ }
+ route(p){
+ this.goTo=p;this.way=this.land.path(this.hero,p);this.repath=.75
+ }
+ cancel(){
+ this.auto=0;this.focus=null;this.hunting=false;this.chasing=null;this.goTo=null;this.way=[];this.follow=null;this.intent=null;this.press=false
+ }
+ tap(p,m=null,action=null){
+ this.cancel()
+ if(m){this.target=m;this.chasing=m}
+ else{this.intent=action;this.route(this.land.closest(p))}
+ }
+ get job(){return Jobs[this.s.job]}
+ changeJob(id){
+ const s=this.s
+ if(!Jobs[id]||this.social?.war||this.social?.duel)return
+ s.chosen=true
+ if(s.job===id)return
+ for(let o of this.pickups)this.collect(o)
+ this.pickups=[];s.pendingDrops=[]
+ s.loadouts[s.job]=Object.fromEntries(loadoutFields.map(k=>[k,s[k]]))
+ s.job=id
+ let kit=s.loadouts[id]
+ if(!kit)kit={equipped:Array(6).fill(null),library:{},bag:[],forge:Array(6).fill(0),practice:[0,0,0,0,0],autoSkills:[true,true,true,true,false],wear:true,jobKills:0,pity:0,first:true}
+ Object.assign(s,kit)
+ delete s.loadouts[id]
+ this.resetClass()
+ this.guard=0;this.strike=0;this.rage=50;this.cds=[0,0,0,0,0]
+ this.cancelNav();this.rerate()
+ this.emit('profession',id)
+ }
+ resetClass(){
+ this.walls=[];this.beast=null;this.castId=0;this.petCd=1.25
+ for(let e of this.mobs){e.poison=0;e.dot=0}
+ }
+ train(i){
+ const p=this.s.practice
+ const previous=this.artLevel(i)
+ if(skillRank(++p[i])>skillRank(p[i]-1))this.emit('practice',i)
+ if(this.artLevel(i)>previous)this.emit('skillUp',i)
+ this.castId=i
+ }
+ factor(i){return (1+(skillRank(this.s.practice[i])-1)*.07)*(1+.03*this.artLevel(i))}
+ empowered(){return this.setBonus>=6}
+ automate(victim){
+ const flags=this.s.autoSkills,h=this.hero,j=this.s.job
+ const danger=this.zones.some(z=>dist(z,h)<z.radius&&z.left<.64)
+ if(flags[1]&&!this.cds[1]&&(this.hp<this.max*(j===2?.72:.68)||danger||victim?.elite&&j===1))this.skill(1)
+ if(flags[4]&&!this.cds[4]&&danger&&!this.guard)this.skill(4)
+ if(flags[2]&&!this.cds[2]&&(j===2||victim)&&(j||!this.s.first))this.skill(2)
+ if(flags[3]&&victim&&!victim.dead&&this.rage>=100)this.skill(3)
+ }
+ castWall(at){
+ const h=this.hero
+ let p=at||this.aim()||this.nearest(this.mobs,h,e=>!e.dead&&dist(e,h)<6&&this.land.clear(h,e))||point(h.x+this.face*1.65,h.y)
+ let dx=p.x-h.x,dy=p.y-h.y,angle=Math.atan2(dy,dx),len=Math.min(Math.hypot(dx,dy),5.6)
+ let center=point(h.x,h.y)
+ for(let d=0;d<=len+.0001;d+=.15){
+ let next=point(h.x+d*Math.cos(angle),h.y+d*Math.sin(angle))
+ if(!this.land.pass(next.x,next.y))break
+ center=next
+ }
+ const level=this.artLevel(2)
+ const segments=wallOffsets(level,this.empowered()).map(([along,side])=>point(
+ center.x+Math.cos(angle)*along-Math.sin(angle)*side,
+ center.y+Math.sin(angle)*along+Math.cos(angle)*side)).filter(a=>this.land.clear(center,a))
+ this.walls.push({segments,ttl:8,pulse:0,level,form:this.outfit,radius:(this.empowered()?1.36:1.14)+level*.045,damage:Math.round((3220+this.mods[3]*430)*this.atk*this.factor(2)*(this.empowered()?1.35:1))})
+ this.emit('firewall',center)
+ }
+ summon(){
+ const h=this.hero
+ if(!this.beast){
+ this.beast={...h,face:this.face,path:[],cd:0,fury:0,hit:0,run:false,timer:0,swings:0}
+ this.emit('message',this.companionName+' 出戰')
+ }else{
+ this.beast.fury=6;this.beast.cd=0
+ this.emit('message',this.companionName+' 狂暴！')
+ }
+ this.emit('summon',this.beast)
+ }
+ classTick(dt){
+ const h=this.hero,j=this.s.job
+ if(j===1){
+ for(let w of this.walls){
+ w.ttl-=dt;w.pulse-=dt
+ if(w.pulse<=0){
+ w.pulse+=.5
+ for(let m of [...this.mobs])if(!m.dead&&w.segments.some(a=>dist(a,m)<w.radius&&this.land.clear(a,m)))this.hit(m,w.damage,false)
+ }
+ }
+ this.walls=this.walls.filter(a=>a.ttl>0)
+ }
+ if(j!==2)return
+ for(let m of [...this.mobs])if(!m.dead&&m.poison>0){
+ m.poison-=dt;m.dot-=dt
+ if(m.dot<=0){m.dot+=.75;this.hit(m,Math.round(4880*this.atk*this.factor(3)),false)}
+ }
+ const b=this.beast
+ if(!b)return
+ b.cd-=dt;b.fury=Math.max(0,b.fury-dt);b.hit=Math.max(0,b.hit-dt);b.timer-=dt
+ if(dist(b,h)>9){Object.assign(b,point(h.x,h.y));b.path=[];b.timer=0}
+ let target=this.target
+ if(!target||target.dead||dist(target,h)>6.75)target=this.nearest(this.mobs,b,m=>!m.dead&&dist(m,h)<5&&this.land.clear(h,m))
+ let dest=target||h,d=dist(b,dest),clear=this.land.clear(b,dest)
+ b.run=false
+ if(Math.abs(dest.x-b.x)>.05)b.face=Math.sign(dest.x-b.x)
+ if(d>(target?1.54:1.26)||!clear){
+ if(clear)b.run=this.move(b,dest.x-b.x,dest.y-b.y,dt*5.4)
+ else{
+ if(b.timer<=0||!b.path.length){b.path=this.land.path(b,dest);b.timer=.45}
+ b.run=this.followPath(b,b.path,dt*5.4)
+ }
+ }
+ if(target&&d<1.99&&clear&&b.cd<=0){
+ const stage=this.artLevel(2)
+ b.cd=(b.fury?.48:.78)-stage*.024;b.hit=.32;b.swings++
+ let aoe=b.swings%(stage>=2?2:3)===0||b.fury>0||stage===4
+ const power=(aoe?12200:9650)+this.mods[3]*840
+ this.emit('beastHit',{b,target,aoe,stage})
+ for(let m of [...this.mobs]){
+ if(m.dead||m!==target&&(!aoe||dist(target,m)>beastRadius(stage)||!this.land.clear(target,m)))continue
+ this.hit(m,Math.round(power*this.atk*this.factor(2)*(this.empowered()?1.5:1)),aoe)
+ }
+ if(this.empowered()&&aoe)this.hp=Math.min(this.max,this.hp+this.max*.035)
+ }
+ }
+ aim(){
+ let m=this.target
+ if(!m||m.dead||dist(this.hero,m)>this.job.range||!this.land.clear(this.hero,m))m=this.nearest(this.mobs,this.hero,a=>!a.dead&&dist(this.hero,a)<this.job.range&&this.land.clear(a,this.hero))
+ return m
+ }
+ navigate(dt){
+ let h=this.hero,m,p,range=0,spd=this.speed*dt*(this.blizzard>0?.62:1)
+ let manual=this.joy.x||this.joy.y
+ if(manual){
+ this.cancelNav();this.moving=this.move(h,this.joy.x,this.joy.y,spd)
+ this.direction=this.joy.y;this.face=h.face||1
+ }else{
+ if(this.press&&!this.chasing&&!this.aim())this.chasing=this.nearest(this.mobs,h,a=>!a.dead)
+ if(this.auto&&(this.social.war||this.social.duel)){
+ const objective=this.objective()
+ if(objective?.life)m=objective
+ else p=objective
+ }else if(this.auto){
+ if(this.hunting&&this.wild&&!this.wild.dead)this.focus=this.wild
+ else if(!this.focus||(this.focus.uid?this.focus.dead||this.focus.remove||this.q.sub&&!this.focus.quest:!this.nodes.includes(this.focus)||this.q.sub)){
+ this.focus=this.auto===1?this.objective():this.nearest(this.mobs,h,a=>!a.dead)
+ }
+ let goal=this.focus
+ if(this.auto===1&&this.q.done&&!this.hunting){this.next();return}
+ if(goal?.life)m=goal
+ else if(goal)p=goal
+ else m=this.nearest(this.mobs,h,a=>!a.dead)
+ if(this.auto===1&&!this.hunting&&this.type!==0&&this.aim()&&!this.q.sub&&this.type!==8){
+ const near=this.nearest(this.mobs,h,a=>!a.dead&&a.alert>0&&dist(h,a)<1.65&&this.land.clear(h,a))
+ if(near){m=near;p=null}
+ }
+ }else if(this.chasing&&!this.chasing.dead)m=this.chasing
+ else p=this.goTo
+ if(m){
+ this.target=m;p=m;range=this.s.job?this.job.range-.55:1.62
+ }
+ if(p&&dist(h,p)>range+.09||m&&!this.land.clear(h,m)){
+ if(!this.way.length||this.follow!==p||this.repath<=0){
+ this.route(p);this.follow=p
+ if(dist(h,p)<1.6&&this.land.clear(h,p))this.way=[point(p.x,p.y)]
+ }
+ let v=this.way[0]
+ if(v)this.direction=(v.y-h.y)/(dist(h,v)||1)
+ this.moving=this.followPath(h,this.way,spd*(this.type===4&&this.auto===1&&!this.social.war?.75:1))
+ this.face=h.face||this.face
+ }else{
+ this.moving=false;this.way=[];this.goTo=null;this.follow=null
+ if(this.intent){this.emit('interact',this.intent);this.intent=null}
+ }
+ }
+ if(this.chasing?.dead)this.cancelNav()
+ if(this.auto||this.press||this.chasing){
+ const victim=this.aim()
+ if(this.auto)this.automate(victim)
+ if(victim&&!victim.dead&&!this.cds[0])this.skill(0)
+ }
+ }
+ cancelNav(){this.hunting=false;this.chasing=null;this.goTo=null;this.way=[];this.follow=null;this.intent=null}
+ skill(i,at=null){
+ if(this.stun||this.wait||this.cds[i]>0)return
+ const h=this.hero,j=this.s.job
+ if(i===3&&this.rage<100){this.emit('message','怒氣儲滿先可以施放'+this.job.skills[3]);return}
+ let m=this.aim()
+ if(i===0&&!m&&!this.joy.x&&!this.joy.y){
+ this.chasing=this.nearest(this.mobs,h,a=>!a.dead)
+ if(this.chasing){this.target=this.chasing;return}
+ this.cds[0]=.32;this.strike=.22;this.emit(j?'miss':'cut',h);return
+ }
+ if(i===3)this.rage=0
+ this.cds[i]=this.job.cd[i]
+ if(i!==0||m)this.train(i)
+ let mult=this.factor(i),stage=this.artLevel(i)
+ if(i===4){
+ let from=point(h.x,h.y)
+ let dx=this.joy.x||(!this.joy.y?this.face:0),dy=this.joy.y
+ let length=[13,17,12][j]
+ for(let k=0;k<length;k++){
+ this.move(h,dx,dy,.24)
+ if(j===0)for(let a of this.mobs)if(!a.dead&&dist(a,h)<1.25&&!a.boss)a.stopped=1.45*mult
+ }
+ if(this.beast){this.beast.x=h.x;this.beast.y=h.y;this.beast.path=[]}
+ this.invul=.65*mult
+ if(this.s.relic===3)this.erupt(h,2.4,28000)
+ this.emit('dash',{...h,from});return
+ }
+ if(i===1){
+ if(this.s.relic===1)for(let e of this.mobs)if(!e.dead&&dist(h,e)<4)e.stopped=3
+ this.guard=[2.7,4,1.6][j]*mult;this.hp=Math.min(this.max,this.hp+this.max*[.2,.1,.4][j]*mult)
+ this.emit('block',h);if(j===2)this.emit('heal',h);return
+ }
+ this.strike=i===3?.55:.24
+ if(m){this.face=m.x>=h.x?1:-1;this.target=m}
+ if(i===2){
+ if(!m)m=this.nearest(this.mobs,h,a=>!a.dead&&dist(a,h)<5.8&&this.land.clear(a,h))
+ if(j===1)this.castWall(at)
+ if(j===2)this.summon()
+ if(this.s.relic===5)for(let e of this.mobs.filter(e=>!e.dead&&dist(h,e)<6&&this.land.clear(h,e)).slice(0,3)){
+ this.emit('lightning',e);this.hit(e,Math.round(this.atk*14000),true)
+ }
+ if(j){this.rage=Math.min(100,this.rage+10);return}
+ }
+ let center=j&&m?m:h,crit=this.combo%5===0||rnd()<.17+this.mods[4]*.04
+ let damage=0,list=[]
+ const around=(p,r)=>this.mobs.filter(e=>!e.dead&&dist(p,e)<r&&this.land.clear(p,e))
+ if(!j){
+ if(i===0){
+ list=around(h,2.38+stage*.12);damage=crit?13999:8950;this.emit('cut',h)
+ }else if(i===2){
+ let a=m?Math.atan2(m.y-h.y,m.x-h.x):this.face>0?0:Math.PI
+ this.face=Math.cos(a)>=0?1:-1
+ let reach=cleaveReach(stage),lanes=cleaveLanes(stage)
+ let angles=Array.from({length:lanes},(_,n)=>a+(n-(lanes-1)*.5)*.23)
+ list=around(h,reach).filter(o=>{
+ let dx=o.x-h.x,dy=o.y-h.y
+ return angles.some(t=>dx*Math.cos(t)+dy*Math.sin(t)>-.6&&Math.abs(dx*Math.sin(t)-dy*Math.cos(t))<1.4)
+ })
+ damage=(36600+this.mods[3]*2300)*(this.empowered()?1.5:1)
+ if(list.length&&this.empowered())this.hp=Math.min(this.max,this.hp+this.max*.12)
+ this.emit('cleave',{...h,a,angles,reach})
+ }else{list=around(h,skillRange(0,stage));damage=67500;this.emit('ultimate',h)}
+ }else if(i===0){
+ if(m){
+ list=j===1?around(m,1.35+stage*.1):[m]
+ damage=(j===1?9950:7160)*(crit?1.6:1)
+ this.emit(j===1?'fireball':'charm',{...m,from:{...h}})
+ if(stage){
+ const extra=around(h,this.job.range+.1).filter(e=>!list.includes(e)).sort((a,b)=>dist(m,a)-dist(m,b))
+ for(let e of extra.slice(0,Math.ceil(stage/2))){
+ list.push(e);this.emit(j===1?'fireball':'charm',{...e,from:{...h}})
+ }
+ }
+ }
+ }else if(j===1){
+ list=around(center,skillRange(1,stage));damage=41800
+ for(let e of list)e.stopped=e.boss?.8:2.75
+ this.emit('blizzard',center)
+ }else{
+ list=around(center,skillRange(2,stage));damage=14600
+ for(let e of list){e.poison=8;e.dot=.5}
+ this.emit('poison',center)
+ }
+ if(list.length){
+ this.combo++;this.lastHit=this.clock;this.rage=Math.min(100,this.rage+7+(i===2?8:0))
+ for(let e of list){
+ const instant=!j&&i===0&&e===m&&!e.elite
+ let d=Math.round(damage*this.atk*mult*(i===0&&m&&e!==m?.62:1))
+ if(instant)d=this.s.first?Math.max(9999,Math.ceil(e.life)):Math.max(d,Math.ceil(e.life))
+ this.hit(e,d,instant||crit||i>0,instant)
+ }
+ if(i===0){
+ this.s.first=false;this.cuts++
+ if(this.fire>=8||this.s.relic===0&&this.cuts%8===0){this.fire=0;this.erupt(h,3.5,12200)}
+ }
+ }
+ }
+ erupt(p,r,d){
+ this.emit('explode',p)
+ for(let m of this.mobs.filter(e=>!e.dead&&dist(e,p)<r))this.hit(m,Math.round(d*this.atk),true)
+ }
+ hit(m,d,crit,instant=false,ally=false){
+ if(m.dead)return
+ if(m.player||m.structure){
+ if(m.side!==-1&&!m.structure)return
+ if(m.poison>0)d=Math.round(d*1.22)
+ m.life-=d;m.flash=.12
+ if(!ally)this.emit('damage',{m,d,crit,instant:false})
+ if(m.structure&&this.social.war)this.social.war.hits+=d
+ if(m.life<=0)this.social.takeDown(m)
+ return
+ }
+ if(m.boss&&!m.wild&&m.id===4&&m.cd>3)d=Math.round(d*.45)
+ if(m.poison>0)d=Math.round(d*1.22)
+ this.social.record(m,d)
+ m.life-=d;m.flash=.11;m.alert=8
+ if(!ally){
+ this.hp=Math.min(this.max,this.hp+d*this.vamp)
+ this.emit('damage',{m,d,crit,instant})
+ }
+ if(m.life>0)return
+ if(m.boss&&!m.wild&&m.id===3&&!m.reborn){m.life=m.max*.32;m.reborn=true;this.emit('message','朱雀浴火重生！');return}
+ if(m.wild&&this.social.claim(m)!==-1){
+ this.social.rivalWin(this.social.list[this.social.claim(m)],m)
+ return
+ }
+ m.life=0;m.dead=m.elite?45:12+rnd()*6
+ if(this.target===m)this.target=null
+ this.kill(m)
+ }
+ kill(m){
+ let {s,q}=this
+ s.k++;s.jobKills++;if(m.boss)s.boss++
+ if(this.social.clan>=0){
+ if(m.boss||m.elite||s.k%15===0)this.social.data.marks[this.social.clan]+=m.boss?15:m.elite?2:1
+ }
+ this.emit('down',m)
+ if(s.raid){
+ if(this.region===0)this.fire++
+ if(this.region===2&&!m.ghost&&++this.souls%5===0){
+ let v=this.spawn(this.land.closest(m));v.id=5;v.ghost=true;v.summon=true;v.name='追魂鬼';v.alert=12
+ }
+ }
+ let amount=m.wild?6:m.boss?4+rand(2):m.elite?2:1
+ for(let j=0;j<amount;j++)this.drop(m,m.ghost?1:m.elite)
+ if(m.wild){
+ s.wild[m.id]=(s.wild[m.id]||0)+1;if(this.hunting)this.cancel()
+ this.emit('message','越境首領伏誅 · 六件神裝！');return
+ }
+ if(m.quest&&q.sub){
+ q.sub--
+ if(!q.sub){
+ if(this.type===1)this.advance(8)
+ else this.advance(1)
+ if(this.type===4&&!this.wait)this.makeEscort()
+ if(this.type===5&&!this.wait)this.wave(this.hero,6+rand(3))
+ }
+ }else if(!q.done&&(this.type===0||this.type===7&&m.elite===1||this.type===8&&m.boss))this.advance(1)
+ }
+ drop(m,rarity=0){
+ let s=this.s
+ let chance=rnd(),g=null
+ if(rarity||chance<.50||s.jobKills===1){
+ let roll=rnd(),grade=roll<.02?5:roll<.17?4:roll<.35?3:roll<.60?2:roll<.85?1:0
+ if(rarity===2||s.jobKills===1)grade=Math.max(4,grade)
+ else if(rarity===1)grade=Math.max(3,grade)
+ if(++s.pity>=8)grade=Math.max(4,grade)
+ if(grade>=4)s.pity=0
+ let set=Math.floor(s.n/6),slot=rand(6)
+ if(rarity===2){let unowned=[0,1,2,3,4,5].filter(i=>!s.library[set*6+i]);if(unowned.length)slot=choose(unowned)}
+ if(s.jobKills===1&&!s.equipped[4])slot=4
+ let rank=this.tier+rand(4)+(this.s.raid?1:0)
+ g={job:s.job,grade,slot,set,rank,mod:rand(6),power:Math.round((rank*8+18+rand(12))*(.68+grade*.13))}
+ }
+ this.pickups.push({x:m.x+rnd()*.7-.35,y:m.y+rnd()*.7-.35,age:0,g,gold:(rarity+1)*(14+this.tier*2+rand(22)),xp:(rarity+1)*(10+this.tier),jade:rarity*3+(rnd()<.18?1:0),name:g?itemLabel(g):'金幣'})
+ }
+ collect(o){
+ if(o.claimed)return
+ let s=this.s,g=o.g
+ s.gold+=o.gold;s.jade+=o.jade;s.xp+=o.xp
+ if(s.xp>=cost(s.level)){s.xp-=cost(s.level);s.level++;this.rerate();this.hp=this.max;this.emit('level',s.level)}
+ if(!g)return
+ s.drops++;let id=itemId(g),old=s.equipped[g.slot]
+ let soul=this.growth.soul,prev=this.stars[g.slot],before=this.resolve
+ soul[g.slot]+=g.grade+1
+ const next=soulRank(soul[g.slot]),up=next>prev
+ if(!s.library[id]||s.library[id].power<g.power)s.library[id]=g
+ if(s.wear&&(!old||old.power<g.power)){
+ s.equipped[g.slot]=g;this.rerate();this.emit('loot',{g,wear:true,increase:this.resolve-before})
+ }else{
+ this.rerate()
+ if(!s.wear||o.pk||o.trophy){s.bag.unshift(g);if(s.bag.length>40){const gone=s.bag.pop();s.gold+=gone.power}}
+ else{s.gold+=g.power;s.jade+=g.grade>=3?2:0}
+ if(g.grade>=4)this.emit('loot',{g,wear:false,stored:!s.wear||o.pk||o.trophy})
+ }
+ if(up)this.emit('star',{slot:g.slot,n:next})
+ }
+ advance(num){
+ let q=this.q;if(this.wait||q.done)return
+ q.count=Math.min(this.quota,q.count+num)
+ if(q.count>=this.quota){
+ this.wait=1.55
+ this.emit('message',this.type===8?'首領伏誅 · 神裝掉落！':'目標完成 · '+Trials[this.type])
+ }
+ }
+ finish(){
+ let q=this.q,s=this.s
+ for(let o of this.pickups)this.collect(o)
+ this.pickups=[];this.wait=0;this.cancelNav()
+ if(this.type===8){
+ q.wins++;q.done=true;
+ if(s.raid&&s.relic===-1)s.relic=this.region
+ s.gold+=5000+100*this.tier;s.jade+=60
+ this.emit('clear',this.title)
+ if(this.auto===1)this.next()
+ }else{
+ q.count=0;q.sub=0;q.step++;this.groupSize=0
+ if(s.raid){
+ q.found=[];let choice=q.step%3
+ q.bless[choice]++
+ this.build();if(!this.auto)this.emit('bless',choice)
+ }else{
+ this.assign();this.emit('progress')
+ }
+ }
+ }
+ next(){
+ const {s}=this
+ let next=(s.n+1)%36
+ for(let i=0;i<36;i++){
+ let n=(next+i)%36
+ if(this.open(n,s.raid,s.hard)&&!this.quest(n,s.raid,s.hard).wins){this.enter(n,s.raid,s.hard);return}
+ }
+ if(!s.raid){
+ for(let n=0;n<36;n++)if(this.open(n,true,false)&&!this.quest(n,true,false).wins){this.enter(n,true,false);return}
+ }
+ if(!s.hard)for(let n=0;n<36;n++)if(this.open(n,true,true)&&!this.quest(n,true,true).wins){this.enter(n,true,true);return}
+ this.auto=2;this.emit('message','已掃清可挑戰地區 · 轉為原地刷怪')
+ }
+ touch(){
+ const h=this.hero,q=this.q
+ if(this.type===4&&this.escort&&!q.sub){
+ let e=this.escort
+ if(dist(e,h)>.9){
+ if(!e.path?.length||e.path.length>3&&rnd()<.04)e.path=this.land.path(e,h)
+ this.followPath(e,e.path,3.7*this.dt)
+ }
+ }
+ for(let i=this.nodes.length-1;i>=0;i--){
+ let a=this.nodes[i]
+ if(dist(h,a)>1.2||!this.land.clear(h,a))continue
+ if(a.type==='chest'){
+ q.found.push(a.index);this.nodes.splice(i,1);if(this.s.raid&&this.region===4&&a.index%2){
+ for(let j=0;j<2;j++){let m=this.spawn({...a});m.id=21;m.name='守寶妖狐';m.alert=10;m.summon=true;m.ghost=true}
+ this.emit('message','假寶箱 · 小心守寶妖狐！')
+ }else{
+ this.drop(a,2);if(this.s.raid&&this.region===4)this.drop(a,2);this.emit('message','發現秘寶 · 必出神裝')
+ }
+ continue
+ }
+ if(q.sub||this.wait)continue
+ if(this.type===4&&dist(this.escort,a)>2.1)continue
+ this.nodes.splice(i,1)
+ if(this.type===2){this.drop(a,1);this.advance(1)}
+ if(this.type===4){this.wave(a,4);this.emit('message','鏢隊遇襲 · 清除伏兵')}
+ if(this.type===1||this.type===3||this.type===5||this.type===6){
+ let number=this.type===1?8:this.type===5?7:this.type===3?3:4
+ this.groupSize=number;this.wave(a,number)
+ if(this.type===1&&!this.nodes.some(t=>t.type==='goal'))this.nodes.push({...this.randPoint(),name:'伏兵營',type:'goal'})
+ }
+ }
+ }
+ harm(d,m){
+ if(this.invul>0||this.wait>0||this.stun>0)return
+ let taken=Math.round(d*(this.guard>0?.12:1)*(this.s.pet===6?.84:1))
+ this.hp-=taken;this.rest=3
+ this.emit('hurt',taken)
+ if(this.hp<=0&&this.s.relic===2&&this.s.seconds-this.s.revivedAt>120){
+ this.s.revivedAt=this.s.seconds;this.hp=this.max*.5;this.invul=3;this.emit('message','長明燈 · 原地還魂')
+ }else if(this.hp<=0){
+ this.hp=0;this.stun=3;this.press=false;this.zones=[];this.cancelNav();this.emit('message','力竭 · 3 秒後回營復活')
+ if(this.social.duel)this.social.finishPK(false)
+ }else if(this.hp<this.max*.42&&this.healCd<=0){
+ this.healCd=15;this.hp=Math.min(this.max,this.hp+this.max*.44);this.emit('heal')
+ }
+ }
+ zone(p,rad,d,seconds,kind=0,m=null){
+ this.zones.push({x:p.x,y:p.y,radius:rad,d,left:seconds,total:seconds,kind,m})
+ }
+ monster(m,dt){
+ if(m.player||m.structure)return
+ let h=this.hero,L=this.land,d=dist(m,h)
+ if(m.dead>0){
+ m.dead-=dt
+ if(m.dead<=0){
+ if(!m.wild&&(m.quest||m.summon||m.elite===1||m.boss&&!this.q.done)){m.remove=true;m.dead=1;return}
+ let p=m.boss&&!m.wild?L.gate:m.origin
+ Object.assign(m,{x:p.x,y:p.y,life:m.max,alert:0,dead:0,poison:0,stopped:0,reborn:false,route:[],flash:0,cd:2,ours:0,shares:null})
+ }
+ return
+ }
+ if(d>12&&!m.quest)return
+ if(m.stopped>0){m.stopped-=dt;return}
+ m.flash=Math.max(0,m.flash-dt);m.attacking=Math.max(0,m.attacking-dt);m.swing-=dt;m.cd-=dt;m.timer-=dt;m.walk-=dt
+ m.alert=Math.max(0,(m.alert||0)-dt)
+ if(d<(m.boss?5:m.elite?3.7:2.9)&&L.clear(m,h))m.alert=5
+ let chase=m.alert>0||m.quest
+ if(!chase){
+ if(m.walk<=0){
+ m.walk=2+rnd()*4
+ let p=point(m.origin.x+rand(5)-2,m.origin.y+rand(5)-2)
+ m.patrol=L.pass(p.x,p.y)&&L.clear(m,p)&&dist(p,L.start)>4?p:null
+ }
+ m.moving=!!m.patrol&&dist(m,m.patrol)>.15&&this.move(m,m.patrol.x-m.x,m.patrol.y-m.y,.62*dt)
+ return
+ }
+ m.face=h.x>=m.x?1:-1
+ let line=d<5.5&&L.clear(m,h),range=m.ranged?3.65:m.boss?1.85:1.2
+ if(d>range||!line){
+ let speed=(m.boss?1.52:m.elite?2.28:1.64)*(this.s.raid&&this.hazard===3?1.45:1)*dt
+ if(line)m.moving=this.move(m,h.x-m.x,h.y-m.y,speed)
+ else{
+ if(m.timer<=0){m.route=L.path(m,h);m.timer=.8}
+ m.moving=this.followPath(m,m.route,speed)
+ }
+ }else{
+ m.moving=false
+ if(m.swing<=0){
+ m.attacking=.24;m.swing=m.boss?1.5:1.85+rnd()*.6
+ let d=this.scale*(m.boss?1580:m.elite?820:405)*(this.s.hard?1.25:1)
+ if(m.ranged)this.zone(h,.87,d,.66,1,m)
+ else this.harm(d,m)
+ if(m.boss&&!m.wild&&m.id===7&&this.guard<=0)m.life=Math.min(m.max,m.life+m.max*.009)
+ }
+ }
+ if(m.elite&&d<5&&m.cd<=0){
+ m.cd=5.7
+ if(m.wild){
+ let id=m.id;this.emit('warning',WildPowers[id])
+ if(id===5)m.life=Math.min(m.max,m.life+m.max*.035)
+ for(let j=0;j<3;j++){
+ const a=j*2.094+id*.55
+ const p=j===0?h:point(h.x+Math.cos(a)*2,h.y+Math.sin(a)*2)
+ this.zone(p,id===3?2.4:1.65,this.scale*(id===6?3000:1900),1.6+.37*j,id===1?3:id===2?4:1,m)
+ }
+ return
+ }
+ const id=m.boss?m.id:-1
+ this.zone(h,id===6?3.3:1.9,this.scale*(m.boss?id===6?4600:3050:1260),1.6,0,m)
+ if(m.boss){
+ this.emit('warning',Legends[id])
+ if(id===8||id===1)for(let j=1;j<(id===8?4:2);j++)this.zone(point(h.x+(j-1)*1.6,h.y+1),1.75,this.scale*1350,1.65+j*.4,1,m)
+ if(id===2)for(let j=0;j<6;j++)this.zone(point(h.x+Math.cos(j*1.047)*2.5,h.y+Math.sin(j*1.047)*2.5),1.25,this.scale*1350,1.8,2,m)
+ if(id===0||id===5)for(let j=0;j<2&&this.mobs.length<90;j++){let v=this.spawn(L.closest(point(m.x+2*j-1,m.y+1)));v.summon=true;v.alert=6}
+ }
+ }
+ }
+ frontier(dt){
+ if(!this.s.raid)return
+ this.blizzard=this.blizzard&&this.braziers.some(p=>dist(p,this.hero)<4.8)?0:Math.max(0,this.blizzard-dt)
+ if((this.pulse-=dt)>0)return
+ let h=this.hero
+ this.pulse=[20,20,20,14,20,12][this.region]
+ if(this.region===1){
+ if(!this.braziers.some(p=>dist(p,h)<4.8)){this.blizzard=3;this.emit('message','寒潮 · 靠近暖爐可解凍')}
+ }else if(this.region===3){
+ let a=rnd()*6.28
+ for(let j=-2;j<=2;j++)this.zone(point(h.x+j*1.55*Math.cos(a),h.y+j*1.55*Math.sin(a)),1.27,this.scale*1350,1.8+j*.16,2)
+ }else if(this.region===5){
+ for(let j=0;j<3;j++)this.zone(h,1.55,this.scale*920,1.2+j*.48,j===2?9:1)
+ }
+ }
+ update(dt){
+ this.dt=dt;this.clock+=dt;this.s.seconds+=dt
+ if(this.stun>0){
+ let social=this.social
+ if(social.war){social.tick(dt);if(this.social!==social)return}
+ this.stun=Math.max(0,this.stun-dt)
+ if(this.stun===0){this.hero={...this.home};this.hp=this.max;this.invul=5;this.emit('revive')}
+ return
+ }
+ const {hero:h,s}=this
+ for(let k of ['invul','guard','strike','healCd','repath','rest','petCd'])this[k]=Math.max(0,this[k]-dt)
+ for(let i=0;i<5;i++)this.cds[i]=Math.max(0,this.cds[i]-dt)
+ if(this.clock-this.lastHit>2.6)this.combo=0
+ if(!this.rest)this.hp=Math.min(this.max,this.hp+dt*this.max*.06)
+ for(let i=this.pickups.length-1;i>=0;i--){
+ let o=this.pickups[i];o.age+=dt
+ if(o.age>.82&&dist(h,o)<7||o.age>3){this.collect(o);this.pickups.splice(i,1)}
+ }
+ if(this.wait>0){
+ this.wait-=dt
+ if(this.wait<=0)this.finish()
+ return
+ }
+ const social=this.social,duel=social.duel
+ social.tick(dt)
+ if(this.social!==social||this.wait||this.stun||duel&&!social.duel)return
+ if(!social.war&&!duel)this.frontier(dt)
+ this.classTick(dt)
+ if(this.wait||duel&&!social.duel)return
+ this.navigate(dt)
+ if(duel&&!social.duel)return
+ if(h!==this.hero||this.wait>0)return
+ if(!social.war&&!duel)this.touch()
+ if(this.petCd<=0){
+ this.petCd=1.65
+ let m=this.aim()
+ if(m&&(this.auto||m.alert>0||this.press||this.chasing)){this.emit('pet',m);this.hit(m,Math.round(this.atk*(s.pet===8?6080:2930)*(s.relic===4&&rnd()<.65?2:1)),false)}
+ if(s.pet===7)this.hp=Math.min(this.max,this.hp+this.max*.036)
+ }
+ if(!social.war&&s.raid&&(this.danger-=dt)<=0){
+ this.danger=9.5
+ if([0,1,2,5].includes(this.hazard))this.zone(h,1.9,this.scale*1800,1.9,this.hazard+2)
+ if(this.hazard===4&&this.mobs.length<90){
+ let a=this.spawn(this.land.closest(point(h.x+2,h.y)))
+ a.summon=true;a.alert=5
+ }
+ }
+ for(let m of this.mobs)this.monster(m,dt)
+ this.mobs=this.mobs.filter(a=>!a.remove)
+ for(let i=this.zones.length-1;i>=0;i--){
+ let z=this.zones[i];if(!z)break
+ if((z.left-=dt)<=0){
+ this.zones.splice(i,1)
+ if(dist(z,h)<=z.radius&&(!z.m||!z.m.dead)){
+ this.harm(z.d,z.m)
+ if(z.kind===9&&this.guard>0)this.rage=100
+ if(z.kind===3)this.cds[4]+=2
+ if(z.kind===4)this.rage=Math.max(0,this.rage-25)
+ }
+ this.emit('explode',z)
+ }
+ }
+ }
+}

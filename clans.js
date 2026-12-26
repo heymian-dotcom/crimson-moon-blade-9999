@@ -1,0 +1,550 @@
+'use strict'
+const GuildNames=['赤虎盟','蒼龍會','碧羽堂']
+const GuildColors=['#ff9872','#85caff','#89efba']
+const WarriorNames='孤城客 紅袖夜行 斬風 刀下留情 小魚仙 秋水 道玄 天涯過客 流星雨 金刀王 不醉無歸 青衣客 煙雨江南 風滿樓 我係大佬 雪無痕 逆水行舟 霜月 阿七 龍城老兵 飛雲 夜半打鐵 紫電 真武'.split(' ')
+const SiegeNames=['奪城','血戰','霸業']
+const RivalLevels=['新秀','好手','精銳','高手','名將','霸主']
+const RivalThreat=[1,1.05,1.15,1.24,1.37,1.54]
+const GuildRanks=['門徒','精英','堂主','長老','副會長']
+const guildTag=(s,i)=>i<0?'散人':i===3?s.company.custom:GuildNames[i]
+function companyData(s){
+ const data=s.company??={guild:-1,custom:'',team:[],marks:[0,0,0,0],pk:0,loss:0,loot:[],owner:-1,wins:0,renown:0,tax:0,roster:WarriorNames.map(()=>({kills:0,pk:0,score:0})),log:[],order:0}
+ data.claims??={}
+ return data
+}
+const badge=(s,i)=>i===3?'crest6':'crest'+i
+const battleTime=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+class Fellowship{
+ constructor(g){
+ this.g=g;this.s=g.s;this.data=companyData(g.s);this.list=[];this.war=null;this.duel=null;this.thinkBoss=0
+ this.field()
+ }
+ get clan(){return this.data.guild}
+ get rank(){return Math.min(4,Math.floor((this.data.marks[this.clan]||0)/100))}
+ get bonus(){return this.clan<0?1:1.05+this.rank*.035}
+ log(text,notify=true){
+ let a=this.data.log;a.unshift(text);if(a.length>35)a.pop()
+ if(notify)this.g.emit('news',text)
+ }
+ member(i,p){
+ const g=this.g,job=Math.floor(i/3)%3,lv=Math.max(1,g.s.level+i%11-4),guild=i%3
+ const hp=Math.round(g.atk*(140000+11500*(i%6)))
+ return {...p,origin:point(p.x,p.y),player:true,uid:500+i,id:i,name:WarriorNames[i],job,lv,guild,
+ icon:job*3+(i%3+Math.floor(i/9))%3,elite:3,face:i%2?1:-1,life:hp,max:hp,dead:0,flash:0,stopped:0,attacking:0,
+ path:[],goal:null,think:0,attack:rnd(),cast:2+rnd()*4,moving:false,side:0,patrol:0,healing:0}
+ }
+ field(){
+ const g=this.g,L=g.land,D=this.data
+ let spots=[[1,2.1],[-2.8,2.9],[1.7,-2.4],[4.2,3.4],[-1,-4.5],[5,-2]]
+ this.list=[]
+ for(let i=0;i<24;i++){
+ let pos=spots[i]?L.closest(point(g.home.x+spots[i][0],g.home.y+spots[i][1])):g.randPoint(7)
+ let v=this.member(i,pos)
+ if(D.guild===3&&i%4===1)v.guild=3
+ this.list.push(v)
+ }
+ this.sync()
+ }
+ sync(){
+ const g=this.g
+ for(let v of this.list){
+ let index=this.data.team.indexOf(v.id)
+ if(index>=0&&v.side!==1){
+ let boss=g.wild
+ if(boss?.shares?.[v.id]){
+ boss.ours=(boss.ours||0)+boss.shares[v.id]
+ delete boss.shares[v.id]
+ }
+ const p=g.land.closest(point(g.hero.x+(index%2?1:-1)*1.55,g.hero.y+1+Math.floor(index/2)))
+ Object.assign(v,p,{dead:0,life:v.max,path:[],goal:null})
+ }
+ v.side=index<0?0:1
+ }
+ }
+ join(i){
+ if(this.war||this.duel)return
+ this.data.guild=i
+ for(let v of this.list)v.guild=i===3&&v.id%4===1?3:v.id%3
+ this.log(i<0?'已離開行會':'加入 '+guildTag(this.s,i))
+ }
+ invite(i){
+ const team=this.data.team
+ if(this.duel||this.war||!this.list[i])return
+ if(team.includes(i))team.splice(team.indexOf(i),1)
+ else if(team.length<4)team.push(i)
+ this.sync()
+ }
+ fill(){
+ let ids=[...this.list].filter(v=>!v.dead&&!v.side)
+ ids.sort((a,b)=>Number(b.guild===this.clan)-Number(a.guild===this.clan)||b.lv-a.lv)
+ for(let i=0;i<4;i++){
+ if(this.data.team.length>=4)break
+ let want=[0,1,2,0][i]
+ let v=ids.find(v=>v.job===want&&!v.side)||ids.find(v=>!v.side)
+ if(v)this.invite(v.id)
+ }
+ }
+ eligible(v){return v&&!this.g.s.raid&&!v.side&&!this.war&&!this.duel&&!v.dead&&v.guild!==this.clan&&!this.g.stun&&!this.g.wait}
+ startPK(v){
+ if(!this.eligible(v))return false
+ const g=this.g
+ g.cancel();g.walls=[];g.zones=[];g.guard=0
+ this.duel={v,seconds:90,mobs:g.mobs}
+ const challenge=v.id%6
+ const factor=clamp(g.atk*.68+g.scale*.32,g.atk*.68,g.atk*1.15)
+ v.max=v.life=Math.round(factor*(195000+46500*challenge))
+ v.force=RivalThreat[challenge]
+ Object.assign(v,{side:-1,flash:0,attack:.6,cast:2,stopped:0,path:[],goal:null,poison:0,dead:0,origin:point(v.x,v.y)})
+ g.mobs=[v];g.tap(v,v);g.auto=1;g.invul=0
+ g.hp=g.max;g.healCd=0;g.cds.fill(0)
+ this.log('挑戰 '+v.name+' · 勝方可獲裝備')
+ return true
+ }
+ finishPK(won,timeout=false){
+ if(!this.duel)return
+ const v=this.duel.v,g=this.g,D=this.data
+ g.mobs=this.duel.mobs;this.duel=null;g.cancel();g.target=null;g.walls=[];g.zones=[]
+ v.side=0;v.goal=null;v.path=[];v.poison=0;v.life=v.max;v.dead=won?16:0
+ let note='時間到，和局，雙方保留裝備。',prizes=[]
+ if(!timeout&&won){
+ D.pk++;if(this.clan>=0)D.marks[this.clan]+=10
+ const slot=v.id%6,rank=g.tier+4+(v.id%3)
+ let item={job:this.s.job,set:g.region,grade:rand(3)?4:5,slot,rank,mod:v.id%6,power:Math.round((rank*8+30)*1.36)}
+ const packet={x:v.x,y:v.y,age:0,g:item,gold:800,xp:100,jade:10,pk:true,name:itemLabel(item)}
+ g.emit('peerDown',v);prizes.push(item);g.collect(packet);packet.claimed=true;g.pickups.push(packet)
+ note='擊敗 '+v.name+'，爆出 '+Qual[item.grade]+'・'+itemLabel(item)
+ const claim=D.claims[v.id]
+ if(claim){
+ for(let i=0;i<2;i++){
+ let rank=claim.tier+4+i
+ let extra={job:this.s.job,set:claim.set,grade:5,slot:(slot+1+(claim.slot+i)%5)%6,rank,mod:(i+v.id)%6,power:Math.round((rank*8+30)*1.48)}
+ let token={x:v.x+(i?1:-1)*.73,y:v.y+.35,age:0,g:extra,gold:0,xp:0,jade:0,pk:true,name:itemLabel(extra)}
+ prizes.push(extra);g.collect(token);token.claimed=true;g.pickups.push(token)
+ }
+ delete D.claims[v.id];note+='，奪回 '+claim.boss+' 嘅兩件至尊裝備'
+ }
+ const stolen=D.loot.findIndex(l=>l.id===v.id&&l.job===this.s.job)
+ if(stolen>=0){this.reclaim(stolen,true);note+='，追回失裝'}
+ }else if(!timeout){
+ D.loss++;D.roster[v.id].pk++
+ const a=this.s.equipped.filter(Boolean)
+ if(a.length){
+ const gear=choose(a),index=itemId(gear)
+ this.s.equipped[gear.slot]=null
+ const copy=this.s.library[index]
+ if(copy&&copy.power===gear.power&&copy.mod===gear.mod)delete this.s.library[index]
+ D.loot.push({job:this.s.job,id:v.id,gear});prizes.push(gear)
+ g.pickups.push({x:g.hero.x,y:g.hero.y,age:0,g:gear,claimed:true,taken:true,name:itemLabel(gear)})
+ g.rerate()
+ note=v.name+' 奪走 '+itemLabel(gear)+'，復仇或贖回可取回'
+ }else note='敗畀 '+v.name+'，身上冇穿戴裝備，無損失'
+ }
+ this.log(note);g.emit('pkResult',{won,timeout,note,prizes})
+ }
+ reclaim(index,free=false){
+ let v=this.data.loot[index],s=this.s
+ if(!v||v.job!==s.job||!free&&s.gold<500)return
+ if(!free)s.gold-=500
+ this.data.loot.splice(index,1)
+ let m=v.gear,i=itemId(m)
+ if(!s.library[i]||s.library[i].power<m.power)s.library[i]=m
+ if(!s.equipped[m.slot])s.equipped[m.slot]=m
+ else{s.bag.unshift(m);if(s.bag.length>40)s.gold+=s.bag.pop().power}
+ this.g.rerate();this.log('取回 '+itemLabel(m))
+ }
+ walk(v,p,range,dt,speed){
+ const g=this.g,L=g.land,d=dist(v,p)
+ if(d<=range&&L.clear(v,p)){v.moving=false;return true}
+ let step=dt*speed
+ if(d<6&&L.clear(v,p)){
+ v.moving=g.move(v,p.x-v.x,p.y-v.y,step)
+ }else{
+ if(!v.path.length||v.destination!==p||v.seek<=0){
+ v.destination=p;v.path=L.path(v,p);v.seek=1.35
+ }
+ v.seek-=dt;v.moving=g.followPath(v,v.path,step)
+ }
+ return false
+ }
+ rivalHit(v,m,damage){
+ const g=this.g
+ if(m.dead||m.player||m.structure)return
+ if(v.side===1||m.wild&&v.guild===this.clan&&dist(g.hero,m)<8){
+ g.hit(m,damage,false,false,true)
+ return
+ }
+ if(m.boss){
+ m.shares??={}
+ m.shares[v.id]=(m.shares[v.id]||0)+Math.min(m.life,damage)
+ }
+ m.life-=damage;m.flash=.1
+ if(m.life>0)return
+ if(m.boss){
+ if(m.id===3&&!m.wild&&!m.reborn){m.reborn=true;m.life=m.max*.32;return}
+ let best=this.claim(m)
+ if(best===-1){m.life=1;g.hit(m,1,false,false,true);return}
+ v=this.list[best]
+ }
+ this.rivalWin(v,m)
+ }
+ rivalWin(v,m){
+ const g=this.g
+ if(m.wild){
+ if(g.hunting){g.hunting=false;g.cancel()}
+ if(v.guild!==this.clan&&(m.ours>0||dist(g.hero,m)<8)){
+ this.data.claims[v.id]={boss:m.name,tier:g.tier,set:g.region,slot:rand(6)}
+ g.emit('message',v.name+' 奪走首領掉落 · 去行會追討')
+ }
+ }
+ this.data.roster[v.id].kills++
+ this.data.roster[v.id].score+=m.boss?100:1
+ m.life=0;m.dead=m.boss?28:9+rnd()*6
+ if(g.target===m)g.target=null
+ if(m.boss||m.ours>0||dist(g.hero,m)<4)this.log(v.name+' 搶走 '+m.name+(m.boss?' 嘅神裝！':''))
+ if(dist(g.hero,m)<9)g.emit('snatch',{v,m})
+ g.emit('rivalDown',m)
+ }
+ claim(m){
+ let score=m.ours||0,id=-1
+ for(let k in m.shares)if(m.shares[k]>score){score=m.shares[k];id=Number(k)}
+ return id
+ }
+ record(m,d){
+ if(m.player||m.structure)return
+ m.ours=(m.ours||0)+Math.min(d,m.life)
+ }
+ fieldAI(v,dt){
+ let g=this.g,h=g.hero,d=dist(v,h),team=v.side===1
+ if(g.s.raid&&!team)return
+ if(!team&&d>13&&!v.raidHunter&&v.id%4!==0&&v.id!==17){
+ if(v.patrol<=0){
+ v.patrol=7+rnd()*4;v.goal=g.randPoint(5)
+ }
+ if(v.goal&&v.goal.life===undefined)this.walk(v,v.goal,.8,dt,1.4)
+ return
+ }
+ if(team&&d>10){
+ Object.assign(v,g.land.closest(point(h.x-1,h.y+1)));v.path=[];v.goal=null
+ }
+ if(v.think<=0||v.goal?.dead||v.goal?.remove){
+ v.think=.85+rnd()*.6
+ if(team){
+ let target=g.target
+ let leader=target&&!target.dead&&!target.player&&dist(target,h)<7?target:null
+ v.goal=leader||g.nearest(g.mobs,h,m=>!m.dead&&!m.player&&dist(m,h)<(this.data.order===1?2:4.5)&&(!m.wild||m.alert>0))
+ }else{
+ let wild=g.wild
+ if(wild&&!wild.dead&&((v.id===8||v.id===17)&&this.thinkBoss>28||wild.alert>0&&v.id%5===0)){
+ v.raidHunter=true;v.goal=wild
+ }else{
+ v.raidHunter=false
+ let next=g.nearest(g.mobs,v,m=>!m.dead&&!m.quest&&!m.player&&!m.elite&&dist(m,v)<6.5&&dist(m,g.home)>3.8)
+ if(next)v.goal=next
+ else if(!v.goal||v.goal.life!==undefined||dist(v,v.goal)<1)v.goal=g.randPoint(6)
+ }
+ }
+ }
+ let enemy=v.goal
+ if(team&&(!enemy||enemy.dead||d>6.5)){
+ let i=this.data.team.indexOf(v.id),a=i*1.52+1
+ let end=g.land.closest(point(h.x+Math.cos(a)*1.7,h.y+Math.sin(a)*1.6))
+ if(dist(v,end)>.85)this.walk(v,end,.8,dt,4.6)
+ else v.moving=false
+ return
+ }
+ if(!enemy||enemy.dead)return
+ if(!enemy.life){this.walk(v,enemy,.4,dt,1.95);return}
+ if(!this.walk(v,enemy,v.job===0?1.38:3.2,dt,team?4.5:2.25))return
+ if(v.attack<=0){
+ this.swing(v,enemy)
+ const damage=Math.round((team?g.atk*4150*this.bonus:g.scale*7400)*(v.job===0?1.22:1))
+ this.rivalHit(v,enemy,damage)
+ }
+ if(team&&v.job===2&&v.cast<=0&&g.hp<g.max*.8){g.hp=Math.min(g.max,g.hp+g.max*.12);v.cast=9;g.emit('heal')}
+ }
+ swing(v,target){
+ v.attack=.99+rnd()*.43;v.attacking=.34;v.face=target.x>=v.x?1:-1
+ if(dist(v,this.g.hero)<12)this.g.emit('peerSwing',{v,target})
+ }
+ duelAI(v,dt){
+ let g=this.g,h=g.hero
+ if(!this.walk(v,h,v.job?3.15:1.36,dt,3.4))return
+ if(v.attack<=0){
+ this.swing(v,h)
+ g.harm(g.max*(.113+.010*(v.id%6))*v.force,v)
+ }
+ if(v.cast<=0&&this.duel){
+ v.cast=4.5;g.zone(h,v.job===1?2.15:1.58,g.max*.295*v.force,1.35,1,v)
+ if(v.job===1&&v.id%6===5)g.zone(point(h.x+1,h.y),1.15,g.max*.13,2.6,0,v)
+ if(v.job===2)v.life=Math.min(v.max,v.life+v.max*.06)
+ }
+ }
+ tick(dt){
+ const g=this.g
+ if(this.duel&&(this.duel.seconds-=dt)<=0)this.finishPK(false,true)
+ if(this.war)return this.battle(dt)
+ this.thinkBoss+=dt
+ if(!this.duel)this.spread(dt)
+ for(let v of this.list){
+ if(!v.side&&g.s.raid)continue
+ if(v.dead){v.dead=Math.max(0,v.dead-dt);continue}
+ v.attack-=dt;v.think-=dt;v.patrol-=dt;v.cast-=dt
+ v.attacking=Math.max(0,v.attacking-dt);v.flash=Math.max(0,v.flash-dt)
+ if(v.stopped>0){v.stopped-=dt;continue}
+ if(v.side===-1)this.duelAI(v,dt)
+ else if(!this.duel){
+ if(!v.side&&dist(v,g.hero)>13){
+ v.slept=(v.slept||0)+dt
+ if(v.slept>=.32){this.fieldAI(v,v.slept);v.slept=0}
+ }else this.fieldAI(v,dt)
+ }
+ }
+ }
+ spread(dt){
+ const {g,war}=this
+ this.delay=(this.delay||0)-dt
+ if(this.delay>0)return
+ this.delay=.071
+ const near=this.list.filter(v=>!v.dead&&(war||(!g.s.raid||v.side)&&Math.abs(v.x-g.hero.x)<10&&Math.abs(v.y-g.hero.y)<14))
+ let step=.26
+ for(let i=0;i<near.length;i++){
+ let v=near[i]
+ for(let j=-1;j<i;j++){
+ let q=j<0?g.hero:near[j],dx=v.x-q.x,dy=v.y-q.y
+ if(Math.abs(dx)>1.5||Math.abs(dy)>1.6)continue
+ let min=j<0?1.42:v.side===q.side?1.12:1.02
+ let d=Math.hypot(dx,dy*.86)
+ if(d<min){
+ if(d<.01){dx=Math.cos(i*3.4);dy=Math.sin(i*3.4)}
+ let amount=Math.min(step,(min-d)*(j<0?.76:.49))
+ let a=v.face,b=q.face
+ g.move(v,dx,dy,amount);v.face=a
+ if(j>=0){g.move(q,-dx,-dy,amount);q.face=b}
+ }
+ }
+ }
+ }
+ siege(difficulty=0,defend=false){
+ const g=this.g,s=this.s,D=this.data
+ if(this.clan<0||this.duel||this.war||g.stun||g.wait||defend&&D.owner!==this.clan)return false
+ difficulty=clamp(difficulty,0,2)
+ for(let o of g.pickups)g.collect(o)
+ g.cancel()
+ const L=new Terrain(613,g.r,6,true,0)
+ L.grid.fill(0);L.free=[];L.props=[]
+ const block=(x,y)=>{L.grid[x+y*L.w]=1}
+ const decor=(x,y,f,w)=>L.props.push({x,y,kind:'fort'+f,w})
+ const c=Math.floor(L.w/2)
+ for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++){
+ if(x<5||x>L.w-6||y<=1||y>=L.h-2)block(x,y)
+ }
+ for(let y=3;y<=42;y+=2){
+ for(let x of [4,L.w-5])decor(x,y,1,2.7)
+ }
+ for(let y of [27,15]){
+ for(let x=5;x<=L.w-6;x++){
+ if(y===15&&Math.abs(x-c)<=3)continue
+ block(x,y)
+ if(Math.abs(x-c)>2&&x%2===0)decor(x,y,1,2.85)
+ }
+ for(let x of [c-4,c+4])decor(x,y,5,3.7)
+ }
+ for(let x of [9,L.w-10]){
+ for(let y of [8,19,31,37]){
+ decor(x,y,y>32?4:5,4.1)
+ for(let i=-1;i<=1;i++)block(x+i,y)
+ }
+ }
+ decor(c,4,2,8.5)
+ for(let x=c-3;x<=c+3;x++)block(x,4)
+ decor(c-6,37,3,3.4);decor(c+6,37,3,3.4)
+ L.start=point(c,37);L.gate=point(c,27)
+ for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++)if(L.pass(x,y))L.free.push(point(x,y))
+ const limit=defend?[95,130,160][difficulty]:[240,210,185][difficulty]
+ const w=this.war={seconds:limit,limit,difficulty,defend,volley:0,fired:0,stage:0,c,hold:0,flag:point(c,20),throne:point(c,8),kills:0,downs:0,hits:0,command:0,
+ rival:D.owner>=0&&D.owner!==this.clan?D.owner:(this.clan+1)%3,returnPos:{x:g.hero.x,y:g.hero.y,seed:g.land.seed},returnMode:g.s.raid,fire:8}
+ if(defend)L.start=point(c,29)
+ g.land=L;g.title='赤沙城';g.hero={...L.start};g.home={...L.start};g.hp=g.max;g.invul=3;g.rage=100
+ g.guard=0;g.stun=0;g.blizzard=0;g.cds.fill(0);g.nodes=[];g.mobs=[];g.pickups=[];g.zones=[];g.wild=null;g.target=null;g.escort=null;g.braziers=[];g.resetClass()
+ let hp=Math.round((defend?2150000:2970000)*g.atk*(defend?1:1+difficulty*.45))
+ w.gate={x:c,y:28,uid:999,life:hp,max:hp,name:'赤沙城門',elite:3,structure:true,dead:0,flash:0}
+ if(!defend)g.mobs.push(w.gate);g.leader=null
+ const team=D.team,allies=[...team]
+ for(let v of this.list)if(v.guild===this.clan&&!allies.includes(v.id)&&allies.length<team.length+5)allies.push(v.id)
+ for(let v of this.list)if(allies.length<team.length+5&&!allies.includes(v.id))allies.push(v.id)
+ let defenders=this.list.filter(v=>!allies.includes(v.id)).sort((a,b)=>Number(b.guild===w.rival)-Number(a.guild===w.rival)).slice(0,11).map(v=>v.id)
+ this.list=[]
+ for(let side of [1,-1]){
+ for(let [i,id] of (side===1?allies:defenders).entries()){
+ let p=L.closest(point(c+(i%5-2)*1.48,defend?(side===1?29+Math.floor(i/5)*1.4:37+Math.floor(i/5)*1.5):side===1?38+Math.floor(i/5)*1.2:i<4?30:i<8?20:8))
+ let v=this.member(id,p)
+ v.side=side;v.guild=side===1?this.clan:w.rival;v.party=team.includes(id);v.slot=i
+ v.max=v.life=Math.floor((side===1?173000:198000*(1+.31*difficulty))*g.atk*(v.party?1.32:1))
+ v.dead=0;this.list.push(v)
+ if(side===-1)g.mobs.push(v)
+ }
+ }
+ g.auto=1;g.emit('enter');this.log('戰鼓響起！'+guildTag(s,this.clan)+(defend?' 鎮守赤沙城':' 進攻赤沙城'))
+ return true
+ }
+ get waypoint(){
+ const w=this.war
+ return [w.gate,w.flag,w.throne][w.stage]
+ }
+ get mission(){
+ let w=this.war
+ if(w.defend)return ['守城門　'+Math.ceil(w.gate.life/w.gate.max*100)+'%','保護戰旗　'+Math.floor(w.hold)+'/8 秒','保衞王座　'+Math.floor(w.hold)+'/15 秒'][w.stage]
+ return ['擊破城門　'+Math.ceil(w.gate.life/w.gate.max*100)+'%','奪取戰旗　'+Math.floor(w.hold)+'/8 秒','佔領王座　'+Math.floor(w.hold)+'/15 秒'][w.stage]
+ }
+ get siegeGoal(){
+ let g=this.g,w=this.war,p=this.waypoint
+ if(w.defend){
+ let protect=w.stage===0?point(w.c,29):p
+ let enemy=g.nearest(this.list,protect,v=>v.side<0&&!v.dead&&dist(v,protect)<5&&g.land.clear(v,protect))
+ return enemy||protect
+ }
+ let m=g.nearest(this.list,g.hero,v=>v.side<0&&!v.dead&&dist(v,g.hero)<(w.stage===0?4.5:3.2)&&g.land.clear(v,g.hero))
+ if(w.stage&&dist(g.hero,p)>3.1)return p
+ return m||p
+ }
+ takeDown(m){
+ const w=this.war,g=this.g
+ if(!w){if(this.duel?.v===m)this.finishPK(true);return}
+ if(m.dead)return
+ m.life=0;m.poison=0;m.stopped=0;m.moving=false
+ if(g.target===m)g.target=null
+ if(m.structure){
+ m.dead=999;w.stage=1;g.focus=null;g.cancelNav()
+ for(let i=-2;i<=2;i++){
+ g.land.grid[27*g.land.w+w.c+i]=0;g.land.free.push(point(w.c+i,27))
+ }
+ for(let v of this.list){v.path=[];v.destination=null}
+ if(w.defend){g.home={...w.flag};this.log('城門已破 · 退守戰旗！');g.emit('message','擊退旗圈內敵人！')}
+ else{this.log('城門已破 · 衝入內城奪旗！');g.emit('message','破門！進入旗圈守住 8 秒')}
+ }else{
+ m.dead=m.side===1?8:[13,10,7][w.difficulty]
+ g.emit('peerDown',m)
+ if(m.side<0){
+ w.kills++;g.emit('news',m.name+' 戰敗 · 戰功 +2')
+ if(w.kills%3===0)g.drop(m,1)
+ }else w.downs++
+ }
+ }
+ battleAI(v,dt){
+ const g=this.g,w=this.war,h=g.hero,L=g.land,ally=v.side===1,p=this.waypoint
+ if(v.dead){
+ v.dead=Math.max(0,v.dead-dt)
+ if(!v.dead){
+ let spawnY=w.defend?(ally?[29,17,6][w.stage]:[36,31,20][w.stage]):(ally?(w.stage===2?20:35):w.stage===0&&v.slot<4?32:w.stage<2?17:5)
+ let pos=L.closest(point(w.c+v.slot%5-2,spawnY))
+ Object.assign(v,pos,{life:v.max,goal:null,path:[],attack:.7})
+ }
+ return
+ }
+ v.attack-=dt;v.cast-=dt;v.attacking=Math.max(0,v.attacking-dt);v.flash=Math.max(0,v.flash-dt)
+ if(v.stopped>0){v.stopped-=dt;return}
+ if(!w.defend&&!ally&&((w.stage===0&&v.slot>=4)||(w.stage===1&&v.slot>=8))&&dist(h,v)>6)return
+ let target=g.nearest(this.list,v,a=>a.side!==v.side&&!a.dead&&dist(v,a)<5.4&&L.clear(v,a))
+ if(!ally&&!g.stun&&dist(v,h)<5&&L.clear(v,h)&&(!target||dist(v,h)<dist(target,v)||v.slot%3===0))target=h
+ if(ally&&w.command===1&&g.target&&!g.target.dead&&dist(g.target,v)<6&&L.clear(v,g.target))target=g.target
+ if(!w.defend&&ally&&w.stage===0&&(!target||w.command===1))target=w.gate
+ if(w.defend&&!ally&&w.stage===0&&(!target||v.slot%3===0))target=w.gate
+ if(ally&&w.command===2&&dist(v,h)>4)target=null
+ if(v.job===2&&v.cast<=0){
+ let allyTarget=ally&&g.hp<g.max*.8&&dist(h,v)<5&&!g.stun?h:this.list.find(a=>!a.dead&&a.side===v.side&&a.life<a.max*.62&&dist(v,a)<5)
+ if(allyTarget){
+ if(allyTarget===h){g.hp=Math.min(g.max,g.hp+g.max*.1);g.emit('heal')}
+ else allyTarget.life=Math.min(allyTarget.max,allyTarget.life+allyTarget.max*.17)
+ v.cast=8
+ }
+ }
+ if(!target){
+ let dest=ally&&w.command===2?h:p
+ if(!v.rally||v.base!==dest){
+ const angle=v.slot*2.4+(ally?0:1.1)
+ v.base=dest;v.rally=L.closest(point(dest.x+Math.cos(angle)*2,dest.y+Math.sin(angle)*1.8))
+ if(w.stage===0&&v.rally.y<28)v.rally.y=29
+ }
+ this.walk(v,ally&&w.command===2?h:v.rally,ally&&w.command===2?1.5:.32,dt,ally?3.2:2.44);return
+ }
+ if(!this.walk(v,target,v.job===0?1.7:3.52,dt,ally?3.3:2.6)||v.attack>0)return
+ this.swing(v,target)
+ const crit=v.cast<=0
+ if(crit)v.cast=5
+ if(target===h){
+ g.harm(g.max*(crit?.128:.056)*(1+w.difficulty*.22),v)
+ }else{
+ let damage=g.atk*(crit?18500:10200)*(ally?this.bonus:1.3+w.difficulty*.34)*(v.party?1.27:1)
+ if(target.structure)damage*=.71
+ target.life-=damage;target.flash=.12
+ if(target.life<=0)this.takeDown(target)
+ }
+ }
+ volley(){
+ const {g,war:w}=this
+ if(!w||w.volley>0||g.stun)return false
+ const gateFirst=!w.stage&&!w.defend
+ let mark=g.target&&!g.target.dead&&dist(g.target,g.hero)<7?g.target:gateFirst?w.gate:g.nearest(this.list,g.hero,e=>e.side===-1&&!e.dead)
+ if(!mark)mark=this.waypoint
+ w.volley=18;w.fired++
+ const center=point(mark.x,mark.y)
+ g.emit('volley',center)
+ for(let foe of [...g.mobs])if(!foe.dead&&dist(foe,center)<4.25){
+ g.hit(foe,Math.round(g.atk*(foe.structure?430000:119000)),true)
+ }
+ this.log('投石車齊射 · '+(mark.name||'集火目標'),false)
+ return true
+ }
+ battle(dt){
+ const w=this.war,g=this.g
+ if(w.ended)return
+ w.seconds-=dt;w.volley=Math.max(0,w.volley-dt)
+ if(w.seconds<=0){this.end(w.defend);return}
+ for(let v of this.list)this.battleAI(v,dt)
+ this.spread(dt)
+ if(w.stage===0)w.gate.flash=Math.max(0,w.gate.flash-dt)
+ if((w.fire-=dt)<=0){
+ w.fire=6-w.difficulty*.8
+ g.zone(g.hero,2.25,g.max*(.22+.045*w.difficulty),1.65,0)
+ if(w.difficulty>0)g.zone(point(g.hero.x+1,g.hero.y+1),1.5,g.max*.13,2.4,0)
+ }
+ if(w.stage){
+ let p=this.waypoint,a=0,b=0
+ for(let v of this.list)if(!v.dead&&dist(v,p)<3.2)v.side===1?a++:b++
+ let inside=!g.stun&&dist(g.hero,p)<3
+ w.contested=b>=a+2
+ if(w.defend){
+ if(b>a+(inside?1:0))w.hold+=dt
+ else w.hold=Math.max(0,w.hold-dt*.6)
+ }else if(inside&&!w.contested)w.hold+=dt
+ else if(!inside)w.hold=Math.max(0,w.hold-dt*.35)
+ if(w.hold>=8&&w.stage===1){
+ w.hold=0;w.stage=2;g.home={...w.flag};g.focus=null;g.cancelNav()
+ if(w.defend){g.home={...w.throne};this.log('戰旗失守 · 退守王座！');g.emit('message','保住王座，擊退敵軍！')}
+ else{this.log('戰旗已奪 · 復活點移至內城');g.emit('message','攻入王庭 · 守住王座 15 秒')}
+ }else if(w.hold>=15)this.end(!w.defend)
+ }
+ }
+ end(won){
+ const g=this.g,D=this.data,w=this.war
+ if(!w||w.ended)return
+ w.ended=true;g.cancel()
+ let reward=w.difficulty+1,merit=w.kills*2+(won?80*reward:w.defend?0:w.stage*10)
+ D.marks[this.clan]+=merit;D.renown+=merit
+ D.owner=won?this.clan:w.rival
+ const prizes=[]
+ if(won){
+ D.wins++;D.tax+=3000*reward
+ this.s.gold+=8000*reward;this.s.jade+=100*reward
+ for(let i=0;i<6;i++){g.drop(g.hero,2);g.pickups.at(-1).trophy=true;let item=g.pickups.at(-1).g;item.slot=i;item.grade=5;item.power=Math.ceil(item.power*(1.15+w.difficulty*.18));prizes.push(item)}
+ }
+ for(let o of g.pickups)g.collect(o)
+ g.pickups=[]
+ const summary={won,prizes,merit,kills:w.kills,downs:w.downs,time:w.limit-w.seconds,hits:w.hits,reward,defend:w.defend}
+ this.log(won?(w.defend?'成功守城！':'赤沙城易主！')+guildTag(this.s,D.owner)+' 稱王':w.defend?'守城失敗 · 城池失守':'攻城失敗 · 守軍保住赤沙城')
+ this.s.pos=w.returnPos;this.s.pendingDrops=[]
+ this.war=null
+ g.enter(this.s.n,this.s.raid,this.s.hard,true)
+ g.emit('siegeResult',summary)
+ }
+}

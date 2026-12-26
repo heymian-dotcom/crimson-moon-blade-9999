@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#100e14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="face.webp">
+<title>赤月斬魂 · 舊傳</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+<div id="world"><div id="scenery"></div>
+<div id="player" class="actor"><div id="aura"></div><img id="wings"><img id="hero" src="p00.webp" alt="凌霄"></div>
+<div id="enemy" class="actor"><img id="beast" alt="首領"></div>
+</div>
+<div id="shade"></div>
+<canvas id="fx"></canvas>
+<header>
+<section id="profile"><div id="avatar"></div><div id="identity"><div class="line"><strong>凌霄</strong><span id="level"></span></div>
+<div class="bar"><i id="hp"></i><b id="health"></b></div>
+<div class="bar rage"><i id="rage"></i></div><div id="power"></div></div></section>
+<div id="tools"><div id="money"><span id="coins"></span><span id="jade"></span></div>
+<a href="./" style="color:#ffdf98;text-decoration:none;font-size:14px">返大陸</a><button id="sound" aria-label="音效"></button><button id="pause" aria-label="暫停"><svg viewBox="0 0 32 32"><path d="M10 7v18M22 7v18" stroke-width="5"/></svg></button></div>
+</header>
+<section id="target"><div id="chapter"></div>
+<div id="bossname"></div><div class="bar enemybar"><i id="ehp"></i><b id="enemyhp"></b></div>
+</section>
+<div id="combo"></div>
+<div id="alert"></div><div id="message" role="status"></div>
+<nav id="menu"><button id="bag"><i></i>神裝</button><button id="forge"><i></i>鍛造</button><button id="map"><i></i>征途</button></nav>
+<div id="tip">按住普攻・連續出刀</div>
+<div id="actions">
+<button id="block" class="skill"><i></i><span>金鐘罩</span></button>
+<button id="bolt" class="skill"><i></i><span>落雷</span></button>
+<button id="ult" class="skill"><i></i><span>斬魂</span></button>
+<button id="hit" class="skill"><i></i><span>普攻</span></button>
+</div>
+<div id="veil" hidden><article id="panel"></article></div>
+</main>
+<audio loop preload="none" id="music" src="battle.mp3"></audio>
+<script src="story.js"></script><script src="game.js"></script>
+</body></html>
