@@ -311,7 +311,7 @@ class Painter{
  wallFlame(o,t,alpha,idx,wall){
  const {c,u}=this,p=this.screen(o)
  if(p.x<-u||p.y<-u||p.x>this.w+u||p.y>this.h+2*u)return
- c.save();c.globalAlpha=alpha;c.translate(p.x,p.y)
+ c.save();c.globalAlpha*=alpha;c.translate(p.x,p.y)
  const tone=wall.form?allLooks[wall.form]:{edge:'#ff4406',hue:'#ffbb26',shine:'#fffcca'}
  const lv=wall.level||0
  this.light(0,-u*.3,1.08*u,tone.edge)
@@ -363,7 +363,7 @@ class Painter{
  for(let o of g.pickups)add(o,3)
  if(!war&&!duel&&!g.s.raid)add(g.npc,4)
  if(g.escort)add(g.escort,5)
- if(!war&&!duel&&g.q.done)add(L.gate,6)
+ if(!war&&!duel&&(g.q.done||g.kingReady))add(L.gate,6)
  if(!this.pet||dist(this.pet,hero)>6)this.pet={x:hero.x-.85,y:hero.y+.52}
  let desired=point(hero.x-g.face*.95,hero.y+.64)
  if(!L.pass(desired.x,desired.y))desired=hero
@@ -433,7 +433,7 @@ class Painter{
  this.light(x,y-width*.35,width*.63,npc?'#40e8b0':'#ffbf38')
  this.img(im,x,y+bob,width)
  names.push(()=>{let col=npc?'#9fffd9':'#ffe093'
- this.label(npc?g.r.npc:gate?'傳送門':type===5?'鏢師':o.name,x,y-width*.92-font*.5,col,font,true)
+ this.label(npc?g.r.npc:gate?(g.kingReady?'決戰・'+Kings[KingIds[g.region]]:'傳送門'):type===5?'鏢師':o.name,x,y-width*.92-font*.5,col,font,true)
  if(node&&o.type==='goal'||npc)this.label(npc?'！':'◆',x,y-width*.92-font*2+bob,col,font*1.32)})
  }else if(type===9){
  this.img('a23',x,y,u*1.35);this.light(x,y-u*.72,u*1.8,'#ff6012')
@@ -709,7 +709,7 @@ class Painter{
  if(g.wild&&!g.wild.dead)dot(g.wild,9,'#ff3438')
  for(let o of g.nodes)dot(o,5.8,o.type==='goal'?'#ffdc43':'#ffab34')
  if(!war&&!duel&&!g.s.raid)dot(g.npc,6,'#7bff98')
- if(!war&&!duel&&g.q.done)dot(L.gate,7,'#f9b244')
+ if(!war&&!duel&&(g.q.done||g.kingReady))dot(L.gate,7,'#f9b244')
  for(let v of g.social.list)if(!v.dead&&(!g.s.raid||v.side||war)&&(!duel||v===duel.v))dot(v,v.side?5.8:4.8,v.side===-1?'#ff5146':v.side===1?'#5cf99a':'#96a6ff')
  if(war){
  if(!war.gate.dead)dot(war.gate,7,'#e19a39')

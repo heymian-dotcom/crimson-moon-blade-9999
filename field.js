@@ -9,7 +9,43 @@ function saveBase(old={}){
 }
 const qKey=(n,d,h)=> (d?h?'h':'d':'f')+n
 const newQuest=()=>({step:0,count:0,sub:0,bless:[0,0,0],wins:0,done:false,found:[]})
+// Each chapter has a field, dungeon and nightmare throne. Underpowered heroes
+// can enter a duel immediately. Only a strong equipped loadout may farm it.
+// A previous save made between the killing blow and the clear still counts.
+const KingIds=[0,1,7,3,5,8]
+const kingMap=region=>region*6+5
+const throneNames=['野外','普通','噩夢']
+const throneRank=(d,h)=>h?2:d?1:0
+const awaitsKing=(n,d,h,q)=>n%6===5&&q?.step===(d?8:6)&&!q.done&&!q.count
+function waitingKings(s){
+ const pending=[]
+ for(let rank=0;rank<3;rank++)for(let region=0;region<6;region++){
+  const n=kingMap(region),d=rank>0,h=rank===2
+  if(awaitsKing(n,d,h,s.quests[qKey(n,d,h)]))pending.push({region,rank,n,d,h})
+ }
+ return pending
+}
 const tier=(n,d,h)=>1+(n%6)*8+Math.floor(n/6)*2+(d?5:0)+(h?30:0)
+// Forging may strengthen a real piece by up to 35%. A naked slot, appearance,
+// level, idle time, allies or a large stock of unused gear confer no strength.
+function bossKit(s,resolve=gearState(s).resolve){
+ let power=0,slots=0,weakest=0,low=Infinity
+ s.equipped.forEach((item,i)=>{
+  const strength=item?item.power+Math.min(s.forge[i]*18,Math.floor(item.power*.35)):0
+  if(strength<low){low=strength;weakest=i}
+  if(strength>0)slots++
+  power+=strength
+ })
+ return {power,resolve,slots,weakest}
+}
+function bossNeed(n,d,h,kind=n%6===5?'king':'stage'){
+ const r=Math.floor(n/6),rank=throneRank(d,h),t=tier(n,d,h)
+ if(kind==='king')return {power:[3500,4300,5700][rank]+r*170,resolve:[7300,13000,20400][rank]+r*900,slots:6}
+ if(kind==='wild')return {power:720+65*t,resolve:2250+170*t,slots:6}
+ return {power:120+55*t,resolve:390+88*t,slots:4}
+}
+const canSweep=(kit,need)=>kit.slots>=need.slots&&kit.power>=need.power&&kit.resolve>=need.resolve
+const canSweepGate=(kit,gate)=>canSweep(kit,bossNeed(gate.n,gate.d,gate.h))
 const cost=l=>80+l*16
 const itemId=g=>g.set*6+g.slot
 const itemLabel=g=>gearTitle(g)+'・'+Masks[g.mod]
@@ -108,6 +144,13 @@ class Adventure{
  this.enter(state.n,state.raid,state.hard,true)
  }
  quest(n=this.s.n,d=this.s.raid,h=this.s.hard){return this.s.quests[qKey(n,d,h)]??newQuest()}
+ get kingReady(){return awaitsKing(this.s.n,this.s.raid,this.s.hard,this.q)}
+ get gateRank(){return throneRank(this.s.raid,this.s.hard)}
+ get sweepBoss(){return canSweep(this.kit,this.bossRule)}
+ get sweepWild(){return canSweep(this.kit,this.wildRule)}
+ get waitingBoss(){return this.type===8&&!this.q.done&&!this.sweepBoss}
+ get idleMode(){return this.auto===2&&this.waitForGear?1:this.auto}
+ farmTarget(m){return !m.dead&&(!m.boss||(m.wild?this.sweepWild:this.sweepBoss))}
  open(n,d=false,h=false){
  if(n<0||n>=36)return false
  if(h)return !!this.quest(n,true,false).wins
@@ -134,6 +177,8 @@ class Adventure{
  let t=r.terrain[s.raid?(i+q.step)%6:i]
  this.land=new Terrain(seed,r,t,s.raid,s.n);let L=this.land
  this.hero={...L.start};this.home={...L.start}
+ this.waitForGear=false;this.manualUntil=0;this.bossReminder=-1
+ this.bossRule=bossNeed(s.n,s.raid,s.hard);this.wildRule=bossNeed(s.n,false,false,'wild')
  if(restore&&s.pos?.seed===seed&&L.pass(s.pos.x,s.pos.y))this.hero=point(s.pos.x,s.pos.y)
  this.mobs=[];this.pickups=[];this.zones=[];this.nodes=[];this.way=[];this.target=null;this.follow=null;this.goTo=null;this.chasing=null
  this.cds=[0,0,0,0,0];this.rage=50;this.invul=1.6;this.guard=0;this.strike=0;this.repath=0;this.healCd=0;this.streak=0;this.stun=0;this.wait=0;this.petCd=0
@@ -166,6 +211,7 @@ class Adventure{
  let forge=s.forge.reduce((a,b)=>a+b,0),level=Math.min(180,s.level)
  this.growth=initGrowth(s)
  let gear=gearState(s)
+ this.kit=bossKit(s,gear.resolve)
  this.stars=gear.stars;this.starCount=gear.total;this.resolve=gear.resolve;this.form=gear.form;this.currentJob=s.job
  this.outfit=updateMantle(this.growth,this.form)
  let mix=1+(power+gear.total*1.5)/650+Math.sqrt(forge)*.038+Math.sqrt(level-1)*.085+Math.min(s.legacy,9)*.01
@@ -181,6 +227,14 @@ class Adventure{
  rerate(){
  const before=this.form,beforeTurn=this.growth?.turns,same=this.currentJob===this.s.job,frac=this.hp/this.max
  this.compute();this.hp=clamp(frac*this.max,1,this.max)
+ if(this.waitForGear&&this.auto===2&&waitingKings(this.s).some(gate=>canSweepGate(this.kit,gate))){
+  this.waitForGear=false;this.auto=1;this.focus=null
+ }
+ if(this.leader?.throne&&!this.sweepBoss&&this.kingReady){
+  this.mobs=this.mobs.filter(m=>m!==this.leader)
+  this.leader.remove=true;this.leader.dead=1;this.leader=this.focus=this.target=null
+  this.cancelNav()
+ }
  if(same&&this.form!==before)this.emit('transform',{before,after:this.form})
  else if(same&&beforeTurn!==this.growth.turns)this.emit('mantle',this.growth.turns)
  }
@@ -190,7 +244,9 @@ class Adventure{
  artLevel(i){return spiritLevel(this.form,this.s.practice[i])}
  get companionName(){return BeastTitles[this.artLevel(2)]}
  spawn(p,elite=0,k=rand(100)){
- const n=this.s.n%6,boss=elite===2,id=boss?(this.s.raid?(this.s.n+Math.floor(this.s.n/6)+this.q.step)%9:this.r.boss[n]):this.r.mobs[(k+n+this.q.step)%this.r.mobs.length]
+ const n=this.s.n%6,boss=elite===2
+ const leaderId=n===5?KingIds[this.region]:this.s.raid?(this.s.n+this.region+this.q.step)%9:this.r.boss[n]
+ const id=boss?leaderId:this.r.mobs[(k+n+this.q.step)%this.r.mobs.length]
  let strength=this.scale*(this.s.raid?1.14:1)*(this.s.hard?1.15:1)
  let life=Math.round((boss?920000:elite?211000:72000+(k%4)*6600)*strength*(this.s.n===0&&!this.s.raid&&this.q.step===0?.44:1))
  let m={...p,origin:{...p},id,uid:++this.serial,elite,name:boss?Kings[id]:(elite?'精英・':'')+Beasts[id],boss,life,max:life,swing:1+rnd(),cd:1.6+rnd(),walk:rnd()*4,face:-1,flash:0,attacking:0,stopped:0,route:[],timer:0,patrol:null,dead:0,ranged:!boss&&[5,14,15,23].includes(id)}
@@ -241,7 +297,7 @@ class Adventure{
  case 4:this.makeEscort();break
  case 5:node({...L.gate},'守護靈碑');break
  case 7:for(let i=q.count;i<this.quota;i++)this.spawn(place(i),1,i);break
- case 8:this.leader=this.spawn(L.gate,2);break
+ case 8:if(!this.kingReady)this.leader=this.spawn(L.gate,2);break
  }
  if([1,3,4,5,6].includes(this.type)&&!q.done&&q.sub){
  if(this.type===5||this.type===4)this.nodes=this.nodes.filter(n=>n.type!=="goal");else if(this.type!==1)this.nodes.splice(this.nodes.findIndex(n=>n.type==="goal"),1)
@@ -272,6 +328,8 @@ class Adventure{
  if(this.social?.duel)return '擊敗 '+this.social.duel.v.name
  let t=this.type,q=this.q
  if(q.done)return '地區已平定 · 前往下一站'
+ if(this.kingReady)return (this.sweepBoss?'可掛機 · ':'親自迎戰 ')+Kings[KingIds[this.region]]
+ if(this.waitingBoss)return '手動斬殺 '+this.leader?.name
  if(q.sub)return '清剿守衛 · 餘下 '+q.sub+' 隻'
  return [ '擊倒妖獸','搜剿伏兵','尋找寶匣','救出村民','護送鏢車','守護靈碑','破除魔石','追殺精英','斬殺'+this.leader?.name ][t]+'　'+q.count+'/'+this.quota
  }
@@ -279,6 +337,7 @@ class Adventure{
  let w=this.social?.war,u=this.social?.duel
  if(w)return battleTime(w.seconds)+' · '+(w.contested?'敵軍佔優 · 清場！':'擊敗 '+w.kills+' 人 · 點此指揮')
  if(u)return battleTime(u.seconds)+' · 單挑 · 勝方爆裝'
+ if(this.kingReady||this.waitingBoss)return this.sweepBoss?'神裝達標 · 可掛機或親自迎戰':'裝備未達標 · 點任務睇差幾多'
  return this.s.raid?'第 '+(this.q.step+1)+' 層 · '+floorNames[this.q.step]+' · '+Hazards[this.hazard]:this.r.scenes[this.s.n%6]
  }
  nearest(a,p=this.hero,ok=()=>true){
@@ -289,7 +348,7 @@ class Adventure{
  objective(){
  if(this.social?.war)return this.social.siegeGoal
  if(this.social?.duel)return this.social.duel.v
- if(this.q.done)return this.land.gate
+ if(this.q.done||this.kingReady&&!this.leader)return this.land.gate
  if(this.q.sub)return this.nearest(this.mobs,this.hero,m=>m.quest&&!m.dead)
  if(this.type===8)return this.leader
  if(this.type===7)return this.nearest(this.mobs,this.hero,m=>m.elite===1&&!m.dead)
@@ -317,11 +376,12 @@ class Adventure{
  this.goTo=p;this.way=this.land.path(this.hero,p);this.repath=.75
  }
  cancel(){
- this.auto=0;this.focus=null;this.hunting=false;this.chasing=null;this.goTo=null;this.way=[];this.follow=null;this.intent=null;this.press=false
+ this.auto=0;this.waitForGear=false;this.focus=null;this.hunting=false;this.chasing=null;this.goTo=null;this.way=[];this.follow=null;this.intent=null;this.press=false
  }
+ manualAttack(){if(!this.auto)this.manualUntil=this.clock+4.5}
  tap(p,m=null,action=null){
  this.cancel()
- if(m){this.target=m;this.chasing=m}
+ if(m){this.target=m;this.chasing=m;this.manualAttack()}
  else{this.intent=action;this.route(this.land.closest(p))}
  }
  get job(){return Jobs[this.s.job]}
@@ -440,8 +500,16 @@ class Adventure{
  }
  aim(){
  let m=this.target
- if(!m||m.dead||dist(this.hero,m)>this.job.range||!this.land.clear(this.hero,m))m=this.nearest(this.mobs,this.hero,a=>!a.dead&&dist(this.hero,a)<this.job.range&&this.land.clear(a,this.hero))
+ if(!m||m.dead||this.auto&&!this.farmTarget(m)||dist(this.hero,m)>this.job.range||!this.land.clear(this.hero,m))m=this.nearest(this.mobs,this.hero,a=>!a.dead&&(!this.auto||this.farmTarget(a))&&dist(this.hero,a)<this.job.range&&this.land.clear(a,this.hero))
  return m
+ }
+ callKing(){
+ if(!this.kingReady||this.leader||!this.sweepBoss)return
+ const m=this.spawn(this.land.gate,2)
+ m.id=KingIds[this.region];m.name=Kings[m.id];m.throne=true
+ m.life=m.max=Math.round(m.max*(1.6+this.gateRank*.4))
+ this.leader=m;this.focus=null
+ this.emit('kingArrived',m)
  }
  navigate(dt){
  let h=this.hero,m,p,range=0,spd=this.speed*dt*(this.blizzard>0?.62:1)
@@ -456,17 +524,22 @@ class Adventure{
  if(objective?.life)m=objective
  else p=objective
  }else if(this.auto){
+ if(this.hunting&&!this.sweepWild){this.cancel();this.emit('message','越境首領要親自打 · 點技能追擊');return}
+ if(this.auto===1&&!this.hunting){
+  if(this.q.done||this.kingReady&&!this.sweepBoss){this.next();return}
+  if(this.kingReady)this.callKing()
+ }
+ const farming=this.auto===2||this.waitingBoss
  if(this.hunting&&this.wild&&!this.wild.dead)this.focus=this.wild
- else if(!this.focus||(this.focus.uid?this.focus.dead||this.focus.remove||this.q.sub&&!this.focus.quest:!this.nodes.includes(this.focus)||this.q.sub)){
- this.focus=this.auto===1?this.objective():this.nearest(this.mobs,h,a=>!a.dead)
+ else if(!this.focus||(this.focus.uid?!this.farmTarget(this.focus)||this.focus.remove||this.q.sub&&!this.focus.quest||!farming&&this.type===8&&this.focus!==this.leader:!this.nodes.includes(this.focus)||this.q.sub)){
+ this.focus=farming?this.nearest(this.mobs,h,a=>this.farmTarget(a)):this.objective()
  }
  let goal=this.focus
- if(this.auto===1&&this.q.done&&!this.hunting){this.next();return}
  if(goal?.life)m=goal
  else if(goal)p=goal
- else m=this.nearest(this.mobs,h,a=>!a.dead)
+ else m=this.nearest(this.mobs,h,a=>this.farmTarget(a))
  if(this.auto===1&&!this.hunting&&this.type!==0&&this.aim()&&!this.q.sub&&this.type!==8){
- const near=this.nearest(this.mobs,h,a=>!a.dead&&a.alert>0&&dist(h,a)<1.65&&this.land.clear(h,a))
+ const near=this.nearest(this.mobs,h,a=>this.farmTarget(a)&&a.alert>0&&dist(h,a)<1.65&&this.land.clear(h,a))
  if(near){m=near;p=null}
  }
  }else if(this.chasing&&!this.chasing.dead)m=this.chasing
@@ -599,6 +672,15 @@ class Adventure{
  }
  hit(m,d,crit,instant=false,ally=false){
  if(m.dead)return
+ if(m.boss&&!(m.wild?this.sweepWild:this.sweepBoss)){
+  if(this.auto||this.clock>this.manualUntil||m.throne){
+   if(!this.auto&&!ally&&this.clock>this.bossReminder){
+    this.bossReminder=this.clock+2.5
+    this.emit('message','手動破盾 · 點普攻或技能繼續打')
+   }
+   return
+  }
+ }
  if(m.player||m.structure){
  if(m.side!==-1&&!m.structure)return
  if(m.poison>0)d=Math.round(d*1.22)
@@ -653,7 +735,7 @@ class Adventure{
  if(this.type===4&&!this.wait)this.makeEscort()
  if(this.type===5&&!this.wait)this.wave(this.hero,6+rand(3))
  }
- }else if(!q.done&&(this.type===0||this.type===7&&m.elite===1||this.type===8&&m.boss))this.advance(1)
+ }else if(!q.done&&(this.type===0||this.type===7&&m.elite===1||this.type===8&&m===this.leader))this.advance(1)
  }
  drop(m,rarity=0){
  let s=this.s
@@ -695,6 +777,7 @@ class Adventure{
  }
  advance(num){
  let q=this.q;if(this.wait||q.done)return
+ if(this.kingReady&&!(this.sweepBoss&&this.leader?.throne&&this.leader.dead))return
  q.count=Math.min(this.quota,q.count+num)
  if(q.count>=this.quota){
  this.wait=1.55
@@ -703,6 +786,7 @@ class Adventure{
  }
  finish(){
  let q=this.q,s=this.s
+ if(q.done||this.kingReady)return
  for(let o of this.pickups)this.collect(o)
  this.pickups=[];this.wait=0;this.cancelNav()
  if(this.type===8){
@@ -725,15 +809,26 @@ class Adventure{
  next(){
  const {s}=this
  let next=(s.n+1)%36
+ const canVisit=(n,d,h)=>{
+  const q=this.quest(n,d,h)
+  return !q.wins&&this.open(n,d,h)&&(!awaitsKing(n,d,h,q)||canSweep(this.kit,bossNeed(n,d,h)))
+ }
  for(let i=0;i<36;i++){
  let n=(next+i)%36
- if(this.open(n,s.raid,s.hard)&&!this.quest(n,s.raid,s.hard).wins){this.enter(n,s.raid,s.hard);return}
+ if(canVisit(n,s.raid,s.hard)){this.enter(n,s.raid,s.hard);return}
  }
  if(!s.raid){
- for(let n=0;n<36;n++)if(this.open(n,true,false)&&!this.quest(n,true,false).wins){this.enter(n,true,false);return}
+ for(let n=0;n<36;n++)if(canVisit(n,true,false)){this.enter(n,true,false);return}
  }
- if(!s.hard)for(let n=0;n<36;n++)if(this.open(n,true,true)&&!this.quest(n,true,true).wins){this.enter(n,true,true);return}
- this.auto=2;this.emit('message','已掃清可挑戰地區 · 轉為原地刷怪')
+ if(!s.hard)for(let n=0;n<36;n++)if(canVisit(n,true,true)){this.enter(n,true,true);return}
+ const pending=waitingKings(s)
+ const unlocked=pending.find(gate=>canSweepGate(this.kit,gate))
+ if(unlocked){
+  this.enter(unlocked.n,unlocked.d,unlocked.h)
+  return
+ }
+ this.focus=null;this.auto=2;this.waitForGear=!!pending.length
+ this.emit('message',pending.length?'尾王等你迎戰 · 繼續刷裝':'已掃清可挑戰地區 · 轉為原地刷怪')
  }
  touch(){
  const h=this.hero,q=this.q
@@ -798,6 +893,7 @@ class Adventure{
  return
  }
  if(d>12&&!m.quest)return
+ if(this.auto&&m.boss&&!this.farmTarget(m)){m.moving=false;m.alert=0;return}
  if(m.stopped>0){m.stopped-=dt;return}
  m.flash=Math.max(0,m.flash-dt);m.attacking=Math.max(0,m.attacking-dt);m.swing-=dt;m.cd-=dt;m.timer-=dt;m.walk-=dt
  m.alert=Math.max(0,(m.alert||0)-dt)

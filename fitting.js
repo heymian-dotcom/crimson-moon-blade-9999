@@ -64,11 +64,12 @@ function gearHeader(){
  return '<div class="gearSummary" style="--accent:'+allLooks[G.costume].hue+'">'+
   '<button class="attire" data-op="fitting" aria-label="試穿同試招">'+face+'</button><div>'+
   '<strong>'+suitTitle(G)+'<small>'+(isPinned(G)?'已固定':'跟裝變身')+'</small></strong>'+
-  '<span>神裝值 '+fmt(G.resolve)+' · '+Regalia[G.form].name+'</span>'+
+  '<span>神裝值 '+fmt(G.resolve)+' · 裝力 '+fmt(G.kit.power)+'</span>'+
   '<div class="progression"><i style="width:'+100*u.ratio+'%"></i></div>'+
   '<small>'+u.text+'</small></div></div>'+variant+
   row(main('fitting','試穿・試招'),isPinned(G)?button('pin:-1','跟裝變身','wide'):button('skills','技能 · '+QiNames[G.artLevel(2)]))+
-  '<small>戰力 '+fmt(G.rating)+'　·　圖鑑 '+Object.keys(S.library).length+' / 36　·　合計 ★'+G.starCount+'</small>'
+  '<small>戰力 '+fmt(G.rating)+'　·　圖鑑 '+Object.keys(S.library).length+' / 36　·　合計 ★'+G.starCount+'</small>'+
+  button('bossKit','打王要求 · '+(G.sweepBoss?'本區首領可掛機':'本區首領要手打'),'kitLink')
 }
 function starNotes(i){
  const up=starCost(G.stars[i]+1)-G.growth.soul[i]
