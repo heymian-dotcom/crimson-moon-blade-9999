@@ -3,7 +3,18 @@ const $=id=>document.getElementById(id),el=(id,v)=>{if($(id).textContent!==Strin
 const fmt=n=>Math.floor(n).toLocaleString('en-US'),key='crimson-six-v2',duration=t=>Math.floor(t/3600)+' 時 '+Math.floor(t%3600/60)+' 分'
 let storeOK=true
 function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{storeOK=false;return null}}
-let S=read(key)||saveBase(read('moonblade-1')||{}),G=new Adventure(S),art={},C=$('game').getContext('2d',{alpha:false}),P=new Painter(G,C,art)
+function loadHero(){
+ const saved=read(key)
+ if(!saved)return saveBase(read('moonblade-1')||{})
+ // Keep a single pre-upgrade snapshot in the original browser. A full
+ // storage quota must not block loading the player's existing character.
+ if(!saved.autoGrow&&saved.chosen)try{
+  const copy=key+'-before-v13'
+  if(!localStorage.getItem(copy))localStorage.setItem(copy,JSON.stringify(saved))
+ }catch{}
+ return saved
+}
+let S=loadHero(),G=new Adventure(S),art={},C=$('game').getContext('2d',{alpha:false}),P=new Painter(G,C,art)
 let menu='',region=Math.floor(S.n/6),hardTab=false,active=true,ready=false,toastTime=0,feed=[],last=0,elapsed=0,uiWait=0,downId=null,joyId=null,keys={},moved=false
 let trialRequest=window.location?.hash==='#trial'
 let music=$('music'),ac,noise,worker=null,settling=false,sleepAt=0
@@ -87,6 +98,12 @@ function push(k,z){
  switch(k){
  case 'star':case 'transform':case 'mantle':case 'skillUp':gearAlert(k,z);break
  case 'profession':prepareOutfit();break
+ case 'improved':
+ if(!G.nextReport||G.clock>=G.nextReport){
+  G.nextReport=G.clock+8
+  line('自動升級　'+[z.forged?'鍛造 +'+z.forged:'',z.trained?'技能 +'+z.trained:''].filter(Boolean).join('　'),'#83ffd2')
+ }
+ break
  case 'practice':line(G.job.skills[z]+' 升至 '+skillRank(S.practice[z])+' 級','#ffc26a');break
  case 'fireball':case 'charm':sound('cut');break
  case 'summon':case 'poison':case 'blizzard':case 'cleave':case 'firewall':sound('boom');break
@@ -125,12 +142,13 @@ function push(k,z){
 }
 G.emit=push
 const cache=new Map()
+const assetURL=n=>(/^[amrntw]\d+$/.test(n)?'a/':'')+n+'.webp'
 function loadAsset(n){
  if(cache.has(n))return cache.get(n)
  let a=new Image(),p=new Promise(resolve=>{
  a.onload=()=>{art[n]=a;resolve(true)}
  a.onerror=()=>{cache.delete(n);resolve(false)}
- a.src=(/^[amrntw]\d+$/.test(n)?'a/':'')+n+'.webp'
+ a.src=assetURL(n)
  })
  cache.set(n,p);return p
 }
@@ -139,7 +157,9 @@ function loadList(){
  let skin=S.skin<0?(S.equipped[0]?.set||0)%3:S.skin
  const sheet=prefix=>Array.from({length:9},(_,i)=>prefix+i)
  const jobArts=S.job===2?sheet('beast').slice(0,6):[]
- return Array.from(new Set([...lookAssets(),...huntAssets(G.wild),...huntAssets(G.leader),...sheet('hero'),...(G.social.war?sheet('fort'):[]),...jobArts,'p00','mage0','dao0','beast0',...Array.from({length:12},(_,i)=>'eq'+i),'a23','m5',...(G.wild?['w'+G.wild.id]:[]),'t'+G.land.theme,'p'+skin+'0','p'+skin+'1','p'+skin+'2','p'+skin+'3','n'+S.pet,'n'+G.r.guide,'n4','n5','n0','a12','a23','a25','a0','ui3',...G.r.dec.map(i=>'a'+i),...G.r.mobs.map(i=>'m'+i),...(G.leader?['b'+G.leader.id]:[]),...Array.from({length:12},(_,i)=>'r'+i),...Faces.flat(),'wi7','wi12','wui7']))
+ const wildlife=G.mobs.filter(m=>!m.boss&&!m.player&&!m.structure).map(m=>m.sprite||'m'+m.id)
+ if(!G.expedition)for(let i=0;i<3;i++)wildlife.push('m'+(63+i),'rare'+i+'wind','rare'+i+'hit','guard'+(G.region*3+i))
+ return Array.from(new Set([...wildlife,...lookAssets(),...huntAssets(G.wild),...huntAssets(G.leader),...sheet('hero'),...(G.social.war?sheet('fort'):[]),...jobArts,'p00','mage0','dao0','beast0',...relicSlots.map(slot=>gearImg({slot,job:S.job,set:G.region})),'a23','m5',...(G.wild?['w'+G.wild.id]:[]),'t'+G.land.theme,'p'+skin+'0','p'+skin+'1','p'+skin+'2','p'+skin+'3','n'+S.pet,'n'+G.r.guide,'n4','n5','n0','a12','a23','a25','a0','ui3',...G.r.dec.map(i=>'a'+i),...G.r.mobs.map(i=>'m'+i),...(G.leader?['b'+G.leader.id]:[]),...Array.from({length:12},(_,i)=>'r'+i),'wi7','wi12','wui7']))
 }
 function preload(initial=false){
  let keys=loadList(),count=0
@@ -210,7 +230,8 @@ function resetInputs(){
 function open(title,body,id='info',canClose=true){
  if(id!=='fitting')stage=null
  $('shade').classList.toggle('royal',id.startsWith('king'))
- $('shade').classList.toggle('outlands',['codex','daily','huntInfo','relicInfo','huntLoading','huntResult','huntRules','claimRelic'].includes(id))
+ $('shade').classList.toggle('journal',id==='codex'||id==='bestiary')
+ $('shade').classList.toggle('outlands',['daily','huntInfo','relicInfo','huntLoading','huntResult','huntRules','claimRelic'].includes(id))
  $('shade').classList.toggle('fitting',id==='fitting')
  $('shade').classList.toggle('choose',false);menu=id;resetInputs();$('shade').hidden=false
  html('panel',(canClose?'<button class="close" aria-label="關閉" data-op="close">×</button>':'')+'<h1>'+title+'</h1>'+body+(!storeOK?'<p>暫時無法寫入本機存檔，請勿關閉網頁。</p>':''))
@@ -218,7 +239,7 @@ function open(title,body,id='info',canClose=true){
 }
 function close(){
  if(!S.chosen){classScreen();return}
- stage=null;$('shade').classList.remove('outlands');$('shade').classList.toggle('fitting',false);$('shade').classList.toggle('royal',false)
+ stage=null;$('shade').classList.remove('outlands','journal');$('shade').classList.toggle('fitting',false);$('shade').classList.toggle('royal',false)
  $('shade').classList.toggle('choose',false);menu='';$('shade').hidden=true;last=performance.now();hud(0);save()
 }
 const button=(op,name,cl='wide')=>'<button data-op="'+op+'" class="'+cl+'">'+name+'</button>'
@@ -227,7 +248,7 @@ const row=(...b)=>'<div class="row">'+b.join('')+'</div>'
 const entry=(op,image,title,sub,tag,disabled=false)=>'<button class="entry wide" data-op="'+op+'" '+(disabled?'disabled':'')+'><img alt="" src="'+image+'.webp"><span>'+title+'<small class="block">'+sub+'</small></span><em>'+tag+'</em></button>'
 let choosing=0,dragCast=null
 function classScreen(id=S.job,skill=id?2:0){
- stage=null;$('shade').classList.remove('outlands');$('shade').classList.toggle('fitting',false)
+ stage=null;$('shade').classList.remove('outlands','journal');$('shade').classList.toggle('fitting',false)
  choosing=id
  let cls=Jobs[id]
  menu='classes';resetInputs();$('shade').hidden=false;$('shade').classList.toggle('choose',true)
@@ -255,9 +276,9 @@ function chooseRole(){
 }
 function skills(){
  let j=G.job
- open(j.name+'技能',main('fitting','試穿・試招')+'<small class="block">點技能切換掛機施放。熟練度最高五級，神裝同熟練度會令招式進化。</small>'+j.skills.map((n,i)=>{
+ open(j.name+'技能',growthLink()+main('fitting','試穿・試招')+'<small class="block">點技能切換掛機施放。熟練度最高五級，神裝同熟練度會令招式進化。</small>'+j.skills.map((n,i)=>{
  let rank=skillRank(S.practice[i]),next=[20,100,400,1200][rank-1]
- return '<button class="entry wide skillrow" data-op="cast:'+i+'"><img src="sk'+j.icons[i]+'.webp"><span>'+n+' · '+rank+' 級 · <b style="color:'+G.palette.hue+'">'+QiNames[G.artLevel(i)]+'</b><small class="block good">'+skillEffect(G,i)+'</small><small class="block">'+j.desc[i]+'</small><small>'+(i===3?'怒氣滿施放':j.cd[i]+' 秒冷卻')+'　'+(next?S.practice[i]+' / '+next:'已滿級')+'</small></span><em class="'+(S.autoSkills[i]?'enabled':'')+'">'+(i===0?'常開':S.autoSkills[i]?'自動':'手動')+'</em></button>'
+ return '<button class="entry wide skillrow" data-op="cast:'+i+'"><img src="sk'+j.icons[i]+'.webp"><span>'+n+' · '+rank+' 級 · <b style="color:'+G.palette.hue+'">'+QiNames[G.artLevel(i)]+'</b><small class="block good">'+skillEffect(G,i)+'</small><small class="block">研習 '+S.studies[S.job][i]+' 點 · 效果 +'+boostText(S.studies[S.job][i])+'</small><small class="block">'+j.desc[i]+'</small><small>'+(i===3?'怒氣滿施放':j.cd[i]+' 秒冷卻')+'　'+(next?S.practice[i]+' / '+next:'已滿級')+'</small></span><em class="'+(S.autoSkills[i]?'enabled':'')+'">'+(i===0?'常開':S.autoSkills[i]?'自動':'手動')+'</em></button>'
  }).join('')+row(button('classes','轉職',''),button('modes','掛機設定','main'))+button('close','返回戰場'),'skills')
 }
 
@@ -269,7 +290,7 @@ function settings(){
  open('赤月斬魂',row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。進度自動儲存喺本機瀏覽器，清除網站資料會失去進度。</p>'+main('close','繼續遊戲'),'settings')
 }
 function modes(){
- open('自動掛機','<p>自動尋路、追擊、放技、拾取、回血同復活。推搖桿、點地或者再撳掛機就可以接管。</p>'+button('skills',G.job.name+' · 自動技能設定')+button('bossKit','查看打王裝備要求')+entry('mode:1','ui1','自動推圖','裝備達標先會自動打王。未夠裝會先刷怪或推其他關，達標再返去打。',S.mode!==2?'已選':'選用')+entry('mode:2','i0','留圖刷怪','留喺呢張地圖，循環清怪執裝。',S.mode===2?'已選':'選用')+'<hr><small>開住掛機離開時會記錄時間。返嚟可以結算最多 8 小時離線戰鬥，結算用遊戲模擬，手機鎖屏期間唔會持續執行。</small>'+main('autoStart','開始掛機')+button('autoStop','停止掛機'),'modes')
+ open('自動掛機',growthLink()+'<p>自動尋路、追擊、放技、拾取、回血同復活。推搖桿、點地或者再撳掛機就可以接管。</p>'+button('skills',G.job.name+' · 自動技能設定')+button('bossKit','查看打王裝備要求')+entry('mode:1','ui1','自動推圖','裝備達標先會自動打王。未夠裝會先刷怪或推其他關，達標再返去打。',S.mode!==2?'已選':'選用')+entry('mode:2','i0','留圖刷怪','留喺呢張地圖，循環清怪執裝。',S.mode===2?'已選':'選用')+'<hr><small>開住掛機離開時會記錄時間。返嚟可以結算最多 8 小時離線戰鬥，結算用遊戲模擬，手機鎖屏期間唔會持續執行。</small>'+main('autoStart','開始掛機')+button('autoStop','停止掛機'),'modes')
 }
 function toggleAuto(force){
  if(G.contest&&!G.auto&&force!==0&&!G.contest.canAuto){
@@ -361,7 +382,7 @@ let slot=0
 const tile=(g,i,selected=false)=>button('slot:'+i,'<img src="'+(g?gearImg(g):gearImg({job:S.job,set:0,slot:i}))+'.webp" style="color:'+(g?Colors[g.grade]:'#6d625a')+';opacity:'+(g?1:.35)+'"><span style="color:'+(g?Colors[g.grade]:'#cab99e')+'">'+(g?gearTitle(g):G.job.parts[i])+'</span><small class="block">'+(g?'戰力 '+g.power:'未裝備')+'　<b class="starNum">★'+G.stars[i]+'</b></small>','item '+(selected?'selected':''))
 function gear(){
  let g=S.equipped[slot],choices=Object.values(S.library).filter(v=>v.slot===slot).sort((a,b)=>b.power-a.power)
- open(G.job.name+'神裝',codexLink()+gearHeader()+'<div class="grid pieces">'+S.equipped.map((o,i)=>tile(o,i,i===slot)).join('')+'</div><h2>'+G.job.parts[slot]+(g?' · '+Qual[g.grade]+' '+itemLabel(g):'')+'</h2>'+starNotes(slot)+'<small>'+ (g?g.rank+' 階　'+['移速 +5%','吸血 +0.4%','氣血 +8%',''+G.job.skills[2]+'傷害提升','暴擊 +4%','攻擊 +4%'][g.mod]:'擊殺妖獸有機會掉落')+'</small>'+row(button('best','一鍵最強','main'),button('bag','背包 '+S.bag.length+'/40',''))+button('wear',S.wear?'自動換裝已開 · 點擊關閉':'自動換裝已關 · 點擊開啟')+button('forge','鍛造升階')+(G.growth.credit?'<hr><small class="good">已按舊戰績補回 '+fmt(G.growth.credit)+' 魂</small>':'')+'<hr><small class="block">每件裝備會加 1 至 6 魂，回收一樣計。換裝保留同部位星數。已穿戴嘅裝備每星加 22 點，每級鍛造加 40 點，連同裝備戰力計入神裝值。</small><hr><small>達到炎龍後，每集 '+soulTurn+' 魂就會換形同提升攻擊。固定外觀可保留造型。</small><hr><small>最強一件保留喺寶庫。PK 跌裝要先取回。集齊同系列兩件氣血 +10%，四件再加攻擊 10%。</small><hr><small class="good">六件套 · '+G.job.set+'（最高同套 '+G.setBonus+'/6）</small><hr><h2>'+G.job.parts[slot]+'寶庫</h2>'+choices.map(v=>entry('equip:'+itemId(v),gearImg(v),Qual[v.grade]+' '+itemLabel(v),v.rank+' 階 · 戰力 '+v.power,v.power===g?.power&&v.set===g.set?'穿戴中':'穿戴')).join('')+(S.job?button('classes','切換職業'):button('looks','經典幻化'))+button('fitting','試穿・試招'),'gear')
+ open(G.job.name+'神裝',codexLink()+growthLink()+gearHeader()+'<div class="grid pieces">'+S.equipped.map((o,i)=>tile(o,i,i===slot)).join('')+'</div><h2>'+G.job.parts[slot]+(g?' · '+Qual[g.grade]+' '+itemLabel(g):'')+'</h2>'+starNotes(slot)+'<small>'+ (g?g.rank+' 階　'+['移速 +5%','吸血 +0.4%','氣血 +8%',''+G.job.skills[2]+'傷害提升','暴擊 +4%','攻擊 +4%'][g.mod]:'擊殺妖獸有機會掉落')+'</small>'+row(button('best','一鍵最強','main'),button('bag','背包 '+S.bag.length+'/40',''))+button('wear',S.wear?'自動換裝已開 · 點擊關閉':'自動換裝已關 · 點擊開啟')+button('forge','鍛造升階')+(G.growth.credit?'<hr><small class="good">已按舊戰績補回 '+fmt(G.growth.credit)+' 魂</small>':'')+'<hr><small class="block">每件裝備會加 1 至 6 魂，回收一樣計。換裝保留同部位星數。已穿戴嘅裝備每星加 22 點，每級鍛造加 40 點，連同裝備戰力計入神裝值。</small><hr><small>達到炎龍後，每集 '+soulTurn+' 魂就會換形同提升攻擊。固定外觀可保留造型。</small><hr><small>最強一件保留喺寶庫。PK 跌裝要先取回。集齊同系列兩件氣血 +10%，四件再加攻擊 10%。</small><hr><small class="good">六件套 · '+G.job.set+'（最高同套 '+G.setBonus+'/6）</small><hr><h2>'+G.job.parts[slot]+'寶庫</h2>'+choices.map(v=>entry('equip:'+itemId(v),gearImg(v),Qual[v.grade]+' '+itemLabel(v),v.rank+' 階 · 戰力 '+v.power,v.power===g?.power&&v.set===g.set?'穿戴中':'穿戴')).join('')+(S.job?button('classes','切換職業'):button('looks','經典幻化'))+button('fitting','試穿・試招'),'gear')
 }
 function equip(g){
  S.equipped[g.slot]=g;G.rerate();preload();sound('block');save()
@@ -379,10 +400,10 @@ function looks(){
 function pets(){
  open('靈獸同行','<small>揀一隻靈獸陪你冒險，佢會自動協助戰鬥。</small>'+['金翼虎','月靈狐','小金龍'].map((n,i)=>entry('petPick:'+(i+6),'a/n'+(i+6),n,['受到傷害減少 16%','持續回復氣血','吐息攻擊約兩倍'][i],S.pet===i+6?'同行中':'召喚')).join('')+(S.job?button('classes','切換職業'):button('looks','戰士幻化')),'pet')
 }
-function price(i){let level=S.forge[i];return [450+level*240,4+level*3]}
+function price(i){return forgePrice(S.forge[i])}
 function forge(){
  let [g,j]=price(slot)
- open('鑄魂鍛造',gearHeader()+'<small>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</small><div class="grid">'+G.job.parts.map((v,i)=>button('forgeSlot:'+i,v+' +'+S.forge[i],slot===i?'selected':'')).join('')+'</div><div class="flex"><img src="ui2.webp"><h2>'+G.job.parts[slot]+' +'+S.forge[slot]+'</h2></div><p>提升攻擊同氣血，換裝保留鍛造等級。每級鍛造喺穿戴時加 40 點神裝值。</p><small>需要 '+fmt(g)+' 金幣 ＋ '+fmt(j)+' 靈玉</small>'+(S.gold>=g&&S.jade>=j?main('upgrade','提升一級'):button('modes','材料不足 · 去刷怪'))+button('gear','神裝寶庫'),'forge')
+ open('鑄魂鍛造',growthLink()+gearHeader()+'<small>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</small><div class="grid">'+G.job.parts.map((v,i)=>button('forgeSlot:'+i,v+' +'+S.forge[i],slot===i?'selected':'')).join('')+'</div><div class="flex"><img src="ui2.webp"><h2>'+G.job.parts[slot]+' +'+S.forge[slot]+'</h2></div><p>提升攻擊同氣血，換裝保留鍛造等級。每級鍛造喺穿戴時加 40 點神裝值。</p><small>需要 '+fmt(g)+' 金幣 ＋ '+fmt(j)+' 靈玉</small>'+(S.gold>=g&&S.jade>=j?main('upgrade','提升一級'):button('modes','材料不足 · 去刷怪'))+button('gear','神裝寶庫'),'forge')
 }
 function action(op){
  if(!op||settling)return
@@ -391,7 +412,7 @@ function action(op){
  if(fieldAction(k,i,z))return
  if(kingAction(k,i,z))return
  if(socialAction(k,i,z))return
- if(bookAction(k,i,z))return
+ if(journalAction(k,i,z)||bookAction(k,i,z))return
  switch(k){
  case 'classes':classScreen();break
  case 'select':classScreen(i,i===0?0:2);break
@@ -428,7 +449,7 @@ function action(op){
  case 'bounty':bounty();break
  case 'hunt':if(!G.wild||G.wild.dead){bounty();break}G.tap(G.wild,G.wild);G.hunting=true;G.auto=G.sweepWild?1:0;close();toast(G.sweepWild?'追擊中 · 推搖桿接管':'親自追擊 · 接近後點普攻或放技',3);break
  case 'locate':{
- const any=Array.from({length:36},(_,j)=>j).filter(j=>(j*5+Math.floor(j/6))%9===i)
+ const any=fieldNumbers.filter(j=>wildIndex(j)===i)
  const n=any.find(j=>G.open(j,false,false))
  if(n!==undefined){
  if(!S.raid&&n===S.n&&!G.wild.dead){action('hunt');return}
@@ -542,7 +563,10 @@ window.addEventListener('keydown',e=>{
  let k=e.key.toLowerCase()
  if(e.repeat||!ready||settling)return
  if(k==='escape'){if(crownFight)action(menu?'kingResume':'kingPause');else if(menu)$('panel').querySelector('.close')?.click();else action('settings');return}
- if(menu)return
+ if(menu){
+  if((menu==='codex'||menu==='bestiary')&&['arrowleft','arrowright'].includes(k)&&e.target.tagName!=='SELECT')turnPage(k==='arrowright'?1:-1)
+  return
+ }
  initSound();keys[k]=true;keyMove()
  let id=({' ':0,q:1,e:2,r:3,shift:4})[k]
  if(id!==undefined){e.preventDefault();if(!id)controlled().press=true;castInput(id)}
@@ -579,14 +603,14 @@ function resume(){
  open('離線掛機','<p>可以結算 '+duration(seconds)+' 嘅離線戰鬥，會沿用離開前嘅掛機模式。每次最多結算 8 小時。</p>'+main('settle','結算戰利品')+button('skip','略過結算，立即遊玩'),'away',false)
 }
 function settle(){
- let before={gold:S.gold,k:S.k,drops:S.drops,level:S.level,resolve:G.resolve,suit:suitTitle(G),soul:G.growth.total}
+ let before={...S.autoGrow,gold:S.gold,k:S.k,drops:S.drops,level:S.level,resolve:G.resolve,suit:suitTitle(G),soul:G.growth.total}
  open('離線戰鬥','<h2 id="progress">正在結算…</h2><small>可以隨時停低，保留已結算進度。</small>'+button('stopWorker','收取目前戰利品'),'working',false)
  settling=true
  let snap=JSON.parse(JSON.stringify(S)),end=false
  function finish(state){
  if(end)return;end=true;worker?.terminate();worker=null;settling=false
- S=state;G=new Adventure(S);G.auto=debt.mode;G.emit=push;P=new Painter(G,C,art);fit();preload();prepareOutfit();jobHUD()
- open('掛機收穫','<h2>'+G.title+'</h2><p>'+G.job.name+' Lv.'+before.level+' → Lv.'+S.level+'<br>擊倒 '+fmt(S.k-before.k)+' 隻怪物<br>獲得裝備 '+fmt(S.drops-before.drops)+' 件<br>金幣 +'+fmt(S.gold-before.gold)+'<br>神裝值 '+fmt(before.resolve)+' → '+fmt(G.resolve)+'<br>'+before.suit+' → '+suitTitle(G)+'　裝備魂 +'+fmt(G.growth.total-before.soul)+'</p>'+(waitingKings(S).length?main('kings',waitingKings(S).length+' 個尾王等你迎戰'):'')+main('close','繼續征途')+button('fitting','試穿・試招'),'reward',false)
+ S=state;G=new Adventure(S);G.improve();G.auto=debt.mode;G.emit=push;P=new Painter(G,C,art);fit();preload();prepareOutfit();jobHUD()
+ open('掛機收穫','<h2>'+G.title+'</h2><p>'+G.job.name+' Lv.'+before.level+' → Lv.'+S.level+'<br>擊倒 '+fmt(S.k-before.k)+' 隻怪物<br>獲得裝備 '+fmt(S.drops-before.drops)+' 件<br>金幣 +'+fmt(S.gold-before.gold+S.autoGrow.spent-before.spent)+growthReceipt(before)+'<br>神裝值 '+fmt(before.resolve)+' → '+fmt(G.resolve)+'<br>'+before.suit+' → '+suitTitle(G)+'　裝備魂 +'+fmt(G.growth.total-before.soul)+'</p>'+(waitingKings(S).length?main('kings',waitingKings(S).length+' 個尾王等你迎戰'):'')+main('close','繼續征途')+button('fitting','試穿・試招'),'reward',false)
  }
  let stopped=false
  $('panel').querySelector('button').onclick=()=>{stopped=true;finish(snap)}
@@ -605,7 +629,7 @@ function settle(){
  loop()
  }
  try{
- worker=new Worker('idle.js?v=12')
+ worker=new Worker('idle.js?v=13')
  worker.onmessage=e=>{snap=e.data.state;el('progress',e.data.percent+'%');if(e.data.done)finish(snap)}
  worker.onerror=fallback;worker.postMessage({state:S,...debt})
  }catch{fallback()}

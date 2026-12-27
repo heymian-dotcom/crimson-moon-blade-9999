@@ -32,27 +32,31 @@ const tier=(n,d,h)=>1+(n%6)*8+Math.floor(n/6)*2+(d?5:0)+(h?30:0)
 // Forging may strengthen a real piece by up to 35%. A naked slot, appearance,
 // level, idle time, allies or a large stock of unused gear confer no strength.
 function bossKit(s,resolve=gearState(s).resolve){
- let power=0,slots=0,weakest=0,low=Infinity
+ let power=0,base=0,slots=0,weakest=0,low=Infinity
  s.equipped.forEach((item,i)=>{
   const strength=item?item.power+Math.min(s.forge[i]*18,Math.floor(item.power*.35)):0
   if(strength<low){low=strength;weakest=i}
   if(strength>0)slots++
+  base+=item?.power||0
   power+=strength
  })
- return {power,resolve,slots,weakest}
+ return {power,base,resolve,slots,weakest}
 }
 function bossNeed(n,d,h,kind=n%6===5?'king':'stage'){
  const r=Math.floor(n/6),rank=throneRank(d,h),t=tier(n,d,h)
- if(kind==='king')return {power:[3500,4300,5700][rank]+r*170,resolve:[7300,13000,20400][rank]+r*900,slots:6}
+ // Nightmare automation also needs strong drops. An always-on smith
+ // must not substitute for the six items' own combined power.
+ if(kind==='king')return {base:h?5340+r*120:0,power:[3500,4300,5700][rank]+r*170,resolve:[7300,13000,20400][rank]+r*900,slots:6}
  if(kind==='wild')return {power:720+65*t,resolve:2250+170*t,slots:6}
  return {power:120+55*t,resolve:390+88*t,slots:4}
 }
-const canSweep=(kit,need)=>kit.slots>=need.slots&&kit.power>=need.power&&kit.resolve>=need.resolve
+const canSweep=(kit,need)=>kit.slots>=need.slots&&kit.power>=need.power&&kit.resolve>=need.resolve&&(!need.base||kit.base>=need.base)
 const canSweepGate=(kit,gate)=>canSweep(kit,bossNeed(gate.n,gate.d,gate.h))
 const cost=l=>80+l*16
 const itemId=g=>g.set*6+g.slot
 const itemLabel=g=>gearTitle(g)+'・'+Masks[g.mod]
-const gearImg=g=>g.set>=6?(g.job&&g.slot===0?'arm'+((g.set-6)*2+g.job-1):'e'+((g.set-6)*6+g.slot)):g.job?'eq'+((g.job-1)*6+g.slot):Faces[g.set%3][g.slot]
+const gearImg=g=>g.set<6?'a/g'+((g.job||0)*36+itemId(g)):
+ g.job&&g.slot===0?'arm'+((g.set-6)*2+g.job-1):'e'+((g.set-6)*6+g.slot)
 const point=(x,y)=>({x,y})
 const posePoint=p=>point(p.x,p.y)
 const between=(a,b,p)=>point(a.x+(b.x-a.x)*p,a.y+(b.y-a.y)*p)
@@ -198,8 +202,8 @@ class Adventure{
  this.s=state;this.emit=notify;this.clock=0;this.lastHit=-100;this.serial=0
  state.job??=0;state.chosen??=false;state.loadouts??={};state.jobKills??=state.k
  state.practice??=[0,0,0,0,0];state.autoSkills??=[true,true,true,true,false]
- catalogGear(state)
- state.wild??={};state.relic??=-1;state.revivedAt??=-200
+ catalogGear(state);growthPlan(state)
+ state.wild??={};recoverBestiary(state);state.relic??=-1;state.revivedAt??=-200
  this.auto=0;this.joy=point(0,0);this.press=false;this.face=1;this.rest=0;this.direction=0
  this.enter(state.n,state.raid,state.hard,true)
  }
@@ -224,7 +228,7 @@ class Adventure{
  if(!d)s.returnTo=n
  this.q=s.quests[qKey(n,d,h)]??=newQuest()
  this.region=Math.floor(n/6);this.r=Realms[this.region]
- this.wildId=(n*5+Math.floor(n/6))%9
+ this.wildId=wildIndex(n)
  this.effect=Frontiers[this.region]
  this.tier=tier(n,d,h);this.title=areaName(n,d)
  this.steps=d?9:7
@@ -254,9 +258,26 @@ class Adventure{
  let p=this.randPoint(8)
  if(!q.found.includes(k))this.nodes.push({...p,type:'chest',index:k,name:'秘寶箱'})
  }
+ this.fieldDay=huntDay(Date.now())
  for(let k=0;k<46;k++){
  let p=k<3?point(10+k,L.start.y-1+(k%2)*2):this.randPoint(6)
- this.spawn(p,0,k)
+ const m=this.spawn(p,0,k)
+ if(!this.expedition){
+  const slot=k%16
+  // Repeated packs preserve every legacy species, even on short visits.
+  if(slot<6){
+   m.id=27+this.region*6+(slot+i+this.fieldDay)%6
+  }else if(slot<9){
+   const id=this.region*3+slot-6
+   m.sprite='guard'+id;m.name=sentryNames[id];m.ranged=id%3===1
+   continue
+  }else m.id=r.mobs[(slot-9+i)%r.mobs.length]
+  m.name=Beasts[m.id];m.ranged=bowBeasts.has(m.id)
+ }
+ }
+ if(!this.expedition){
+  const p=L.closest(point(L.start.x+8,L.start.y+(i%2?4:-4)))
+  this.setRare(this.spawn(p,3,i),this.fieldDay)
  }
  if(s.raid&&this.region===1){
  for(let j=0;j<14;j++)this.braziers.push(this.randPoint(2))
@@ -308,13 +329,18 @@ class Adventure{
  get classic(){return this.s.job===0?this.growth.classic??-1:-1}
  artLevel(i){return spiritLevel(this.form,this.s.practice[i])}
  get companionName(){return BeastTitles[this.artLevel(2)]}
+ setRare(m,day){
+ const kind=rareIndex(this.s.n,day),id=63+kind
+ this.fieldDay=day
+ Object.assign(m,{id,rare:true,name:'珍獸・'+Beasts[id],ranged:kind!==0,logged:false,wind:0,attacking:0})
+ }
  spawn(p,elite=0,k=rand(100)){
  const n=this.s.n%6,boss=elite===2
  const leaderId=n===5?KingIds[this.region]:this.s.raid?(this.s.n+this.region+this.q.step)%9:this.r.boss[n]
  const id=boss?leaderId:this.r.mobs[(k+n+this.q.step)%this.r.mobs.length]
  let strength=this.scale*(this.s.raid?1.14:1)*(this.s.hard?1.15:1)
  let life=Math.round((boss?920000:elite?211000:72000+(k%4)*6600)*strength*(this.s.n===0&&!this.s.raid&&this.q.step===0?.44:1))
- let m={...p,origin:{...p},id,uid:++this.serial,elite,name:boss?Kings[id]:(elite?'精英・':'')+Beasts[id],boss,life,max:life,swing:1+rnd(),cd:1.6+rnd(),walk:rnd()*4,face:-1,flash:0,attacking:0,stopped:0,route:[],timer:0,patrol:null,dead:0,ranged:!boss&&[5,14,15,23].includes(id)}
+ let m={...p,origin:{...p},id,uid:++this.serial,elite,name:boss?Kings[id]:(elite?'精英・':'')+Beasts[id],boss,life,max:life,swing:1+rnd(),cd:1.6+rnd(),walk:rnd()*4,face:-1,flash:0,attacking:0,stopped:0,route:[],timer:0,patrol:null,dead:0,ranged:!boss&&bowBeasts.has(id)}
  if(!this.s.k&&!this.s.raid&&!this.s.n&&!elite&&k===0)m.life=m.max=9999
  this.mobs.push(m);return m
  }
@@ -331,7 +357,7 @@ class Adventure{
  this.type=this.order()[q.step]
  this.nodes=this.nodes.filter(a=>a.type==='chest')
  this.escort=null;this.defense=null
- this.mobs=this.mobs.filter(m=>m.wild||!m.elite&&!m.quest&&!m.summon)
+ this.mobs=this.mobs.filter(m=>m.wild||m.rare||!m.elite&&!m.quest&&!m.summon)
  this.focus=null;this.leader=null;this.target=null;this.chasing=null;this.way=[];this.follow=null;this.goTo=null
  this.hazard=(s.n+q.step)%6
  this.quota=([33,32,10,8,6,6,9,8,1])[this.type]+(s.raid?[9,8,2,2,2,2,2,2,0][this.type]:0)
@@ -464,7 +490,7 @@ class Adventure{
  let kit=s.loadouts[id]
  if(!kit)kit={equipped:Array(6).fill(null),library:{},bag:[],forge:Array(6).fill(0),practice:[0,0,0,0,0],autoSkills:[true,true,true,true,false],wear:true,jobKills:0,pity:0,first:true}
  Object.assign(s,kit)
- delete s.loadouts[id]
+ delete s.loadouts[id];growthPlan(s);this.growWait=0
  this.resetClass()
  this.guard=0;this.strike=0;this.rage=50;this.cds=[0,0,0,0,0]
  this.cancelNav();this.rerate()
@@ -481,7 +507,12 @@ class Adventure{
  if(this.artLevel(i)>previous)this.emit('skillUp',i)
  this.castId=i
  }
- factor(i){return (1+(skillRank(this.s.practice[i])-1)*.07)*(1+.03*this.artLevel(i))}
+ improve(all=false){
+ const r=autoSpend(this.s,all)
+ if(r){this.rerate();this.emit('improved',r)}
+ return r
+ }
+ factor(i){return (1+lessonBonus(this.s.studies[this.s.job][i]))*(1+(skillRank(this.s.practice[i])-1)*.07)*(1+.03*this.artLevel(i))}
  empowered(){return this.setBonus>=6}
  automate(victim){
  const flags=this.s.autoSkills,h=this.hero,j=this.s.job
@@ -747,6 +778,7 @@ class Adventure{
  }
  hit(m,d,crit,instant=false,ally=false){
  if(m.dead)return
+ encounter(this.s,m)
  if(this.contest&&(m===this.contest.boss||m.invader)){
   this.contest.hit(m,d,crit,ally)
   return
@@ -789,6 +821,7 @@ class Adventure{
  }
  kill(m){
  let {s,q}=this
+ encounter(s,m,true)
  s.k++;s.jobKills++;if(m.boss)s.boss++
  if(this.social.clan>=0){
  if(m.boss||m.elite||s.k%15===0)this.social.data.marks[this.social.clan]+=m.boss?15:m.elite?2:1
@@ -801,7 +834,7 @@ class Adventure{
  }
  }
  let amount=m.wild?6:m.boss?4+rand(2):m.elite?2:1
- for(let j=0;j<amount;j++)this.drop(m,m.ghost?1:m.elite)
+ for(let j=0;j<amount;j++)this.drop(m,m.rare?2:m.ghost?1:m.elite)
  if(m.wild){
  s.wild[m.id]=(s.wild[m.id]||0)+1;if(this.hunting)this.cancel()
  this.emit('message','越境首領伏誅 · 六件神裝！');return
@@ -1082,11 +1115,12 @@ class Adventure{
  if(m.dead<=0){
  if(!m.wild&&(m.quest||m.summon||m.elite===1||m.boss&&!this.q.done)){m.remove=true;m.dead=1;return}
  let p=m.boss&&!m.wild?L.gate:m.origin
- Object.assign(m,{x:p.x,y:p.y,life:m.max,alert:0,dead:0,poison:0,stopped:0,reborn:false,route:[],flash:0,cd:2,ours:0,shares:null})
+ Object.assign(m,{x:p.x,y:p.y,life:m.max,alert:0,dead:0,poison:0,stopped:0,wind:0,attacking:0,reborn:false,route:[],flash:0,cd:2,ours:0,shares:null})
  }
  return
  }
  if(d>12&&!m.quest)return
+ if(!m.logged&&d<5.8&&L.clear(m,h))encounter(this.s,m)
  if(this.auto&&m.boss&&!this.farmTarget(m)){m.moving=false;m.alert=0;return}
  if(m.stopped>0&&!m.assault){m.stopped-=dt;return}
  if(m.boss){
@@ -1110,6 +1144,21 @@ class Adventure{
  }
  m.face=h.x>=m.x?1:-1
  let line=d<5.5&&L.clear(m,h),range=m.ranged?3.65:m.boss?1.85:1.2
+ if(m.rare){
+  if(m.wind>0){
+   m.wind-=dt;m.moving=false
+   if(m.wind<=0){m.attacking=.37;m.swing=1.4;this.emit('volley',m)}
+   return
+  }
+  if(line&&d<5&&m.cd<=0){
+   const kind=m.id-63,a=aimAngle(m,h)
+   m.wind=.84;m.cd=6.4;m.moving=false
+   if(kind===0)this.zone(m,2.65,this.scale*1680,.91,0,m)
+   if(kind===1)for(let i=0;i<4;i++)this.zone(radialPoint(m,a,1.35+i*1.23),.88,this.scale*720,.94+.15*i,2,m)
+   if(kind===2)for(let i=-1;i<=1;i++)this.zone(radialPoint(h,a+Math.PI/2,i*1.65),1.15,this.scale*970,1.08+i*.17,1,m)
+   return
+  }
+ }
  if(m.boss&&line&&d<5&&m.cd<=0&&this.leaderStrike(m))return
  if(d>range||!line){
  let speed=(m.boss?1.52:m.elite?2.28:1.64)*(this.s.raid&&this.hazard===3?1.45:1)*dt
@@ -1129,7 +1178,7 @@ class Adventure{
  else this.harm(d,m)
  }
  }
- if(m.elite&&!m.boss&&d<5&&m.cd<=0){
+ if(m.elite&&!m.boss&&!m.rare&&d<5&&m.cd<=0){
  m.cd=5.7
  this.zone(h,1.9,m.sentinel?this.max*.115:this.scale*1260,1.6,0,m)
  }
@@ -1151,6 +1200,17 @@ class Adventure{
  }
  update(dt){
  this.dt=dt;this.clock+=dt;this.s.seconds+=dt
+ // Shared by touch play, auto-battle and the offline worker. Do not spend on
+ // construction, in the wardrobe preview or when loading an inactive job.
+ if((this.growWait=(this.growWait||0)-dt)<=0){
+  this.growWait=.65
+  this.improve()
+  const day=huntDay(Date.now())
+  if(day!==this.fieldDay&&!this.expedition){
+   const m=this.mobs.find(m=>m.rare)
+   if(m&&!m.wind&&!m.alert&&!m.dead&&m.life===m.max)this.setRare(m,day)
+  }
+ }
  const contest=this.contest
  if(this.stun>0){
  let social=this.social
@@ -1208,4 +1268,30 @@ class Adventure{
  if(contest&&contest===this.contest)contest.tick(dt,prev)
  else if(this.lordWatch)tickLords(this,dt)
  }
+}
+// Historical boss ledgers overlap for chapter gates. Only import counts
+// supported by those ledgers. Old s.k contains no per-species information.
+function recoverBestiary(s){
+ if(s.bestiary)return
+ const book=s.bestiary={},chapter={},gate={}
+ function add(key,count){
+  if(count>0)(book[key]??={kills:0}).kills+=count
+ }
+ for(const [i,v] of Object.entries(s.wild))add('w'+i,v)
+ for(const job of Object.values(s.hunts||{}))for(const [i,v] of Object.entries(job.wins||{}))add('b'+(9+Number(i)),v)
+ for(const [i,v] of Object.entries(s.crown?.records||{})){
+  const r=Math.floor(i/3)
+  chapter[r]=(chapter[r]||0)+v.wins
+ }
+ for(const [n,wins] of Object.entries(s.fieldKings?.wins||{})){
+  const r=Math.floor(n/6)
+  chapter[r]=(chapter[r]||0)+wins
+ }
+ for(const [key,q] of Object.entries(s.quests)){
+  if(!q.wins)continue
+  const n=Number(key.slice(1)),r=Math.floor(n/6)
+  if(n%6===5)gate[r]=(gate[r]||0)+q.wins
+  else add('b'+(key[0]==='f'?Realms[r].boss[n%6]:(n+r+8)%9),q.wins)
+ }
+ for(let r=0;r<6;r++)add('b'+KingIds[r],Math.max(chapter[r]||0,gate[r]||0))
 }

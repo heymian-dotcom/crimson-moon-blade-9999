@@ -62,6 +62,7 @@ function patrolFieldKing(g,dt){
  const d=dist(m,g.hero),look=d<4.85&&g.land.clear(m,g.hero)
  const busy=watchSkirmish(g,m,dt)
  if(look){
+  encounter(g.s,m)
   m.moving=false;if(!busy)m.face=g.hero.x>=m.x?1:-1
   if(!g.auto&&!m.watching){
    g.emit('lordNear',m)
@@ -151,6 +152,7 @@ class FieldHunt{
   this.personal=Math.round(hp*w.personal)
   this.boss=Object.assign(g.spawn(posePoint(t),2),{id:t.id,name:t.name,life:t.life,max:hp,overlord:true,
    face:t.face,pose:-1,air:0,ours:Math.round(w.ours*hp),shares:{},alert:999})
+  encounter(g.s,this.boss)
   g.cancel();g.manualUntil=-1;g.target=null;g.roamer=null
   if(warp){
    Object.assign(g.hero,fieldExit(L,t,Math.PI*.178,3.27))
@@ -539,6 +541,7 @@ class FieldHunt{
   if(g.auto&&!this.canAuto)g.cancel()
   g.emit('down',m)
   if(ours){
+   encounter(g.s,m,true)
    g.s.boss++;g.s.k++;g.s.jobKills++
    if(F.clan>=0)F.data.marks[F.clan]+=15
    this.record.kills++

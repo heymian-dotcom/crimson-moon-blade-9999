@@ -1,10 +1,8 @@
 'use strict'
 // The calendar and first-win ledger use the same Hong Kong date on every
 // device. A hunt keeps the day it started on, even if it crosses midnight.
-const huntDay=now=>Math.floor((now+8*3600000)/86400000)
 const featuredIds=day=>[0,6,12].map(i=>(day*5+i)%18)
 const huntOmen=(id,day)=>['rain','wheel','pincer','train','tide','sword','mirage'][(day+id*3)%7]
-const sentryNames=['熔岩小鬼','赤甲蟲','炭尾狐','霜背狼','深寒怨靈','白角氂牛','溺亡水手','紫鱗惡魚','鬼火骷髏','黃沙巨蠍','金翅隼','青砂毒蟒','枯木精','緋翼花妖','靈芝鹿','雷紋豹','托塔夜叉','玉獅子']
 const sentryEffect=['護王減傷','遠程狙擊','封鎖吸血']
 const sealNames=['順破三印','辨真身','金光反擊','逆轉三印','連破靈核','鏡中符']
 function huntLedger(s,job=s.job){

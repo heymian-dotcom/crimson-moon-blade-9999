@@ -510,6 +510,11 @@ class Painter{
  let dx=o.attacking?o.face*u*.22:0,dy=o.moving?Math.abs(Math.sin(t*10+o.uid))*.085*u:bob
  if(o.elite)this.light(x,y-width*.35,width*.57,o.boss?'#ff3606':'#c040fa')
  if(o.boss)this.strikes.leader(o,x,y,width,dy)
+ else if(o.rare){
+ const index=o.id-63,frame='rare'+index+(o.wind>0?'wind':'hit')
+ this.light(x,y-width*.35,width*(.65+.05*Math.sin(t*5)),['#ffbc35','#21cbef','#f75d1e'][index])
+ this.img((o.wind>0||o.attacking)&&this.assets[frame]?frame:'m'+o.id,x+dx,y-dy,width*1.14,o.face===1)
+ }
  else this.img(o.sprite&&this.assets[o.sprite] ? o.sprite : 'm'+o.id,x+dx,y-dy,width,o.face===1)
  if(o.poison>0){this.light(x,y-width*.45,width*.56,'#15ef75');this.ellipse(x,y,width*.48,width*.15,'#53ff3a35','#5fff95')}
  if(o.stopped>0)this.ellipse(x,y-width*.4,width*.54,width*.55,'#6fddff5e','#bfeaff',1.5)

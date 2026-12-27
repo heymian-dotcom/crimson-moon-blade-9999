@@ -11,8 +11,9 @@ function loadoutCheck(need){
  const kit=G.kit,ok=canSweep(kit,need),weak=G.job.parts[kit.weakest]
  const metric=(label,a,b)=>'<span class="'+(a>=b?'good':'short')+'">'+label+' '+fmt(a)+' / '+fmt(b)+'</span>'
  let tip=ok?'掛機已達標 · 可自動出戰':kit.slots<need.slots?'先穿齊 '+need.slots+' 件裝 · 缺'+weak:
+  kit.base<need.base?'原裝戰力差 '+fmt(need.base-kit.base)+' · 換更強神裝或手動迎戰':
   (kit.power<need.power?'裝力差 '+fmt(need.power-kit.power):'神裝值差 '+fmt(need.resolve-kit.resolve))+' · 優先升'+weak
- return '<div class="gearCheck"><strong>'+tip+'</strong><div>'+metric('裝力',kit.power,need.power)+metric('神裝值',kit.resolve,need.resolve)+'</div></div>'
+ return '<div class="gearCheck"><strong>'+tip+'</strong><div>'+metric('裝力',kit.power,need.power)+metric('神裝值',kit.resolve,need.resolve)+(need.base?metric('原裝戰力（未計鍛造）',kit.base,need.base):'')+'</div></div>'
 }
 function kingGate(i,rank){
  const gate=waitingKings(S).find(g=>g.region===i&&(rank===undefined||g.rank===Number(rank)))
@@ -314,7 +315,7 @@ function bossKitPage(){
   (inBattle?main('guide',G.sweepBoss?'追擊首領':'手動追擊 · 近身撳技能'):'')+
   (S.n===next?'':'<hr><h2>'+throneNames[G.gateRank]+'尾王 · '+kingTitle(G.region)+'</h2>'+loadoutCheck(bossNeed(next,S.raid,S.hard)))+
   (!S.raid?'<hr><h2>越境首領 · '+WildNames[G.wildId]+'</h2>'+loadoutCheck(G.wildRule):'')+
-  '<p>每件裝計本身力量，鍛造每級再加 18 點裝力，最多加嗰件裝嘅 35%。神裝值仲計埋裝備魂。只計而家着緊嘅裝。</p>'+
+  '<p>每件裝計本身力量，鍛造每級再加 18 點裝力，最多加嗰件裝嘅 35%。神裝值仲計埋裝備魂。掛機打噩夢尾王，亦要睇身上六件裝未計鍛造嘅原裝戰力。</p>'+
   '<small>想提早過關，點首領追擊，邊打邊放技能。低裝打地區或越境首領，隔幾秒要親手撳一次攻擊先破到盾。章節尾王要入場拆招。</small>'+
   row(button('gear','神裝',''),button('forge','鍛造',''),button('modes','掛機',''))+button('close','返回地圖'),'bossKit')
 }

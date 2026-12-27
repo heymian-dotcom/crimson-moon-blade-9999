@@ -578,6 +578,7 @@ function settleCrown(world,battle){
  if(mode==='gate'&&(!world.kingReady||world.region!==region||world.gateRank!==rank))return null
  if(mode==='rush'&&(!run||run.order[run.index]!==region))return null
  battle.paid=true
+ encounter(s,{id:KingIds[region],boss:true},result.won)
  s.seconds+=battle.elapsed
  if(!result.won){
   if(run)book.run=null

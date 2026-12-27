@@ -1,6 +1,6 @@
 'use strict'
-const huntRoute=()=>['#daily','#codex'].includes(location.hash)?location.hash.slice(1):''
-let viewedHunt=-1,viewedDepth=1,huntRequest=huntRoute(),atlasJob=0,atlasFilter=0,atlasRegion=-1,atlasScroll=0,huntTab=0,lastHuntDay=-1,lastHuntTick=-1,sealMarkup=''
+const huntRoute=()=>['#daily','#codex','#bestiary','#growth'].includes(location.hash)?location.hash.slice(1):''
+let viewedHunt=-1,viewedDepth=1,huntRequest=huntRoute(),huntTab=0,lastHuntDay=-1,lastHuntTick=-1,sealMarkup=''
 const relicSlots=[0,1,2,3,4,5]
 const huntBack=['bg3','bg1','bg','bg3','bg2','bg4']
 const emblem=(id)=>'b'+(id+9)+'.webp'
@@ -91,7 +91,7 @@ function huntResult(f){
 
 function codexLink(){
  const count=itemCount(S.job)
- return row(button('codex','裝備圖鑑　'+count+'/144','main'),button('daily','異境獵場',''))
+ return row(button('codex','裝備 '+count+'/144','main'),button('bestiary','怪獸圖鑑',''),button('daily','異境獵場',''))
 }
 function relicGrid(job,set,filter=0){
  const worn=job===S.job?S.equipped:S.loadouts[job]?.equipped
@@ -106,33 +106,6 @@ function relicGrid(job,set,filter=0){
 function setText(job,set){
  const r=Outlands[set-6]
  return '兩件氣血 +10%'+(r?'、'+r.traits[0][0]:'')+'。四件攻擊 +10%'+(r?'、'+r.traits[1][0]+'、技能換色':'')+'。六件'+Jobs[job].set
-}
-function showCodex(job=S.job,filter=0,place=-1,scroll=0){
- atlasJob=job;atlasFilter=filter;atlasRegion=place
- const count=itemCount(job),total=S.codex.reduce((sum,c)=>sum+Object.keys(c).length,0)
- const orders=huntLedger(S,job).orders
- const header='<div class="bookHead"><div><b>'+Jobs[job].name+'　'+count+' / 144</b><small>三職 '+total+' / 432</small></div><div class="bookTrack"><i style="width:'+(count/144*100)+'%"></i></div></div>'
- const buttons=(key,labels,current)=>'<div class="huntTabs">'+labels.map((name,i)=>button(key+':'+i,name,current===i?'selected':'')).join('')+'</div>'
- const tabs=buttons('bookJob',Jobs.map(o=>o.name),job)+buttons('bookType',['全部','未收集','已收集'],filter)
- const regions='<div class="huntTabs regions">'+['全境','赤月','雪魄','幽冥','熔岩','青丘','九霄'].map((name,i)=>button('bookRegion:'+(i-1),name,place===i-1?'selected':'')).join('')+'</div>'
- const sets=[]
- for(let r=0;r<6;r++){
-  if(place>=0&&r!==place)continue
-  for(const set of [r,6+3*r,7+3*r,8+3*r]){
-   const num=foundCount(job,set),def=Outlands[set-6]
-   if(filter===1&&num===6||filter===2&&!num)continue
-   const action=def?'huntInfo:'+def.id:'baseSource:'+r
-   const link=job!==S.job?'轉職查看':def?def.boss+' ›':Realms[r].name+' ›'
-   const src=job===S.job?action:'bookRole:'+job
-   const color=def?.tone.hue||'#ffce75'
-   sets.push('<section class="atlasSet" style="--glow:'+color+'"><div><b>'+Jobs[job].names[set]+' <small>'+num+'/6</small></b>'+button(src,link,'source')+'</div>'+relicGrid(job,set,filter)+'</section>')
-  }
- }
- const reminder=job!==S.job?'預覽其他職業 · 轉職後先可以收集':orders?'自選令 ×'+orders+' · 點選已擊破嘅套裝換領':'點裝備睇效果，撳地名或王名去追裝'
- open('裝備圖鑑',header+tabs+regions+'<small class="huntHint">'+reminder+'</small>'+
-  (sets.join('')||'<p class="huntText">'+(filter===1?'呢區已經集齊晒！':'暫時未收集到裝備。')+'</p>')+
-  row(button('daily','異境獵場','main'),button('gear','神裝寶庫','')),'codex')
- $('panel').scrollTop=scroll
 }
 function showRelic(id,job){
  const slot=id%6,set=Math.floor(id/6),def=Outlands[set-6],item={slot,set,job}
@@ -158,16 +131,11 @@ function bookAction(k,i,z){
   case 'huntRules':huntRules();break
   case 'huntInfo':showHunt(i,Number(z));break
   case 'huntStart':launchHunt(i,Number(z));break
-  case 'codex':showCodex();break
   case 'bookRole':classScreen(i);break
-  case 'bookJob':showCodex(i,atlasFilter,atlasRegion);break
-  case 'bookType':showCodex(atlasJob,i,atlasRegion);break
-  case 'bookRegion':showCodex(atlasJob,atlasFilter,i);break
-  case 'bookBack':showCodex(atlasJob,atlasFilter,atlasRegion,atlasScroll);break
+  case 'bookBack':showBook(true);break
   case 'baseSource':G.cancel();G.enter(i*6);close();break
   case 'relicInfo':
-   atlasScroll=$('panel').scrollTop
-   if(menu!=='codex'){atlasJob=S.job;atlasFilter=0;atlasRegion=-1;atlasScroll=0}
+   if(menu!=='codex'&&menu!=='relicInfo'&&menu!=='claimRelic')setGearPage(Number(z),i)
    showRelic(i,Number(z));break
   case 'wearRelic':if(S.library[i]){equip(S.library[i]);showRelic(i,S.job)}break
   case 'wearSuit':

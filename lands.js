@@ -24,7 +24,7 @@ const Realms=[
  name:'幽冥澤國',pack:'百鬼渡魂',npc:'渡魂人',guide:2,pet:7,
  tale:'忘川渡口只收一枚銅錢，死人上船，活人落船。近月落船嘅人愈來愈多，河岸就愈縮愈窄。',
  end:'渡魂人翻轉船底，放返成條河入海。你終於明白，每次佢划槳，都係送緊自己個女返人間。',
- terrain:[7,1,5,3,7,3],dec:[9,10,11,12,13,14,15,7],mobs:[5,6,8,15,16,26],boss:[7,5,2,4,6,8],
+ terrain:[7,1,5,3,7,3],dec:[9,10,11,12,13,14,15,7],mobs:[5,6,8,15,16,26,24],boss:[7,5,2,4,6,8],
  places:['忘川古渡','黑竹沼','千燈墟','枯骨長廊','落魂水寨','森羅大殿'],
  raids:['紙人花轎','斷橋鬼市','走屍義莊','無常獄','黃泉深井','輪迴地府'],
  scenes:['尋回被偷走嘅船錢','趕走收買亡魂嘅巫師','點起返魂燈','從骨牢救出擺渡人','截斷通往陽間嘅暗渠','改寫判官嘅生死簿'],
@@ -68,7 +68,6 @@ const Qual=['精良','稀有','史詩','傳說','神裝','至尊']
 const Colors=['#bee1c6','#62d9ff','#df91ff','#ffab48','#ffe16b','#ff7761']
 const Parts='神兵 戰盔 戰甲 神戒 羽翼 靈墜'.split(' ')
 const Suffix='刃 冠 甲 戒 翼 佩'.split(' ')
-const Faces=[['i0','i4','i5','i6','i7','ui8'],['i13','i14','i15','ui6','ui7','ui8'],['i8','i9','i10','i11','i12','ui8']]
 const Masks=['疾風','血契','金剛','雷鳴','戰意','破甲']
 const Trials=['追獵','伏擊','尋寶','救援','護送','鎮守','破陣','討伐','決戰']
 const Hazards=['烈焰隕石','冰霜陷阱','吸魂毒霧','狂暴獸群','幻影分身','天雷追擊']
@@ -247,4 +246,90 @@ function wornTraits(sets){
   for(const [,key,value] of r.traits.slice(0,sets[i]>=4?2:1))bonuses[key]+=value
  }
  return bonuses
+}
+
+// Automatic spending uses the same prices as a single manual upgrade.
+// A level unlocks one point for each profession. Only the active job spends.
+const forgePrice=n=>[450+n*240,4+n*3]
+const lessonPrice=n=>240+100*n+2*n*n
+const lessonBonus=n=>.24*n/(28+n)
+const spentPoints=points=>points.reduce((a,b)=>a+b,0)
+function growthPlan(s){
+ s.studies??={}
+ s.studies[s.job]??=[0,0,0,0,0]
+ return s.autoGrow??={forge:true,study:true,reserve:0,spent:0,jade:0,forged:0,trained:0}
+}
+function nextTraining(s){
+ const points=s.studies[s.job]
+ let i=points.indexOf(Math.min(...points))
+ return {i,free:Math.max(0,s.level-spentPoints(points)),gold:lessonPrice(points[i])}
+}
+function nextSmith(s){
+ let i=-1
+ for(let k=0;k<6;k++)if(s.equipped[k]&&(i<0||s.forge[k]<s.forge[i]))i=k
+ if(i<0)return null
+ const [gold,jade]=forgePrice(s.forge[i])
+ return {i,gold,jade}
+}
+function learnPoint(s,i){
+ const p=s.studies[s.job]
+ if(!Number.isInteger(i)||i<0||i>=5||spentPoints(p)>=s.level)return false
+ const cost=lessonPrice(p[i])
+ if(s.gold<cost)return false
+ s.gold-=cost;p[i]++
+ // Preserve proficiency earned by casting, including pre-V13 values above max.
+ if(s.practice[i]<1200)s.practice[i]=Math.min(1200,s.practice[i]+20)
+ return true
+}
+function autoSpend(s,all=false){
+ const plan=growthPlan(s)
+ if(!s.chosen||!all&&!plan.forge&&!plan.study)return null
+ const oldGold=s.gold,oldJade=s.jade
+ let forged=0,trained=0
+ for(let steps=0;steps<1024;steps++){
+  let used=false
+  if(plan.forge||all){
+   const pick=nextSmith(s)
+   if(pick&&s.gold-plan.reserve>=pick.gold&&s.jade>=pick.jade){
+    s.forge[pick.i]++;s.jade-=pick.jade;s.gold-=pick.gold;forged++;used=true
+   }
+  }
+  if(plan.study||all){
+   const lesson=nextTraining(s)
+   if(lesson.free&&s.gold-plan.reserve>=lesson.gold&&learnPoint(s,lesson.i)){
+    trained++;used=true
+   }
+  }
+  if(!used)break
+ }
+ if(!forged&&!trained)return null
+ const result={forged,trained,spent:oldGold-s.gold,jade:oldJade-s.jade}
+ for(const k of Object.keys(result))plan[k]+=result[k]
+ return result
+}
+const huntDay=now=>Math.floor((now+8*3600000)/86400000)
+const sentryNames=['熔岩小鬼','赤甲蟲','炭尾狐','霜背狼','深寒怨靈','白角氂牛','溺亡水手','紫鱗惡魚','鬼火骷髏','黃沙巨蠍','金翅隼','青砂毒蟒','枯木精','緋翼花妖','靈芝鹿','雷紋豹','托塔夜叉','玉獅子']
+
+// IDs 0–26 and their art are part of existing saves. Each realm adds six
+// ordinary species, plus a daily rare shared with two neighbouring maps.
+Beasts.push(...[
+ '赤鬃狻猊 葫蘆毒蟾 枯骨弩手 焚棘山豬 紅傘魅 銅鐘力士',
+ '踏雪猞猁 霜角岩羊 冰羽仙鶴 鏡花雪女 玄冰蛛王 藍面山魈',
+ '渡燈玄龜 毒刺河豚 拘魂水鬼 破甲龍蝦 噬魂蚌妖 鎏金龍鯉',
+ '砂棘穿山甲 炎冠蜥 禿鷹巫祝 雙刀乾屍 沙河巨鱷 銅甲機犀',
+ '背囊菇精 玉兔刀客 幽火靈狐 食夢妖花 碧螳武僧 竹杖熊貓',
+ '渾天魔眼 雲翎孔雀 判星筆仙 雷紋雪豹 金翼機蜓 月盾天將',
+ '金鈴醒獅 月角龍螈 丹翎天凰'
+].join(' ').split(' '))
+const bowBeasts=new Set([5,14,15,23,28,29,31,35,36,40,41,43,44,46,47,51,53,54,57,58,59,61,64,65])
+const rareIndex=(n,day)=>(day+Math.floor(n/6)+n%6)%3
+const wildIndex=n=>(n*5+Math.floor(n/6))%9
+const rareArts=['金鐘震地','月牙冰川','丹火三連']
+const speciesKey=m=>m.sprite?.startsWith('guard')?m.sprite:(m.wild?'w':m.boss?'b':'m')+m.id
+function encounter(s,m,kill=false){
+ if(m.player||m.structure||m.invader||m.id==null||m.logged&&!kill)return
+ m.logged=true
+ const key=speciesKey(m)
+ const entry=s.bestiary[key]??={kills:0}
+ if(kill)entry.kills++
 }
