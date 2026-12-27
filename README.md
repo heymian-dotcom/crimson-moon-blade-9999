@@ -1,8 +1,24 @@
-# 赤月斬魂 · 神裝覺醒
+# 赤月斬魂 · 異境獵場
 
-[即刻截擊敵會](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#rally)　·　[揀地圖守王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#field)　·　[睇行會搶王實戰](https://heymian-dotcom.github.io/crimson-moon-blade-9999/guild-war.mp4)　·　[由主線開始](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11)
+[Netlify 今日三王](https://crimson-moon-blade-9999.netlify.app/?v=12#daily)　·　[Netlify 裝備圖鑑](https://crimson-moon-blade-9999.netlify.app/?v=12#codex)
+
+[GitHub Pages 今日三王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#daily)　·　[GitHub Pages 裝備圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#codex)
+
+兩個網址嘅進度各自儲喺瀏覽器。你有舊角色，就用返原本嗰個網址同瀏覽器。
+
+[即刻截擊敵會](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#rally)　·　[揀地圖守王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#field)　·　[睇行會搶王實戰](https://heymian-dotcom.github.io/crimson-moon-blade-9999/guild-war.mp4)　·　[由主線開始](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12)
 
 手機同電腦瀏覽器都玩到嘅單人動作 RPG。由六境野外打到九層副本，再同電腦玩家組隊攻城。
+
+## 異境獵場
+
+撳右上「異境獵場」睇今日三王。每日香港時間零點按裝置時間重新輪換，六日輪完 18 隻。每日嘅地形、當值王加招同首勝獎按入場日期計。想指定追裝，隨時可以撳「全境 18 王」。異境嘅地形沿用六境素材，路線、天氣、護衛同攻擊組合各有變化。
+
+- **手動破印**　撳「追王」埋身，點普攻同技能續破盾。王血量跌到 68% 同 31% 時，按畫面指示破印。破印後怒氣全滿，趁破防出絕技。倒地兩次、破印超時兩次或打足 165 秒就撤退。重新載入會返到出發點，保留已經攞到嘅裝。
+- **逐重挑戰**　贏一場可以挑戰高一重。第三重起有三道封印。集齊本職最初 36 款就可以直挑第六重，記得兩秒內行出追魂雷，成功避開會回 18 怒。護衛會幫王擋傷、遠程狙擊或者阻止吸血。
+- **爭王搶裝**　自己打出至少 16% 傷害、全部破印，再贏埋行會傷害排名，就會送一件專屬裝，優先補寶庫缺件。輪值王當日首勝送兩件。地上六件仲有一件專屬裝可以搶。三隻輪值王都首勝會送一枚自選令，可以喺圖鑑換已攻克嘅王嘅裝。三職嘅首勝同自選令分開計。
+- **裝備圖鑑**　每職業 24 套，每套六件，三職合共 432 款。撳「神裝」或「異境獵場」入圖鑑，揀職業、地區同收集狀態，再點單件睇套裝效果、穿戴或追裝。兩件、四件有屬性加成，四件異境裝會改技能色，六件加強職業技。舊檔會按現有寶庫、穿戴、背囊同被搶紀錄補登。圖鑑留低收集紀錄，失裝仍然要追討。
+- **掛機**　原有推圖同離線刷怪繼續有效。異境獵場要親手打，離線唔會代打或者派異境獎。
 
 ## 行會搶王
 
@@ -16,12 +32,12 @@
 
 | 直接去搶王 | 點拆招 |
 | --- | --- |
-| [赤月城外 · 赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#field-dragon) | 等佢起跳先閃開爪印，再穿過龍息之間嘅空隙。 |
-| [霜河驛 · 霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#field-wolf) | 打橫閃第一撲，留力避第二撲。 |
-| [忘川古渡 · 冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#field-serpent) | 大浪到之前，行入寫住「生」嘅位置。 |
-| [沙海綠洲 · 浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#field-phoenix) | 點熄三粒鳳卵，反震破防。 |
-| [桃花塢 · 九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#field-fox) | 睇實真身同兩個分身，避開交叉射嚟嘅狐火。 |
-| [南天門 · 滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#field-emperor) | 等天劍鎖定位置先走，或者撳亮金光嘅防技擋劍。 |
+| [赤月城外 · 赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#field-dragon) | 等佢起跳先閃開爪印，再穿過龍息之間嘅空隙。 |
+| [霜河驛 · 霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#field-wolf) | 打橫閃第一撲，留力避第二撲。 |
+| [忘川古渡 · 冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#field-serpent) | 大浪到之前，行入寫住「生」嘅位置。 |
+| [沙海綠洲 · 浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#field-phoenix) | 點熄三粒鳳卵，反震破防。 |
+| [桃花塢 · 九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#field-fox) | 睇實真身同兩個分身，避開交叉射嚟嘅狐火。 |
+| [南天門 · 滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#field-emperor) | 等天劍鎖定位置先走，或者撳亮金光嘅防技擋劍。 |
 
 以上係各境起點。已經喺同一境野外嘅話，會就地開戰。想指定另一張已解鎖嘅野外地圖，撳「各圖戰報」再揀地圖。
 
@@ -40,7 +56,7 @@
 | 法師 | 拖放火牆封路，召喚冰風暴 | 直列火牆變成十字火海 |
 | 道士 | 召喚神獸、施毒、治癒 | 神獸由幼獅進化成每擊噴火嘅龍獸 |
 
-[試穿天帝裝備](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#trial)　·　[三職技能對比片](https://heymian-dotcom.github.io/crimson-moon-blade-9999/evolution.html)
+[試穿天帝裝備](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#trial)　·　[三職技能對比片](https://heymian-dotcom.github.io/crimson-moon-blade-9999/evolution.html)
 
 ## 開始玩
 
@@ -75,12 +91,12 @@
 
 | 挑戰首領 | 留意佢點出招 |
 | --- | --- |
-| [赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#dragon) | 先伏低儲力再飛撲，閃開落點，再避散射龍息 |
-| [霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#wolf) | 繞側撲咬，打橫走出冰爪路徑，十字斬就斜走 |
-| [冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#serpent) | 行入青色「生」字陣，等海嘯過去 |
-| [浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#phoenix) | 直接點熄每一粒鳳卵，留意佢展翅射火羽 |
-| [九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#fox) | 三個分身之中，只點腳下寫住金色「真」字嗰個 |
-| [滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=11#emperor) | 天劍會追住你，等防技掣亮金光，撳護體、魔法盾或者治癒術擋劍 |
+| [赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#dragon) | 先伏低儲力再飛撲，閃開落點，再避散射龍息 |
+| [霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#wolf) | 繞側撲咬，打橫走出冰爪路徑，十字斬就斜走 |
+| [冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#serpent) | 行入青色「生」字陣，等海嘯過去 |
+| [浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#phoenix) | 直接點熄每一粒鳳卵，留意佢展翅射火羽 |
+| [九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#fox) | 三個分身之中，只點腳下寫住金色「真」字嗰個 |
+| [滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=12#emperor) | 天劍會追住你，等防技掣亮金光，撳護體、魔法盾或者治癒術擋劍 |
 
 試煉、修羅、煉獄各有過關、無傷、速勝三粒星，可以分開幾次攞，合共 54 星。首勝開通「六王連戰」，每勝一場即袋裝備。下一場之前可以補命、加碼，或者即刻開匣收手。輸咗只會失去未開嘅連戰寶匣。
 
@@ -104,4 +120,4 @@
 
 未登入就用指令部署時，Netlify 會先加臨時密碼，而且一小時內要認領，否則網址會失效。認領之後如果專案係私人，要喺 Netlify 將訪客權限改做 Public，大陸玩家先可以免密碼打開。遊戲素材全部放喺本站，唔依賴 Google Fonts 或其他境外字型 CDN。
 
-用 `node --test tests/attacks.cjs tests/challenge.cjs tests/equipment.cjs tests/field-kings.cjs tests/world-kings.cjs` 檢查戰鬥、地圖、存檔、定時刷新、行會召集、搶王、PK 掉裝、連戰同掛機門檻。長程平衡測試用 `node tests/campaign.cjs 0`，職業編號 0、1、2 分別代表戰士、法師、道士，加上 `team` 可以模擬組隊。
+用 `node --test tests/attacks.cjs tests/challenge.cjs tests/equipment.cjs tests/field-kings.cjs tests/world-kings.cjs tests/outlands.cjs` 檢查戰鬥、地圖、存檔、定時刷新、行會召集、搶王、PK 掉裝、連戰同掛機門檻。長程平衡測試用 `node tests/campaign.cjs 0`，職業編號 0、1、2 分別代表戰士、法師、道士，加上 `team` 可以模擬組隊。

@@ -57,6 +57,17 @@ function bust(look,job){
  const n=atlasFor(look),a=ArmorRects[n],[x,y,w,h]=a.boxes[job*4]
  return '<i class="bust" style="aspect-ratio:'+w+'/'+h+';background-image:url(form'+n+'.webp);background-size:'+100*a.w/w+'% '+100*a.h/h+'%;background-position:'+100*x/(a.w-w)+'% '+100*y/(a.h-h)+'%"></i>'
 }
+function activeHuntSets(){
+ const groups=new Map()
+ for(const gear of S.equipped)if(gear?.set>=6)groups.set(gear.set,(groups.get(gear.set)||0)+1)
+ let text=''
+ for(const [set,n] of groups){
+  if(n<2)continue
+  const def=Outlands[set-6],buffs=def.traits.slice(0,n>=4?2:1).map(t=>t[0])
+  text+='<small class="block good">'+G.job.names[set]+' '+n+'/6 · '+buffs.join('、')+'</small>'
+ }
+ return text
+}
 function gearHeader(){
  const u=meter(G),growth=G.growth
  const variant=G.form>=mantleStart?'<small class="block">換形 '+growth.turns+' 次 · 攻擊 +'+(Math.sqrt(growth.turns)*.9).toFixed(1)+'%'+(G.form<8?' · 再集 '+u.remaining+' 魂換形':'')+'</small>':''
@@ -68,7 +79,8 @@ function gearHeader(){
   '<div class="progression"><i style="width:'+100*u.ratio+'%"></i></div>'+
   '<small>'+u.text+'</small></div></div>'+variant+
   row(main('fitting','試穿・試招'),isPinned(G)?button('pin:-1','跟裝變身','wide'):button('skills','技能 · '+QiNames[G.artLevel(2)]))+
-  '<small>戰力 '+fmt(G.rating)+'　·　圖鑑 '+Object.keys(S.library).length+' / 36　·　合計 ★'+G.starCount+'</small>'+
+  '<small>戰力 '+fmt(G.rating)+'　·　圖鑑 '+Object.keys(S.codex[S.job]).length+' / '+(setCount*6)+'　·　合計 ★'+G.starCount+'</small>'+
+  activeHuntSets()+
   button('bossKit','打王要求 · '+(G.sweepBoss?'本區首領可掛機':'本區首領要手打'),'kitLink')
 }
 function starNotes(i){

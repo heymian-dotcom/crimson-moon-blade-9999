@@ -2,11 +2,13 @@
 // One attack model for the hero, the team and unaligned players on the map.
 // Everything including telegraphs, cover and moving projectiles is world-space.
 const fieldArtNames={
+ rain:'碎星墜',wheel:'萬刃輪',pincer:'兩翼夾殺',train:'三軍衝鋒',
  fire:'撼地飛撲',lane:'追身突襲',fan:'裂空齊射',tide:'冥海巨浪',eggs:'浴火鳳卵',
  mirage:'九尾幻殺',sword:'斬天雷劍',claw:'裂地橫掃'
 }
 const fieldSignature=['fire','lane','tide','eggs','mirage','sword']
 const fieldArtTip={
+ rain:'避開落石',wheel:'穿過刃隙',pincer:'避開交叉點',train:'走入空隙',
  fire:'離開爪印',lane:'打橫閃',fan:'避開射線',tide:'走入「生」字陣',eggs:'點鳳卵扑火',
  mirage:'避開三路狐火',sword:'劍停低就閃',claw:'繞背或退後'
 }
@@ -53,7 +55,25 @@ class FieldArts{
   const pace=(this.rage?.86:1)*(1-.06*g.gateRank)
   const c=this.cue={k,origin:posePoint(b),mark:to,read:posePoint(target),target,charge:0,progress:0,age:0,face:target.x>b.x?1:-1,
    radius:1.9,rays:[],hits:new Set(),last:new Map(),power:.286,wind:1.1,flight:.77}
-  if(k==='fire'){
+  if(k==='rain'){
+   const a=aimAngle(b,to)
+   c.zones=[to,...[0,1,2,3].map(i=>fieldFoot(L,to,a+i*Math.PI/2,2.55))]
+   c.radius=1.21;c.wind=1.15;c.flight=.78;c.power=.37
+  }else if(k==='wheel'){
+   const count=this.rage?12:9
+   for(let i=0;i<count;i++)c.rays.push(this.ray(b,to,i*Math.PI*2/count,7))
+   c.radius=.39;c.wind=1.29;c.flight=1.38
+  }else if(k==='pincer'){
+   c.rays=[-1,1].map(s=>this.ray(fieldFoot(L,b,aimAngle(b,to)+s*1.54,3.48),to,0,8))
+   c.wind=1.1;c.flight=1.16;c.power=.34;c.radius=.66
+  }else if(k==='train'){
+   const a=aimAngle(b,to)
+   for(const side of [-1,0,1]){
+    const src=fieldFoot(L,b,a+Math.PI/2*side,side?2.52:0)
+    c.rays.push(this.ray(src,radialPoint(src,a,7),0,7))
+   }
+   c.radius=.74;c.wind=1.37;c.flight=1.18;c.power=.35
+  }else if(k==='fire'){
    c.radius=this.rage?2.24:1.94;c.power=.36;c.wind=.95;c.flight=.85
   }else if(k==='lane'){
    c.rays=[this.ray(b,to,0,Math.min(7,dist(b,to)+2.5))]
@@ -80,6 +100,11 @@ class FieldArts{
   }else if(k==='sword'){
    c.wind=1.56;c.flight=.66;c.radius=1.88;c.power=.408
   }
+  if(f.expedition){
+   const level=f.expedition.depth-1
+   c.wind*=1-Math.min(.26,level*.033)
+   c.power*=1.18+Math.min(1,level*.075)
+  }
   c.wind*=pace;c.flight*=pace;c.total=c.wind+c.flight
   for(let a of this.fighters)c.last.set(a,posePoint(a))
   b.assault={action:k==='lane'||k==='fire'?k:'shot',from:c.origin,to:c.mark,progress:0,charge:0}
@@ -94,6 +119,7 @@ class FieldArts{
   }
  }
  clear(c,p){
+  if(c.zones)return Math.min(...c.zones.map(mark=>dist(mark,p)-c.radius))
   if(c.k==='tide')return Math.max(c.radius-dist(c.mark,p),dist(c.origin,p)-7.3)
   if(c.k==='eggs')return Math.min(...c.eggs.filter(e=>!e.out).map(e=>dist(e,p)-c.radius))
   if(c.k==='claw')return sweepMargin(c,p,c.progress,1)
@@ -182,7 +208,7 @@ class FieldArts{
   }
   if(p<1)return
   if(c.target===g.hero&&!c.hits.has(g.hero))this.track.note(c.read,g.hero)
-  const bursts=c.eggs?c.eggs.filter(v=>!v.out):c.rays.length?c.rays.map(r=>r.end):[c.k==='tide'||c.k==='claw'?c.origin:c.mark]
+  const bursts=c.zones?c.zones:c.eggs?c.eggs.filter(v=>!v.out):c.rays.length?c.rays.map(r=>r.end):[c.k==='tide'||c.k==='claw'?c.origin:c.mark]
   for(let [i,at] of bursts.entries())g.emit('fieldSmash',{at,m:b,quick:bursts.length>1,quiet:i>0,hit:false})
   this.cancel();b.pose=3
   this.cool=f.region===1&&c.k==='lane'&&this.turn%3===1?.31:this.rage?.58:1.04

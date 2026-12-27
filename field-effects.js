@@ -5,7 +5,12 @@ function fieldGround(v,f){
  const {u,c:ctx,strikes:z}=v,q=v.screen(c.mark),o=v.screen(c.origin),age=c.age/c.total
  const danger=c.total-c.age<.34
  ctx.save()
- if(c.k==='tide'){
+ if(c.zones){
+  for(const mark of c.zones){
+   const a=v.screen(mark)
+   z.faultMark(a.x,a.y,c.radius,age,danger)
+  }
+ }else if(c.k==='tide'){
   // The safe eddy is cut out of the flood itself. Both use the actual map scale.
   ctx.beginPath()
   ctx.ellipse(o.x,o.y,7.3*u,7.3*v.v,0,0,Math.PI*2)
@@ -50,6 +55,7 @@ function fieldGround(v,f){
  ctx.restore()
 }
 function fieldFront(v,f){
+ if(f.expedition)outlandSky(v,f)
  const {g,skills:s,boss:b}=f,c=s.cue
  if(!c)return
  const {strikes:z,u,c:ctx}=v,q=v.screen(c.mark),o=v.screen(c.origin)
@@ -62,11 +68,21 @@ function fieldFront(v,f){
    z.plume(e,a.x,a.y,2.56*u,.62)
   }
  }
+ if(c.zones&&p){
+  for(const mark of c.zones){
+   const a=v.screen(mark),h=u*(1-p)*6
+   z.projectile(e,a.x+h*.32,a.y-h,1.94*u,1.88,.98)
+   z.plume(e,a.x+h*.32,a.y-h,1.43*u,.8)
+  }
+ }
  if(p&&c.rays.length&&c.k!=='lane'){
   for(const ray of c.rays){
    const pos=v.screen(between(ray.start,ray.end,p))
    const angle=Math.atan2(Math.sin(ray.angle)*v.v,Math.cos(ray.angle)*u)
-   z.missile(pos.x,pos.y-.47*u,angle,.49*u,e)
+   if(c.k==='train'){
+    z.frame(b,pos.x,pos.y,2.28*u,.69,2)
+    z.plume(e,pos.x,pos.y,1.8*u,.84)
+   }else z.missile(pos.x,pos.y-.47*u,angle,.49*u,e)
    v.ellipse(pos.x,pos.y,c.radius*u,c.radius*v.v,'#5212076b','#ffcf6b')
   }
  }
@@ -281,4 +297,35 @@ function roamerLabel(v,m,x,y){
  c.fillStyle='#ff6032';c.fillRect(xx-w/2,y-font*.92+1,w*m.life/m.max,4)
  const notice=world.rank.length>1?lordBanners(world)+' · '+world.count+' 人':lordBanners(world)+' · '+world.count+' 人搶緊'
  v.label(notice,xx,y,lordClanColor(world.leader),font*.95,true)
+}
+
+function outlandSky(v,f){
+ const {c,w,h,u,strikes:z}=v,r=f.expedition,e=r.def.region,t=f.time
+ const color=r.def.tone.hue
+ c.save()
+ if(r.storm){
+  const mark=v.screen(r.storm),p=1-r.storm.left/2
+  const x=mark.x,y=mark.y,radius=r.storm.radius*u
+  v.ellipse(x,y,radius,radius*.77,'#bd452c44','#ff9662',2)
+  v.seal(x,y,radius,.77,t*1.75,{hue:'#ee6655',edge:'#ff9822',shine:'#ffebb6'},6,2)
+  z.projectile(5,x,y-u*(1-p)*5.8,2.82*u,Math.PI/2,.98)
+  if(p>.78)z.plume(5,x,y,2.25*u,(p-.77)*4)
+  v.label('走出雷印',x,y-radius,'#ffedae',v.font,true)
+ }
+ if(r.seal){
+  const q=v.screen(f.boss)
+  v.seal(q.x,q.y,2.2*u,.44,t*1.2,r.def.tone,9,3)
+  z.plume(e,q.x,q.y-u*.65,4.1*u,.68)
+ }
+ if(!z.calm){
+  const wind=[-16,26,4,-110,21,5][e],speed=[-52,47,-31,38,36,-75][e]
+  for(let i=0;i<48;i++){
+   const scale=.6+i%5*.16
+   const x=((i*251.32+wind*t*scale+Math.sin(t+i)*12)%w+w)%w
+   const y=((i*172.1+t*speed*scale)%h+h)%h
+   c.fillStyle=i%4?color:'#fff4bd';c.globalAlpha=.49+.28*Math.sin(t*2+i)
+   c.beginPath();c.ellipse(x,y,e===3?6:scale*1.35,e===4?3.7:scale*1.9,e===4?i+t:-.3,0,Math.PI*2);c.fill()
+  }
+ }
+ c.restore()
 }

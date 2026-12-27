@@ -16,9 +16,11 @@ const huntColors=[
  ['#ffac19','#fff4a8','#ed3c09'],['#e74afb','#ffdaff','#a319bc'],['#ffbe31','#fff9d7','#cc5905']
 ]
 function huntElement(m){
+ if(!m.wild&&m.id>=9&&m.overlord)return Math.floor((m.id-9)/3)
  return (m.wild?[0,1,4,5,0,2,0,2,5]:[0,1,5,3,1,4,0,2,5])[m.id]??0
 }
 function huntAssets(m){
+ if(m?.overlord&&m.id>=9)return ['bursts','volley','strike'+(m.id-9)]
  return !m?[]:['bursts','volley',...(!m.wild&&KingIds.includes(m.id)?[huntAtlas(huntElement(m))]:[])]
 }
 const huntTurn=Math.PI*2
@@ -32,6 +34,17 @@ class HuntFX{
  // illustration for the vulnerable state and as a network fallback.
  frame(o,x,y,width,alpha=1,pose=o.pose){
   const v=this.view,c=v.c,e=huntElement(o)
+  if(o.overlord&&o.id>=9){
+   const im=v.assets['strike'+(o.id-9)]
+   if(im?.width){
+    const sw=im.width/4,sh=im.height,w=width*sw/sh
+    c.save();c.translate(x,y);c.globalAlpha*=alpha
+    if(o.face===1)c.scale(-1,1)
+    c.drawImage(im,sw*clamp(pose||0,0,3),0,sw,sh,-w/2,-width*.944,w,width)
+    c.restore()
+   }else v.img('b'+o.id,x,y,width,o.face===1,alpha)
+   return
+  }
   const atlas=v.assets[huntAtlas(e)],box=huntClips[e][pose]
   if(!box||!atlas?.width||o.wild||!KingIds.includes(o.id)){
    v.img((o.wild?'w':'b')+o.id,x,y,width,o.face===1,alpha)

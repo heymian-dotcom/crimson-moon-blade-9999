@@ -1,0 +1,86 @@
+/* Handheld hunting board and equipment catalog */
+#dailyDoor{display:flex;align-items:center;gap:.2em;padding:.1em .54em .12em .15em;margin-top:-.65em;border:1px solid #e9be71;border-radius:3px 1em 3px 1em;background:linear-gradient(105deg,#051320ed,#134a4ffe 58%,#10202c);color:#fff1b8;box-shadow:inset 0 0 0 2px #091b21cc,0 1px 5px #080507}
+#dailyDoor i{width:2.58em;height:2.58em;background:url(b23.webp) center/contain no-repeat}
+#dailyDoor small{display:block;color:#9cffe5;font:.82em/1.2 system-ui}
+.inFieldHunt #dailyDoor,.showdown #dailyDoor{display:none!important}
+#shade.outlands{background:linear-gradient(#0a10168a,#090613ed)}
+#shade.outlands #panel{padding:16px clamp(10px,3.4vw,20px);width:min(100%,542px);border-color:#c89e5d;background:linear-gradient(155deg,#35231e 0,#161b24 17%,#0e131e 68%,#251515);box-shadow:inset 0 0 0 3px #0a0d13,inset 0 0 44px #06071088,0 14px 36px #000b;scrollbar-width:thin;scrollbar-color:#604936 #13121b}
+#shade.outlands .close{z-index:5}
+#shade.outlands h1{text-align:center;letter-spacing:.14em;font-size:clamp(22px,6vw,28px);margin:1px 0 13px;color:#ffe3a9;text-shadow:0 0 16px #f07c3688}
+#shade.outlands h1:before,#shade.outlands h1:after{content:'◆';vertical-align:middle;display:inline-block;color:#bb8a52;font-size:.45em;margin:0 .85em}
+#shade.outlands #panel .main{background:linear-gradient(#ac421c,#701709);color:#ffedb4;border-color:#ffc076;font-size:16px;min-height:45px;box-shadow:inset 0 0 0 2px #5d1c11,inset 0 0 14px #ff652647}
+#shade.outlands .row button{font-size:15px}
+.huntTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+#panel .huntTabs button,#panel .huntLevel button{display:block;min-height:40px;padding:4px 1px;font-size:clamp(13px,3.72vw,16px);border-color:#705841;background:linear-gradient(#252735,#13141b);color:#ebd6b5}
+#panel .huntTabs button.selected{color:#fff0b5;border-color:#dcae67;background:linear-gradient(#7d4023,#512512);box-shadow:inset 0 0 14px #ffad5021}
+.huntTabs.regions{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+#panel .huntTabs.regions button{min-height:36px;font-size:clamp(11px,3.4vw,14px)}
+.huntStrip,.bookHead>div,.atlasSet>div:first-child,.huntLevel,#sealHud>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.huntStrip{padding:6px 3px 10px}
+.huntStrip b,.bookHead b,.huntLevel b{color:#ffdf9c;font-size:17px}
+#panel .huntStrip small,#panel .bookHead small,#panel .huntCard small,#panel .huntArt small,#panel .pieceHero small{display:block;color:#d9c7af;font:550 clamp(12px,3.3vw,14px)/1.5 system-ui}
+.huntStrip strong{color:#a0ffea;font:650 clamp(19px,5.6vw,24px)/1.15 ui-monospace,monospace;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.huntList,.huntIndex{display:grid;gap:8px}
+#panel .huntCard,.huntArt{isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:center;padding:0;border:1px solid #806446;border-radius:3px;background:#14131a;text-align:left}
+#panel .huntCard{height:clamp(102px,14vh,134px)}
+#panel .huntCard:before,.huntArt:before{content:'';position:absolute;z-index:-2;inset:0;background:var(--vista) 50% 43%/cover;opacity:.86}
+#panel .huntCard:after,.huntArt:after{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,transparent,#0b0c14db 47%,#0b0b12c9),linear-gradient(0deg,#09060f7a,transparent)}
+#panel .huntCard img,.huntArt img{z-index:0;width:39%;height:97%;object-fit:contain;filter:drop-shadow(0 4px 3px #000b) drop-shadow(0 0 5px var(--glow))}
+#panel .huntCard span,.huntArt div{position:relative;display:block;flex:1;min-width:0;padding:0 5px;text-shadow:0 1px 3px #000}
+#panel .huntCard strong,.huntArt strong,.pieceHero b{display:block;color:#ffe9bb;letter-spacing:.06em;font-size:clamp(19px,5.3vw,25px);line-height:1.6}
+#panel .huntCard small:first-child,#panel .huntArt small:first-child,.pieceHero small:first-child{color:var(--glow)}
+#panel .huntCard em{position:absolute;right:0;top:0;background:#7a2514f2;border:solid #be8741;border-width:0 0 1px 1px;color:#ffe6a4;padding:2px 6px;font:700 clamp(11px,3vw,13px)/1.4 system-ui}
+#panel .huntCard em.got{background:#0f5246;color:#a2ffe1}
+.huntIndex{grid-template-columns:repeat(2,minmax(0,1fr))}
+#panel .huntIndex .huntCard{height:clamp(134px,19vh,180px);align-items:end;justify-content:center;text-align:center}
+#panel .huntIndex .huntCard:after{background:linear-gradient(0deg,#080816 0,#100e19e0 25%,transparent 73%)}
+#panel .huntIndex .huntCard img{width:92%;height:70%;position:absolute;top:1%;left:4%}
+#panel .huntIndex .huntCard span{padding:7px 0 4px;background:linear-gradient(transparent,#080816d7 40%);line-height:1.2}
+#panel .huntIndex .huntCard strong{font-size:17px;line-height:1.32}
+#panel .huntIndex .huntCard small{font-size:12px;line-height:1.26}
+#panel .huntText{font:500 clamp(13px,3.58vw,15px)/1.55 system-ui;color:#ecdbc7;margin:10px 0 6px;text-align:left}
+#panel .huntHint,#panel .omen{display:block;color:#c8b697;text-align:center;font:500 clamp(12px,3.5vw,14px)/1.45 system-ui;margin:8px 0 6px}
+#panel .omen{color:#ffd48e}
+.huntArt{height:clamp(140px,22vh,196px)}
+.huntArt img{width:47%}
+.huntLoading{text-align:center}
+.huntLoading img{display:block;width:54%;margin:15px auto}
+.huntLevel{justify-content:space-between;margin:10px 0 4px}
+#panel .huntLevel button{width:46px;font-size:22px}
+#panel .bookHead{margin-bottom:12px}
+#panel .bookTrack,.sealBar{display:block;height:6px;margin-top:7px;background:#080a10;box-shadow:0 0 0 1px #59442c}
+.bookTrack i,.sealBar i{display:block;height:100%;background:linear-gradient(90deg,#b75b22,#ffdc80)}
+.atlasSet{margin-top:8px;padding:4px 6px 9px;background:linear-gradient(90deg,#44332a51,#17162077);border:1px solid #614934}
+.atlasSet b{color:#ffe0a8;font-size:clamp(14px,4vw,17px);line-height:1.28}
+#panel .atlasSet b small{font:600 13px system-ui;color:#e4bf7c}
+#panel button.source{border:none;min-height:35px;padding:2px 1px 2px 4px;background:none;color:#81e9dc;font:550 clamp(12px,3.6vw,14px) system-ui}
+.relicGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(3px,1.1vw,7px);--glow:#edb367}
+#panel button.relic{padding:2px 0 3px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;min-width:0;border-color:#655346;background:#10111ad6}
+#panel .relic span{font:500 clamp(10px,3.12vw,13px)/1.4 system-ui;color:#c5b8a7}
+#panel .relic.lit{border-color:#ca9146;background:radial-gradient(ellipse at 50% 29%,#8a4d25,#211417 72%)}
+#panel .relic.lit span{color:#ffe69f}
+#panel .relic img{width:100%;aspect-ratio:1;object-fit:contain}
+#panel .relic.unlit img{filter:grayscale(.94);opacity:.52}
+#panel .relic.worn{border-color:#83e0bc}
+#panel .relic i{position:absolute;top:-2px;left:-2px;font:600 10px system-ui;padding:1px;background:#125b46;color:#d3ffed}
+#panel .relic.omit{display:none}
+.pieceHero{display:flex;align-items:center;text-align:left;gap:4%;padding:13px 8px;border:1px solid #806446;background:linear-gradient(110deg,#362417,#0e141f 64%)}
+.pieceHero img{width:32%;max-width:133px;filter:drop-shadow(0 0 8px var(--glow))}
+#sealHud{z-index:7;left:50%;top:55%;transform:translate(-50%,-50%);width:min(82vw,340px);padding:11px 14px 14px;border:1px solid #f9c273;border-radius:3px;background:linear-gradient(145deg,#301812f5,#10121af2 56%,#22110df2);box-shadow:inset 0 0 0 3px #100d11,0 4px 18px #0009;color:#ffe4a9;font-size:16px;pointer-events:auto}
+#sealHud.mistake{box-shadow:inset 0 0 22px #ef361bbd,0 0 14px #fe4d208a}
+.sealKeys{display:flex;gap:9px;justify-content:center;margin:9px 0}
+#sealHud button{flex:1;max-width:76px;height:57px;border:1px solid #c68d51;background:radial-gradient(#544638,#321b19 80%);color:#fff6d7;font-size:27px;touch-action:manipulation;border-radius:4px}
+#sealHud button.etched{opacity:.27}
+#sealHud button.shine{background:radial-gradient(#ffa928,#932e01);border-color:#fff6ae;color:#fff;box-shadow:0 0 15px #ffb120}
+@media (max-height:530px) and (orientation:landscape){
+ #dailyDoor,#kingDoor,#fieldDoor{font-size:.83em;margin-top:-.8em;min-height:2.7em}
+ #dailyDoor i{height:2.05em;width:2.05em}
+ #sealHud{top:50%;width:285px}
+ .huntIndex{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #panel .huntIndex .huntCard strong{font-size:15px}
+}
+@media (max-width:355px){
+ #panel .huntCard em{padding:1px 3px}
+ #panel .huntCard img{width:35%}
+ #panel .huntCard strong{font-size:18px}
+}

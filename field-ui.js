@@ -75,11 +75,12 @@ function fieldStatus(){
  open('戰況 · '+G.title,fieldScore(f)+danger+
  '<small class="block">你親手打咗 '+(100*f.personal/f.boss.max).toFixed(1)+'% · '+f.kills+' 殺 · 執到 '+f.taken.length+' 件</small>'+
  row(button('close','繼續爭奪','main'),button('guildCall',f.rallied?'行會指揮':'召集同門',''))+
- (f.alive?loadoutCheck(f.rule)+'<small>達標並關閉 PK 後可以掛機。'+(f.gate?'我方傷害第一，裝備未達標要親手打出 16% 先可以通關。':'')+'</small>':'')+
+ (f.expedition?'<small class="block">異境 '+f.expedition.depth+' 重 · 已破 '+f.expedition.passed+' 道封印 · 倒地 '+f.deaths+'/2<br>親手打出 16% 並奪王先有專屬獎勵。</small>':f.alive?loadoutCheck(f.rule)+'<small>達標並關閉 PK 後可以掛機。'+(f.gate?'我方傷害第一，裝備未達標要親手打出 16% 先可以通關。':'')+'</small>':'')+
  '<hr>'+f.timeline.slice(0,6).map(x=>'<small class="block">'+x+'</small>').join('')+
  row(button('sound',S.muted?'開聲':'靜音',''),button('withdrawField','離開戰場','')),'fieldStatus')
 }
 function fieldResult(f){
+ if(f.expedition){huntResult(f);return}
  lastField=f
  const title=f.won?(f.cleared?'尾王伏誅':'我方奪王'):f.top?f.top+' 奪王':f.reason==='retired'?'重傷回營':'退出爭奪'
  const missing=f.gate&&!f.cleared
@@ -129,6 +130,7 @@ function fieldAction(k,i,z){
  if(crownFight||G.social.war||G.social.duel)return false
  const f=G.contest
  if(f){
+  if(k==='seal'){if(!menu)strikeSeal(f,i);sealHud(f);return true}
   if(guildControl(f,k,i))return true
   if(k==='sound'&&menu==='fieldStatus'){toggleSound();fieldStatus();return true}
   if(['close','sound','auto','autoStart','autoStop'].includes(k))return false
@@ -263,7 +265,7 @@ function fieldEvent(k,z){
 function fieldHud(dt){
  const f=G.contest
  $('play').classList.toggle('inFieldHunt',!!f)
- rallyHud(f)
+ rallyHud(f);sealHud(f)
  $('fieldHud').hidden=$('fightBelt').hidden=!f
  if(!f){$('shield').classList.toggle('huntsBlock',false);return}
  const b=f.boss,skills=f.skills,c=skills.cue,pk=f.pk,enc=f.alive
@@ -286,6 +288,7 @@ function fieldHud(dt){
  el('fieldRace',enc?'我方 '+me+'%　'+threat:'我方執到 '+f.taken.length+' 件 · '+(carrier?carrier.name+' 攜寶逃走':f.top+' 奪王'))
  let prompt='',timer=''
  if(G.stun){prompt='倒地 · 其他人繼續搶王';timer=Math.ceil(G.stun)+'s'}
+ else if(f.expedition?.seal){prompt=f.expedition.misses?'再失手就要撤退':'王已鎖血 · 快破印';timer=f.expedition.seal.time.toFixed(1)+'s'}
  else if(!enc){
   prompt=carrier?(pk?'點紅名截寶':'開 PK 可以截寶'):n?'行近執裝 · 或撳「搶神裝」':'爭奪結束'
   if(carrier?.escape)timer=Math.ceil(carrier.escapeIn)+'s'
@@ -301,8 +304,8 @@ function fieldHud(dt){
  $('fieldTell').classList.toggle('safe',!!c&&skills.clear(c,G.hero)>0||skills.breakTime>0)
  $('shield').classList.toggle('huntsBlock',!!skills.counter)
  fieldMessageTime=Math.max(0,fieldMessageTime-dt)
- const focus=current||v
- el('fieldNews',fieldMessageTime>0?fieldMessage:focus?(pk?'追擊 ':'留意 ')+focus.name+' · '+Math.ceil(focus.life/focus.max*100)+'%'+(focus.pack?.length?' · 攜寶':''):pk?'PK 中 · 畀對手打低會跌裝':G.social.data.team.length?'小隊合計傷害 · 同隊免傷':'')
+ const focus=current||v,guard=f.expedition?.sentry
+ el('fieldNews',fieldMessageTime>0?fieldMessage:guard&&!guard.dead?guard.name+' · '+sentryEffect[f.expedition.id%3]:focus?(pk?'追擊 ':'留意 ')+focus.name+' · '+Math.ceil(focus.life/focus.max*100)+'%'+(focus.pack?.length?' · 攜寶':''):pk?'PK 中 · 畀對手打低會跌裝':G.social.data.team.length?'小隊合計傷害 · 同隊免傷':'')
  $('openPK').classList.toggle('red',pk)
  $('openPK').querySelector('span').textContent=pk?'停 PK':f.rallied?'開PK清場':'開 PK'
  $('openPK').lastElementChild.textContent=pk&&f.pkUntil>G.clock?'交戰 '+Math.ceil(f.pkUntil-G.clock)+'s':'輸會跌裝'

@@ -8,6 +8,7 @@ function fieldStats(s){
  return s.fieldKings??={kills:0,stolen:0,looted:0,pk:0,wins:{},record:[]}
 }
 function stockRoamer(g){
+ if(g.expedition)return
  if(g.contest||g.social?.war||g.social?.duel)return
  const gate=g.kingReady
  if(g.s.raid&&!gate||g.leader?.throne){clearScouts(g);g.roamer=null;g.lordWatch=null;return}
@@ -132,7 +133,7 @@ class FieldHunt{
  }
  constructor(g,warp,strike=!warp){
   const F=g.social,L=g.land,t=g.roamer
-  this.g=g;this.F=F;this.gate=t.gate;this.region=g.region;this.map=g.title;this.anchor=posePoint(t)
+  this.g=g;this.F=F;this.expedition=g.expedition;this.gate=t.gate;this.region=g.region;this.map=g.title;this.anchor=posePoint(t)
   this.rule=bossNeed(kingMap(g.region),g.s.raid,g.s.hard)
   this.pk=false;this.pkUntil=0;this.guardAt=-10;this.kills=0;this.deaths=0
   this.time=0;this.mode='fight';this.timeline=[];this.rivals=[];this.taken=[];this.escaped=[];this.drops=[]
@@ -162,12 +163,12 @@ class FieldHunt{
   }
   for(const slot of w.slots)if(slot.here&&!slot.dead)this.arrive(slot,true)
   clearScouts(g)
-  this.skills=new FieldArts(this)
+  this.skills=this.expedition?new OutlandArts(this):new FieldArts(this)
   g.target=this.boss
   if(strike)this.attackBoss()
   this.log(w.active?guildTag(g.s,w.leader)+' 已經開打 · '+t.name+' 餘 '+w.pct+'%':t.name+' 現身 · '+g.title)
  }
- get canAuto(){return !this.pk&&canSweep(this.g.kit,this.rule)}
+ get canAuto(){return !this.expedition&&!this.pk&&canSweep(this.g.kit,this.rule)}
  get standing(){return !this.g.stun||this.allies.some(v=>!v.dead)}
  get factions(){
   const groups=new Map()
@@ -215,7 +216,7 @@ class FieldHunt{
    Object.assign(v,fieldExit(g.land,m,slot.angle,present?(v.job?3:1.48):6.3))
   }
   Object.assign(v,{life:Math.max(1,Math.round(hp*slot.life)),max:hp,invader:true,seat:slot.index,
-   strikePower:m.max*slot.power/this.world.plan.weight,
+   strikePower:m.max*slot.power/this.world.plan.weight*(this.expedition ? .49 : 1),
    outpost:null,jobIndex:i,pack:[],path:[],goal:null,stolen:0,think:0,seek:0,attack:.24,
    cast:1.5+rnd(),stopped:0,hold:0,taking:null,poison:0,fled:false,turn:0,aggro:0,
    escape:null,flash:0,evade:null,interrupt:0,opponent:null,raidHunter:false})
@@ -309,7 +310,8 @@ class FieldHunt{
    }
    if(b.poison>0)d=Math.round(d*1.22)
    if(this.skills.breakTime>0)d=Math.round(d*1.45)
-   d=Math.min(m.life,d)
+   d=this.expedition?sealDamage(this,d):Math.min(m.life,d)
+   if(!d)return
    if(!ally){this.personal+=d;this.lastAttack=this.time}
    this.F.record(b,d)
   }else{
@@ -323,7 +325,8 @@ class FieldHunt{
   }
   m.life-=d;m.flash=.12
   if(!ally){
-   g.hp=Math.min(g.max,g.hp+d*g.vamp)
+   const guard=this.expedition?.sentry
+   if(!(guard&&!guard.dead&&this.expedition.id%3===2))g.hp=Math.min(g.max,g.hp+d*g.vamp)
    g.emit('damage',{m,d,crit,instant:false})
   }
   if(m.life<=0){
@@ -344,7 +347,8 @@ class FieldHunt{
  rivalStrike(v,damage){
   const m=this.boss
   if(!this.alive)return
-  const dealt=Math.min(damage,m.life)
+  const dealt=this.expedition?sealDamage(this,damage):Math.min(damage,m.life)
+  if(!dealt)return
   m.shares[v.id]=(m.shares[v.id]||0)+dealt
   m.life-=dealt;m.flash=.085
   if(m.life<=0)this.fell(v)
@@ -392,7 +396,7 @@ class FieldHunt{
   }else this.log('倒地 · 3 秒後返戰場')
   this.peace();g.cancel();g.hp=0;g.target=null
   this.seek=null
-  if(this.deaths>=3&&this.time-this.lastAttack>14)this.retired=true
+  if(this.expedition?this.deaths>=2:this.deaths>=3&&this.time-this.lastAttack>14)this.retired=true
  }
  respawn(){
   const p=this.carrier()||this.boss
@@ -528,6 +532,7 @@ class FieldHunt{
   this.top=ours?'我方':winner!==-1?guildTag(g.s,this.winningGuild):'無人'
   this.finalGroups=this.factions.map(q=>({guild:q.guild,count:q.count,damage:q.damage,icon:q.captain?.icon??q.members[0].icon}))
   m.dead=999;m.life=0;g.cancelStrike(m);this.skills.cancel()
+  if(this.expedition?.sentry)this.expedition.sentry.dead=999
   this.lastBlow=killer?killer.name:'我方'
   if(g.chasing===m)g.cancelNav()
   if(g.target===m)g.target=null
@@ -537,7 +542,8 @@ class FieldHunt{
    g.s.boss++;g.s.k++;g.s.jobKills++
    if(F.clan>=0)F.data.marks[F.clan]+=15
    this.record.kills++
-   this.record.wins[g.s.n]=(this.record.wins[g.s.n]||0)+1
+   if(this.expedition)rewardOutland(this)
+   else this.record.wins[g.s.n]=(this.record.wins[g.s.n]||0)+1
    // Only a real kill in the matching, unfinished map may resolve the gate.
    // Record it now, before the loot rush, so a refresh cannot double-pay.
    if(this.gate&&g.kingReady&&(this.canAuto||this.personal>=m.max*.16)){
@@ -551,7 +557,7 @@ class FieldHunt{
   }
   const start=rand(6)
   for(let i=0;i<6;i++){
-   const prize=this.newGear((i+start)%6,i<2||i===4&&this.parries?5:4)
+   const prize=i===0&&this.expedition?.credit?forgeRelic(this,rand(6)):this.newGear((i+start)%6,i<2||i===4&&this.parries?5:4)
    const protectedItem=i<2&&(ours||winner!==-1)
    this.scatter(prize,m,protectedItem?winner:null,protectedItem?3.55:0)
    if(protectedItem&&!ours)this.drops[this.drops.length-1].guild=this.winningGuild
@@ -626,7 +632,8 @@ class FieldHunt{
   // Finish nearby monster objectives now. The result dialog pauses the world
   // clock, so leaving a transition timer here would swallow "fight again".
   if(this.pendingQuest)g.finish()
-  stockRoamer(g)
+  if(this.expedition)leaveOutland(g)
+  else stockRoamer(g)
   g.emit('huntEnds',this)
  }
 }

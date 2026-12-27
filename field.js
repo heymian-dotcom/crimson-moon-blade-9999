@@ -52,7 +52,7 @@ const canSweepGate=(kit,gate)=>canSweep(kit,bossNeed(gate.n,gate.d,gate.h))
 const cost=l=>80+l*16
 const itemId=g=>g.set*6+g.slot
 const itemLabel=g=>gearTitle(g)+'・'+Masks[g.mod]
-const gearImg=g=>g.job?'eq'+((g.job-1)*6+g.slot):Faces[g.set%3][g.slot]
+const gearImg=g=>g.set>=6?(g.job&&g.slot===0?'arm'+((g.set-6)*2+g.job-1):'e'+((g.set-6)*6+g.slot)):g.job?'eq'+((g.job-1)*6+g.slot):Faces[g.set%3][g.slot]
 const point=(x,y)=>({x,y})
 const posePoint=p=>point(p.x,p.y)
 const between=(a,b,p)=>point(a.x+(b.x-a.x)*p,a.y+(b.y-a.y)*p)
@@ -198,6 +198,7 @@ class Adventure{
  this.s=state;this.emit=notify;this.clock=0;this.lastHit=-100;this.serial=0
  state.job??=0;state.chosen??=false;state.loadouts??={};state.jobKills??=state.k
  state.practice??=[0,0,0,0,0];state.autoSkills??=[true,true,true,true,false]
+ catalogGear(state)
  state.wild??={};state.relic??=-1;state.revivedAt??=-200
  this.auto=0;this.joy=point(0,0);this.press=false;this.face=1;this.rest=0;this.direction=0
  this.enter(state.n,state.raid,state.hard,true)
@@ -233,8 +234,8 @@ class Adventure{
  return true
  }
  build(restore=false){
- const {s,q,r}=this,i=s.n%6,seed=2741+s.n*127+(s.raid?7703+q.step*277:0)+(s.hard?99991:0)
- let t=r.terrain[s.raid?(i+q.step)%6:i]
+ const {s,q,r}=this,i=s.n%6,seed=this.expedition?.seed??(2741+s.n*127+(s.raid?7703+q.step*277:0)+(s.hard?99991:0))
+ let t=this.expedition?.tile??r.terrain[s.raid?(i+q.step)%6:i]
  this.land=new Terrain(seed,r,t,s.raid,s.n);let L=this.land
  this.hero={...L.start};this.home={...L.start}
  this.roamer=null;this.contest=null;this.lordWatch=null;this.lordPlans=null;this.campKing=null
@@ -260,14 +261,15 @@ class Adventure{
  if(s.raid&&this.region===1){
  for(let j=0;j<14;j++)this.braziers.push(this.randPoint(2))
  }
- this.assign()
+ if(this.expedition){this.type=9;this.quota=1;this.leader=null;this.nodes=[]}
+ else this.assign()
  this.social=new Fellowship(this)
  if(q.count>=this.quota&&!q.done)this.wait=.9
- this.emit('enter')
+ if(!this.expedition)this.emit('enter')
  }
  compute(){
  const s=this.s
- let power=0,mods=[0,0,0,0,0,0],sets=Array(6).fill(0)
+ let power=0,mods=[0,0,0,0,0,0],sets=Array(setCount).fill(0)
  s.equipped.forEach(g=>{if(g){power+=g.power;mods[g.mod]++;sets[g.set]++}})
  let forge=s.forge.reduce((a,b)=>a+b,0),level=Math.min(180,s.level)
  this.growth=initGrowth(s)
@@ -276,12 +278,12 @@ class Adventure{
  this.stars=gear.stars;this.starCount=gear.total;this.resolve=gear.resolve;this.form=gear.form;this.currentJob=s.job
  this.outfit=updateMantle(this.growth,this.form)
  let mix=1+(power+gear.total*1.5)/650+Math.sqrt(forge)*.038+Math.sqrt(level-1)*.085+Math.min(s.legacy,9)*.01
- let bonus=Math.max(...sets)
+ let bonus=Math.max(...sets),extra=this.traits=wornTraits(sets)
  this.power=power;this.mods=mods;this.setBonus=bonus
- this.atk=mix*(1+Math.sqrt(this.growth.turns)*.009)*(1+this.q.bless[0]*.18+mods[5]*.04+(bonus>=4?.1:0))
- this.max=Math.round([12500,9650,10500][s.job]*mix*(1+.08*mods[2]+(bonus>=2?.1:0)))
- this.speed=3.55*(1+this.q.bless[2]*.2+mods[0]*.05)
- this.vamp=.004+this.q.bless[1]*.03+mods[1]*.004
+ this.atk=mix*(1+extra.atk)*(1+Math.sqrt(this.growth.turns)*.009)*(1+this.q.bless[0]*.18+mods[5]*.04+(bonus>=4?.1:0))
+ this.max=Math.round([12500,9650,10500][s.job]*mix*(1+extra.hp)*(1+.08*mods[2]+(bonus>=2?.1:0)))
+ this.speed=3.55*(1+extra.move+this.q.bless[2]*.2+mods[0]*.05)
+ this.vamp=(.004+extra.drain+this.q.bless[1]*.03+mods[1]*.004)*(this.expedition ? .25 : 1)
  this.rating=Math.round(9999*this.atk+this.max*.32)
  this.scale=1+this.tier*.096
  }
@@ -302,7 +304,7 @@ class Adventure{
  else if(same&&beforeTurn!==this.growth.turns)this.emit('mantle',this.growth.turns)
  }
  get costume(){return this.growth.look>=0?this.growth.look:this.outfit}
- get palette(){return allLooks[this.outfit]}
+ get palette(){return this.traits.tone||allLooks[this.outfit]}
  get classic(){return this.s.job===0?this.growth.classic??-1:-1}
  artLevel(i){return spiritLevel(this.form,this.s.practice[i])}
  get companionName(){return BeastTitles[this.artLevel(2)]}
@@ -558,9 +560,10 @@ class Adventure{
  this.emit('beastHit',{b,target,aoe,stage})
  for(let m of [...this.mobs]){
  if(m.dead||m!==target&&(!aoe||dist(target,m)>beastRadius(stage)||!this.land.clear(target,m)))continue
- this.hit(m,Math.round(power*this.atk*this.factor(2)*(this.empowered()?1.5:1)),aoe)
+ const resist=m.overlord&&this.expedition?.depth>=3 ? .67 : 1
+ this.hit(m,Math.round(power*this.atk*this.factor(2)*(this.empowered()?1.5:1)*resist),aoe)
  }
- if(this.empowered()&&aoe)this.hp=Math.min(this.max,this.hp+this.max*.035)
+ if(this.empowered()&&aoe)this.hp=Math.min(this.max,this.hp+this.max*(this.expedition ? .009 : .035))
  }
  }
  aim(){
@@ -650,8 +653,8 @@ class Adventure{
  if(this.chasing){this.target=this.chasing;return}
  this.cds[0]=.32;this.strike=.22;this.emit(j?'miss':'cut',h);return
  }
- if(i===3)this.rage=0
- this.cds[i]=this.job.cd[i]
+ if(i===3)this.rage=this.traits.rage
+ this.cds[i]=this.job.cd[i]*(1-(i===4?Math.min(.6,this.traits.dash):i?this.traits.haste:0))
  if(i!==0||m)this.train(i)
  let mult=this.factor(i),stage=this.artLevel(i)
  if(i===4){
@@ -670,7 +673,7 @@ class Adventure{
  if(i===1){
  if(this.contest)this.contest.guardAt=this.clock
  if(this.s.relic===1)for(let e of this.mobs)if(!e.dead&&dist(h,e)<4)e.stopped=3
- this.guard=[2.7,4,1.6][j]*mult;this.hp=Math.min(this.max,this.hp+this.max*[.2,.1,.4][j]*mult)
+ this.guard=[2.7,4,1.6][j]*mult;this.hp=Math.min(this.max,this.hp+this.max*(this.expedition?.depth>=3?[.2,.1,.24]:[.2,.1,.4])[j]*mult)
  this.emit('block',h);if(j===2)this.emit('heal',h);return
  }
  this.strike=i===3?.55:.24
@@ -684,7 +687,7 @@ class Adventure{
  }
  if(j){this.rage=Math.min(100,this.rage+10);return}
  }
- let center=j&&m?m:h,crit=this.combo%5===0||rnd()<.17+this.mods[4]*.04
+ let center=j&&m?m:h,crit=this.combo%5===0||rnd()<.17+this.traits.crit+this.mods[4]*.04
  let damage=0,list=[]
  const around=(p,r)=>this.mobs.filter(e=>!e.dead&&dist(p,e)<r&&this.land.clear(p,e))
  if(!j){
@@ -700,7 +703,7 @@ class Adventure{
  return angles.some(t=>dx*Math.cos(t)+dy*Math.sin(t)>-.6&&Math.abs(dx*Math.sin(t)-dy*Math.cos(t))<1.4)
  })
  damage=(36600+this.mods[3]*2300)*(this.empowered()?1.5:1)
- if(list.length&&this.empowered())this.hp=Math.min(this.max,this.hp+this.max*.12)
+ if(list.length&&this.empowered())this.hp=Math.min(this.max,this.hp+this.max*(this.expedition ? .05 : .12))
  this.emit('cleave',{...h,a,angles,reach})
  }else{list=around(h,skillRange(0,stage));damage=67500;this.emit('ultimate',h)}
  }else if(i===0){
@@ -836,6 +839,7 @@ class Adventure{
  s.gold+=o.gold;s.jade+=o.jade;s.xp+=o.xp
  if(s.xp>=cost(s.level)){s.xp-=cost(s.level);s.level++;this.rerate();this.hp=this.max;this.emit('level',s.level)}
  if(!g)return
+ rememberGear(s,g)
  s.drops++;let id=itemId(g),old=s.equipped[g.slot]
  let soul=this.growth.soul,prev=this.stars[g.slot],before=this.resolve
  soul[g.slot]+=g.grade+1
@@ -942,7 +946,7 @@ class Adventure{
  }
  harm(d,m){
  if(this.invul>0||this.wait>0||this.stun>0)return
- let taken=Math.round(d*(this.guard>0?.12:1)*(this.s.pet===6?.84:1))
+ let taken=Math.round(d*(1-this.traits.guard)*(this.guard>0?.12:1)*(this.s.pet===6?.84:1))
  this.hp-=taken;this.rest=3
  this.emit('hurt',taken)
  if(this.hp<=0&&this.s.relic===2&&this.s.seconds-this.s.revivedAt>120){
@@ -954,7 +958,7 @@ class Adventure{
  else this.emit('message','力竭 · 3 秒後回營復活')
  if(this.social.duel)this.social.finishPK(false)
  }else if(this.hp<this.max*.42&&this.healCd<=0){
- this.healCd=15;this.hp=Math.min(this.max,this.hp+this.max*.44);this.emit('heal')
+ this.healCd=15;this.hp=Math.min(this.max,this.hp+this.max*(this.expedition ? .22 : .44));this.emit('heal')
  }
  }
  zone(p,rad,d,seconds,kind=0,m=null){
@@ -1120,13 +1124,14 @@ class Adventure{
  if(m.boss){this.leaderStrike(m,true);return}
  m.attacking=.24;m.swing=1.85+rnd()*.6
  let d=this.scale*(m.elite?820:405)*(this.s.hard?1.25:1)
+ if(m.sentinel)d=this.max*(m.ranged?.095:.07)
  if(m.ranged)this.zone(h,.87,d,.66,1,m)
  else this.harm(d,m)
  }
  }
  if(m.elite&&!m.boss&&d<5&&m.cd<=0){
  m.cd=5.7
- this.zone(h,1.9,this.scale*1260,1.6,0,m)
+ this.zone(h,1.9,m.sentinel?this.max*.115:this.scale*1260,1.6,0,m)
  }
  }
  frontier(dt){
@@ -1163,7 +1168,7 @@ class Adventure{
  for(let k of ['invul','guard','strike','healCd','repath','rest','petCd'])this[k]=Math.max(0,this[k]-dt)
  for(let i=0;i<5;i++)this.cds[i]=Math.max(0,this.cds[i]-dt)
  if(this.clock-this.lastHit>2.6)this.combo=0
- if(!this.rest)this.hp=Math.min(this.max,this.hp+dt*this.max*.06)
+ if(!this.rest)this.hp=Math.min(this.max,this.hp+dt*this.max*(this.expedition ? .009 : .06))
  for(let i=this.pickups.length-1;i>=0;i--){
  let o=this.pickups[i];o.age+=dt
  if(o.age>.82&&dist(h,o)<7||o.age>3){this.collect(o);this.pickups.splice(i,1)}

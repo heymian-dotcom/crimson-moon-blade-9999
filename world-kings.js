@@ -7,6 +7,7 @@ const lordBadge=i=>i===3?'crest6':'crest'+i
 const lordClanColor=i=>GuildColors[i]||'#f7d17c'
 const lordBanners=z=>z.rank.length>1?z.rank.map(t=>GuildNames[t.guild].slice(0,2)).join('、'):GuildNames[z.leader]
 function lordBook(g){
+ if(g.expedition)return g.expedition.book
  return g.s.worldKings??={epoch:Date.now(),salt:Math.floor(Math.random()*1000000),maps:{}}
 }
 function lordNow(g){
@@ -106,7 +107,7 @@ function lordSample(g,n,at=lordNow(g),gate=false){
 // Normalise damage and health so a loadout change cannot heal a wounded king.
 // Keep at most one entry per map. No rewards are paid by the background model.
 function saveLord(f){
- if(!f||f.gate||!f.world)return
+ if(!f||f.expedition||f.gate||!f.world)return
  const {g,world:w,boss:b}=f
  const book=lordBook(g),at=lordNow(g)
  const active=lordRound(g,w.n,at)

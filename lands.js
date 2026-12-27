@@ -190,3 +190,61 @@ function updateMantle(growth,form){
  growth.unlocked=Math.min(3,turns)
  return form>=mantleStart&&growth.phase?8+growth.phase:form
 }
+
+// Each route has an attack sequence, two seals, a six-piece family per class
+// and two complementary bonuses. IDs 0..5 stay reserved for the original sets.
+const HuntTraits=[
+ ['攻擊 +12%', 'atk',.12],['技能冷卻 −15%','haste',.15],['氣血 +18%','hp',.18],
+ ['暴擊率 +14%','crit',.14],['步速 +18%','move',.18],['受傷 −12%','guard',.12],
+ ['閃避冷卻 −40%','dash',.4],['吸血 +0.6%','drain',.006],['絕技留 30 怒','rage',30]
+]
+const Outlands=[
+ ['熔金鑄場','開山獄主','熔獄','#ff6f24','rain claw fire wheel',0,2,0,5],
+ ['赤砂蟲巢','血鐮螳后','血鐮','#ff3252','pincer lane claw fan',1,4,3,1],
+ ['火麟古道','燎原麟王','踏焰','#ffab26','train fire rain lane',2,1,4,8],
+ ['萬年冰隙','裂冰熊祖','冰魄','#76ccff','claw fire wheel lane',3,0,2,5],
+ ['雪月神殿','凝霜巫后','霜華','#82efff','wheel sword mirage tide',4,3,1,6],
+ ['白骨雪原','馱城巨象','象牙','#b8caff','train tide claw rain',5,1,5,8],
+ ['沉船古港','溺海大將','滄浪','#18c8b9','tide pincer lane claw',1,5,5,1],
+ ['無明海溝','噬星燈魚','吞星','#b884ff','fire wheel tide pincer',3,4,7,3],
+ ['引魂渡口','提燈鬼使','幽燈','#44ffb4','mirage rain tide sword',5,2,1,8],
+ ['蠍尾石窟','鎏金蠍帝','穿雲','#f19833','pincer sword claw fire',0,5,3,6],
+ ['日輪王庭','金翎隼皇','日冕','#ffd444','wheel fan fire train',2,4,8,0],
+ ['沙葬祭壇','碧毒蛇母','蝕骨','#cbee42','rain mirage pincer tide',4,0,7,4],
+ ['枯榮密林','千根木尊','枯榮','#86d552','rain tide claw train',3,2,2,7],
+ ['落櫻長廊','緋扇劍姬','飛櫻','#ff85bf','mirage wheel lane sword',4,5,6,3],
+ ['鹿鳴仙谷','翠角靈君','青嵐','#69ffcf','train fan tide wheel',1,2,4,1],
+ ['風雷雲頂','天罰白虎','雷牙','#579cff','lane pincer train fire',2,3,6,0],
+ ['鎮魔天門','四臂法相','梵天','#a85fff','wheel claw rain sword',5,0,5,7],
+ ['空明帝座','金冠天魔','耀世','#ffe89c','sword train mirage wheel',0,4,0,3]
+].map(([map,boss,set,hue,deck,a,b,x,y],id)=>({
+ id,map,boss,set,region:Math.floor(id/3),deck:deck.split(' '),seals:[a,b],
+ traits:[HuntTraits[x],HuntTraits[y]],tone:{name:set,hue,edge:hue,shine:'#fff3ce'}
+}))
+Jobs.forEach((j,i)=>j.names.push(...Outlands.map(r=>r.set+['戰魂','星術','真靈'][i])))
+const setCount=Jobs[0].names.length
+function rememberGear(s,g,job){
+ if(!g)return
+ const book=s.codex[g.job??job??s.job],id=g.set*6+g.slot
+ if(!book[id]||book[id].power<g.power)book[id]={power:g.power,grade:g.grade,rank:g.rank}
+}
+// The codex records discoveries only. Never restore a sold or stolen item
+// from history. Old loadouts are inactive until the player switches class.
+function catalogGear(s){
+ s.codex??=Jobs.map(()=>({}))
+ for(const j of [0,1,2]){
+  const kit=j===s.job?s:s.loadouts[j]
+  if(kit)for(const g of [...Object.values(kit.library||{}),...kit.equipped,...kit.bag])rememberGear(s,g,j)
+ }
+ for(const v of s.company?.loot||[])rememberGear(s,v.gear,v.job)
+}
+function wornTraits(sets){
+ const bonuses={atk:0,haste:0,hp:0,crit:0,move:0,guard:0,dash:0,drain:0,rage:0}
+ for(let i=6;i<sets.length;i++){
+  if(sets[i]<2)continue
+  const r=Outlands[i-6]
+  if(sets[i]>=4)bonuses.tone=r.tone
+  for(const [,key,value] of r.traits.slice(0,sets[i]>=4?2:1))bonuses[key]+=value
+ }
+ return bonuses
+}

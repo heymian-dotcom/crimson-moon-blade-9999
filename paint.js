@@ -467,6 +467,7 @@ class Painter{
  const depth=dist(hero,o),bob=Math.sin(t*3+x*.002)*u*.022
  if(type===0){
  let alpha=o.y>hero.y&&o.y-hero.y<o.w*1.1&&Math.abs(o.x-hero.x)<o.w*.49?.34:1
+ if(g.expedition&&dist(o,g.contest.boss)<o.w*.9+2)alpha=.18
  this.shadow(x,y-u*.13,o.w*u*.53)
  this.img(typeof o.kind==='string'?o.kind:'a'+o.kind,x,y,o.w*u,o.flip,alpha)
  if([0,1,8,21,23,25].includes(o.kind))this.light(x,y-.53*u,u*.8,'#ff7618')
@@ -478,12 +479,13 @@ class Painter{
  const dash=o.attacking>0?o.face*u*Math.sin(o.attacking/.34*3.14)*.26:0
  this.shadow(x,y,.67*u)
  this.ellipse(x,y,u*.54,u*.19,color+'21',color+(selected?'ff':'b5'),selected?2:1.2)
- this.peerSprite(o,x+dash,y-wave,width,depth<.8?.64:1,t)
+ const nearBoss=g.expedition&&g.contest.alive&&!selected&&dist(o,g.contest.boss)<2.15
+ this.peerSprite(o,x+dash,y-wave,width,nearBoss?.47:depth<.8?.64:1,t)
  if(o.flash>0)this.light(x,y-width*.51,u*.62,'#ffbb6f')
  if(o.poison>0)this.light(x,y-width*.38,u*.75,'#43fa73')
  if(o.stopped>0)this.ellipse(x,y-.66*u,.64*u,.78*u,'#83cfff55','#beefff',1)
  const title=o.reinforcement?'援 · ':o.outpost?guildTag(g.s,o.guild).slice(0,2)+' · ':o.invader?(o.pack.length?'寶 · ':o.side===-1?'PK · ':guildTag(g.s,o.guild).slice(0,2)+' · '):!war&&!duel&&(g.social.data.claims[o.id]||g.social.parcel(o.id))?'奪寶 · ':party?'◆':!o.side&&o.guild===g.social.clan?'盟 · ':''
- if(!o.invader||!o.pack.length&&!o.hold)tag(x,by,color,title+o.name,o.outpost?.life??o.life/o.max,selected,party)
+ if(!nearBoss&&(!o.invader||!o.pack.length&&!o.hold))tag(x,by,color,title+o.name,o.outpost?.life??o.life/o.max,selected,party)
  }else if(type===12){
  this.shadow(x,y,u*2.9)
  this.img('fort0',x,y,5.7*u,false,hero.y<o.y?.58:1)
@@ -502,13 +504,13 @@ class Painter{
  this.img(type===13?(war.stage===2?!war.defend:war.defend)?'fort6':'fort7':'fort8',x,y,u*(type===13?2.55:2.8),false,depth<1.45?.57:1)
  if(active)names.push(()=>this.label((type===13?'戰旗':'王座')+' · '+Math.floor(war.hold)+'/'+(type===13?'8':'15'),x,y-u*2.7,'#ffe299',font*1.07,true))
  }else if(type===1){
- let width=(o.overlord?3.85:o.boss?3.15:o.elite?1.95:1.37)*u,selected=g.target===o
+ let width=(o.overlord?(g.expedition?4.35:3.85):o.boss?3.15:o.elite?1.95:1.37)*u,selected=g.target===o
  if(selected||o.elite)this.ellipse(x,y,.48*width,.18*width,'#e9322020',o.boss?'#ff6730':selected?'#fff7ac':'#e25af0',2)
  this.shadow(x,y,.54*width)
  let dx=o.attacking?o.face*u*.22:0,dy=o.moving?Math.abs(Math.sin(t*10+o.uid))*.085*u:bob
  if(o.elite)this.light(x,y-width*.35,width*.57,o.boss?'#ff3606':'#c040fa')
  if(o.boss)this.strikes.leader(o,x,y,width,dy)
- else this.img('m'+o.id,x+dx,y-dy,width,o.face===1)
+ else this.img(o.sprite&&this.assets[o.sprite] ? o.sprite : 'm'+o.id,x+dx,y-dy,width,o.face===1)
  if(o.poison>0){this.light(x,y-width*.45,width*.56,'#15ef75');this.ellipse(x,y,width*.48,width*.15,'#53ff3a35','#5fff95')}
  if(o.stopped>0)this.ellipse(x,y-width*.4,width*.54,width*.55,'#6fddff5e','#bfeaff',1.5)
  if(o.flash>0)this.light(x,y-width*.43,width*.4,'#fff4b2')
@@ -548,6 +550,14 @@ class Painter{
  this.img('n'+g.s.pet,x,y-u*.12+bob*2,.84*u,g.face===1)
  }else{
  let move=g.moving&&!g.stun,pose=g.strike>0?3:move?1+Math.floor(t*9)%2:0
+ if(g.traits?.tone){
+  const hue=g.traits.tone.hue
+  this.ellipse(x,y,u*1.24,v*.83,hue+'1a',hue+'bf',2)
+  for(let k=0;k<3;k++){
+   const a=t*2.3+k*Math.PI*2/3
+   this.flare(x+Math.cos(a)*u*1.24,y+Math.sin(a)*v*.83,u*.145,hue)
+  }
+ }
  this.dress(x,y,u,t,g.s.job,g.costume,g.form,pose,g.face,!!g.s.equipped[4],g.s.equipped[0]?g.stars[0]+g.s.forge[0]:0,g.stun?.32:1)
  this.barrier(x,y,u,t)
  names.push(()=>{const ny=y-u*(1.96+g.form*.035)
