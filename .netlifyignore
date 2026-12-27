@@ -3,3 +3,6 @@
 .netlify
 tests
 README.md
+
+node_modules
+netlify/functions

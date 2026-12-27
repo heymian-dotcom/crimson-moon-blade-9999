@@ -1,0 +1,150 @@
+'use strict'
+// Only the random access capability and an authenticated encrypted box go
+// to the server. The reader code, local pairing and backups stay separate.
+const HeroArchive=(()=>{
+ const alphabet='0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+ const utf8=new TextEncoder()
+ const api='https://crimson-moon-blade-9999.netlify.app/api/game-save'
+ const format=s=>s.match(/.{1,4}/g).join('-')
+ const newCode=()=>format(Array.from(crypto.getRandomValues(new Uint8Array(28)),n=>alphabet[n&31]).join(''))
+ function parseCode(input){
+  const text=input.trim().split('#save=').pop().replace(/[\s-]/g,'').toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1')
+  if(text.length!==28||Array.from(text).some(c=>!alphabet.includes(c)))throw Error('code')
+  return format(text)
+ }
+ const to64=bytes=>{
+  let text=''
+  for(let i=0;i<bytes.length;i+=8192)text+=String.fromCharCode(...bytes.subarray(i,i+8192))
+  return btoa(text)
+ }
+ const from64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+ const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
+ async function derive(code){
+  if(!globalThis.crypto?.subtle)throw Error('crypto')
+  const k=await crypto.subtle.importKey('raw',utf8.encode(parseCode(code)),'HKDF',false,['deriveBits','deriveKey'])
+  const settings=label=>({name:'HKDF',hash:'SHA-256',salt:utf8.encode('crimson-moon-save-v1'),info:utf8.encode(label)})
+  return {
+   access:hex(await crypto.subtle.deriveBits(settings('slot'),k,256)),
+   cipher:await crypto.subtle.deriveKey(settings('payload'),k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+  }
+ }
+ async function seal(cipher,raw){
+  const bytes=utf8.encode(raw)
+  if(bytes.length>280000)throw Error('size')
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},cipher,bytes)
+  return 'v1.'+to64(iv)+'.'+to64(new Uint8Array(data))
+ }
+ async function unseal(cipher,box){
+  try{
+   const [v,iv,data]=box.split('.')
+   if(v!=='v1')throw Error('version')
+   return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:from64(iv)},cipher,from64(data)))
+  }catch{throw Error('invalid')}
+ }
+ async function call(payload,urgent=false){
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),18000)
+  try{
+   const body=JSON.stringify(payload)
+   const response=await fetch(api,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+    headers:{'Content-Type':'application/json'},body,signal:abort.signal,keepalive:urgent&&body.length<=60000})
+   if(response.status===413)throw Error('size')
+   if(response.status===429)throw Error('rate')
+   if(!response.ok)throw Error('offline')
+   const r=await response.json()
+   if(r.status==='same'&&payload.op==='read'&&payload.revision)return null
+   if(r.status==='conflict'||r.status==='missing')throw Error(r.status)
+   if(r.status!=='ok'||typeof r.revision!=='string'||!Number.isFinite(r.when))throw Error('offline')
+   return r
+  }finally{clearTimeout(timer)}
+ }
+ async function upload(code,revision,raw,urgent=false){
+  const {access,cipher}=await derive(code)
+  const r=await call({access,op:'write',revision,box:await seal(cipher,raw)},urgent)
+  return {code,revision:r.revision,when:r.when}
+ }
+ async function download(code,revision=null){
+  const {access,cipher}=await derive(code)
+  const r=await call({access,op:'read',revision})
+  if(!r)return null
+  const raw=await unseal(cipher,r.box)
+  return {raw,pair:{code,revision:r.revision,when:r.when}}
+ }
+ // Reject malformed saves before they can touch localStorage, the HUD or
+ // the active character. A test load runs only on a throwaway copy.
+ function validate(raw){
+  function need(ok){if(!ok)throw Error('invalid')}
+  const record=o=>o&&typeof o==='object'&&!Array.isArray(o)
+  const int=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max
+  const mapOf=(o,check)=>record(o)&&Object.values(o).every(v=>check(v))
+  const list=(a,n,check)=>Array.isArray(a)&&a.length===n&&a.every(v=>check(v))
+  function inspect(item,depth=0){
+   need(depth<=22)
+   if(item===null||typeof item==='boolean')return
+   if(typeof item==='string'){need(item.length<3000&&!/[<>"'\x00]/.test(item));return}
+   if(typeof item==='number'){need(Number.isFinite(item)&&Math.abs(item)<=Number.MAX_SAFE_INTEGER);return}
+   for(const [k,v] of Object.entries(item)){
+    need(!['__proto__','constructor','prototype'].includes(k)&&!/["'<>&]/.test(k))
+    inspect(v,depth+1)
+   }
+  }
+  function gear(g){
+   return record(g)&&int(g.slot,5)&&int(g.set,setCount-1)&&int(g.grade,5)&&int(g.job??0,2)&&int(g.mod,5)&&int(g.power)&&int(g.rank)
+  }
+  function kit(v){
+   need(record(v)&&list(v.equipped,6,g=>g===null||gear(g))&&list(v.forge,6,int)&&list(v.practice,5,int))
+   need(Array.isArray(v.bag)&&v.bag.every(gear)&&mapOf(v.library,gear))
+   need(list(v.autoSkills,5,n=>typeof n==='boolean'))
+  }
+  try{
+   need(typeof raw==='string'&&raw.length<=1500000)
+   const s=JSON.parse(raw)
+   need(record(s)&&s.v===2&&s.chosen===true&&int(s.job,2)&&int(s.n,35)&&int(s.level)&&s.level>0)
+   need(typeof s.raid==='boolean'&&typeof s.hard==='boolean'&&Number.isFinite(s.seconds))
+   need(['gold','jade','k','boss','drops','xp'].every(k=>int(s[k]))&&(!s.hard||s.raid))
+   inspect(s)
+   kit(s)
+   need(record(s.loadouts)&&record(s.quests))
+   for(const k of Object.keys(s.loadouts)){need(/^[012]$/.test(k));kit(s.loadouts[k])}
+   for(const [k,q] of Object.entries(s.quests)){
+    // A guard wave is spawned during load. Bound it before constructing the world.
+    need(/^[fdh]\d{1,2}$/.test(k)&&Number(k.slice(1))<36&&int(q.step,k[0]==='f'?6:8)&&
+     int(q.count)&&int(q.sub,128)&&list(q.bless,3,int)&&int(q.wins)&&Array.isArray(q.found))
+   }
+   if(s.studies)need(mapOf(s.studies,p=>list(p,5,int)))
+   if(s.growth)need(mapOf(s.growth,p=>list(p.soul,6,int)))
+   if(s.autoGrow)need(['reserve','spent','jade','forged','trained'].every(k=>int(s.autoGrow[k]))&&
+    ['forge','study'].every(k=>typeof s.autoGrow[k]==='boolean'))
+   if(s.codex)need(list(s.codex,3,c=>mapOf(c,v=>int(v.power)&&int(v.grade,5)&&int(v.rank))))
+   if(s.bestiary)need(mapOf(s.bestiary,v=>int(v.kills)))
+   if(s.company){
+    const d=s.company
+    need(Array.isArray(d.team)&&d.team.every(i=>int(i,WarriorNames.length-1))&&list(d.marks,4,int)&&
+     Array.isArray(d.log)&&Array.isArray(d.loot)&&d.loot.every(v=>gear(v.gear))&&list(d.roster,WarriorNames.length,record)&&
+     typeof d.custom==='string'&&/^[\u3400-\u9fffA-Za-z0-9]{0,8}$/.test(d.custom))
+   }
+   if(s.worldKings)need(Number.isFinite(s.worldKings.epoch)&&record(s.worldKings.maps))
+   if(s.hunts)need(mapOf(s.hunts,v=>record(v.depth)&&record(v.wins)&&mapOf(v.days,Array.isArray)&&int(v.orders)))
+   if(s.pendingDrops)need(Array.isArray(s.pendingDrops)&&s.pendingDrops.every(o=>record(o)&&(!o.g||gear(o.g))&&
+    (o.claimed||['gold','jade','xp'].every(k=>int(o[k])))))
+   if(s.away)need(int(s.away.mode,2)&&int(s.away.time))
+   const g=new Adventure(JSON.parse(raw))
+   need(g.land&&g.s.n===s.n&&Number.isFinite(g.rating)&&Number.isFinite(g.resolve)&&g.job)
+   return s
+  }catch{throw Error('invalid')}
+ }
+ const digest=async raw=>hex(await crypto.subtle.digest('SHA-256',utf8.encode(raw)))
+ async function pack(raw){
+  validate(raw)
+  return JSON.stringify({format:'crimson-save-1',state:raw,checksum:await digest(raw)})
+ }
+ async function unpack(file){
+  try{
+   const data=JSON.parse(file)
+   if(data.format!=='crimson-save-1'||typeof data.state!=='string'||await digest(data.state)!==data.checksum)throw Error()
+   validate(data.state)
+   return data.state
+  }catch{throw Error('invalid')}
+ }
+ return {newCode,parseCode,upload,download,validate,pack,unpack}
+})()
