@@ -922,7 +922,7 @@ class Adventure{
  this.cds[i]=this.job.cd[i]*(1-(i===4?Math.min(.6,this.traits.dash):i?this.traits.haste:0))
  if(i===4&&this.divine.empowered===4)this.cds[i]*=.5
  if(i===0&&this.divine.empowered===5)this.cds[i]*=.65
- if(!i&&this.auto)this.cds[i]=Math.max(.01,this.cds[i]-(this.overrun||0))
+ if(!i&&this.auto)this.cds[i]=Math.max(.01,this.cds[i]-(this.overrun||0)-.05)
  if(i!==0||m)this.train(i)
  let mult=this.factor(i),stage=this.artLevel(i)
  if(i===2||i===3)mult*=this.divine.skillBonus
@@ -1064,6 +1064,7 @@ class Adventure{
  if(m.side!==-1&&!m.structure)return
  if(m.poison>0)d=Math.round(d*1.22)
  const war=this.social.war
+ if(!ally&&(this.social.street?.battle||war||this.social.duel))d=Math.round(d*BotBrain.ratio(this.atk/BotBrain.budget(this)))
  if(war?.boost>0)d=Math.round(d*1.42)
  if(this.social.duel?.open>0)d=Math.round(d*1.38)
  m.life-=d;m.flash=.12
@@ -1285,7 +1286,7 @@ class Adventure{
  if(this.contest)this.contest.knockout(m)
  else if(!streetDefeat&&!this.social.duel?.round)this.emit('message','力竭 · 3 秒後回營復活')
  if(this.social.duel)this.social.finishPK(false)
- }else if(this.hp<this.max*.42&&this.healCd<=0){
+ }else if(this.hp<this.max*.42&&this.healCd<=0&&!this.social.street?.battle){
  this.healCd=15;this.hp=Math.min(this.max,this.hp+this.max*(this.expedition ? .22 : .44));this.emit('heal')
  }
  }
@@ -1635,7 +1636,7 @@ class Adventure{
  this.overrun=this.cds[0]>0?Math.max(0,dt-this.cds[0]):0
  for(let i=0;i<5;i++)this.cds[i]=Math.max(0,this.cds[i]-dt)
  if(this.clock-this.lastHit>2.6)this.combo=0
- if(!this.rest&&!this.social.duel?.round)this.hp=Math.min(this.max,this.hp+dt*this.max*(this.expedition ? .009 : .06))
+ if(!this.rest&&!this.social.duel?.round&&!this.social.street?.battle)this.hp=Math.min(this.max,this.hp+dt*this.max*(this.expedition ? .009 : .06))
  for(let i=this.pickups.length-1;i>=0;i--){
  let o=this.pickups[i];o.age+=dt
  if(o.age>.82&&dist(h,o)<7||o.age>3){this.collect(o);this.pickups.splice(i,1)}

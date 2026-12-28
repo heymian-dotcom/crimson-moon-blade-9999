@@ -7,7 +7,7 @@ function redLobby(id){
  open('野外自由 PK','<div class="streetIntro">'+panorama('街頭開紅','同一張地圖 · 電腦行會混戰')+
  (possible&&v?'<div class="flex rival"><img src="hero'+v.icon+'.webp"><div><h2>'+v.name+' · '+Jobs[v.job].name+'</h2><small>'+guildTag(S,v.guild)+'　距離 '+Math.ceil(dist(G.hero,v))+' 格</small><br><small class="good">掉落 '+gearTitle(prize)+' · '+DivineArts[prize.sigil].short+'</small></div></div>':'')+
  '<p>點敵會玩家追斬，對方會叫人報仇。撳「召援」叫'+(F.clan<0?'兩名散人':'最多四位同門')+'幫拖。同門同隊友受保護。</p>'+
- '<div class="risk">被敵會玩家擊敗會跌一件身上裝備。斬返對方可以取回，亦可以用 500 金幣贖回。交戰中收刀要撐住 4 秒。</div>'+
+ '<div class="risk">被敵會玩家擊敗會跌一件身上裝備。斬返對方可以取回，亦可以按戰力付贖金取回。交戰中收刀要撐住 4 秒。</div>'+
  (possible?(v?main('redStart:'+v.id,'接受風險 · 開紅追斬 '+v.name):'')+button('redStart','開紅 · 自己點人'):'<p>返到野外，復活同結算之後先可以開紅。</p>')+
  (S.raid?button('redOutside','返回野外'):'')+
  '<div class="redLedger"><div><b>'+(rec.kills||0)+'</b>擊敗</div><div><b>'+(rec.best||0)+'</b>最高連斬</div><div><b>'+(rec.clears||0)+'</b>清場</div></div>'+
@@ -23,7 +23,7 @@ function redReport(){
  '<small>地上裝備會自動收入背包。集火會追擊你揀嘅人，護駕會叫同門跟住你。開紅會維持到收刀、戰敗或離開地圖。</small>'+
  (b.called?'':main('redCall','召援 · 叫兄弟清場'))+
  r.enemies.map(v=>entry('redPick:'+v.id,'hero'+v.icon,v.name+' · '+v.street.role+' '+Math.ceil(v.life/v.max*100)+'%',gearTitle(v.street.gear)+' · '+DivineArts[v.street.gear.sigil].name,'追斬')).join('')+
- main('close','繼續戰鬥')+button('redOff','收刀撤退'),'redReport')
+ (b.drank?'':button('redDrink','金瘡藥 · 回復 30%'))+main('close','繼續戰鬥')+button('redOff','收刀撤退'),'redReport')
 }
 function redAction(k,i){
  const F=G.social,r=F.street,b=r.battle
@@ -50,7 +50,7 @@ function redAction(k,i){
  }
  if(!b)return false
  if(['close','sound','mini'].includes(k))return false
- if(k==='redCall'){
+ if(k==='redDrink'){r.drink()}else if(k==='redCall'){
   if(b.called)toast('已召援 · 每場一次')
   else r.rally()
  }else if(k==='redOrder'){

@@ -1,4 +1,10 @@
 'use strict'
+class BotBrain {
+ static budget(g){return 1+.17*g.tier}
+ static ratio(n){return clamp(n**.625,.55,1.8)/n}
+ static foe(g,list,v,eligible=()=>true){return g.nearest(list,v,t=>!t.dead&&eligible(t))}
+ static ransom(item,tier){return tier<2?500:Math.round(500+item.power*(12+tier))}
+}
 const GuildNames=['赤虎盟','蒼龍會','碧羽堂']
 const GuildColors=['#ff9872','#85caff','#89efba']
 const WarriorNames='孤城客 紅袖夜行 斬風 刀下留情 小魚仙 秋水 道玄 天涯過客 流星雨 金刀王 不醉無歸 青衣客 煙雨江南 風滿樓 我係大佬 雪無痕 逆水行舟 霜月 阿七 龍城老兵 飛雲 夜半打鐵 紫電 真武'.split(' ')
@@ -120,7 +126,7 @@ class Fellowship{
   this.s.equipped[gear.slot]=null
   const copy=this.s.library[index]
   if(sameEquipment(copy,gear))delete this.s.library[index]
-  this.data.loot.push({job:this.s.job,id:v.id,gear})
+  this.data.loot.push({job:this.s.job,id:v.id,gear,fee:BotBrain.ransom(gear,this.g.tier)})
   this.g.rerate()
   return gear
  }
@@ -162,7 +168,7 @@ class Fellowship{
   g.hp=Math.ceil(g.max*hp);g.healCd=60;g.zones=[];g.target=v;g.combo=0
   g.resetClass();g.resetEdge()
   v.side=-1;v.attack=1;v.cast=1.45;v.force=.8+round*.115
-  v.life=v.max=Math.round(g.atk*(162000+round*39000))
+  v.life=v.max=Math.round(BotBrain.budget(g)*(162000+round*39000))
   g.emit('enter')
   return true
  }
@@ -202,7 +208,7 @@ class Fellowship{
  g.cancel();g.walls=[];g.zones=[];g.guard=0
  this.duel={v,seconds:90,mobs:g.mobs}
  const challenge=v.id%6
- const factor=clamp(g.atk*.68+g.scale*.32,g.atk*.68,g.atk*1.15)
+ const factor=BotBrain.budget(g)
  v.max=v.life=Math.round(factor*(195000+46500*challenge))
  v.force=RivalThreat[challenge]
  Object.assign(v,{side:-1,flash:0,attack:.6,cast:2,stopped:0,path:[],goal:null,poison:0,dead:0,origin:point(v.x,v.y)})
@@ -249,8 +255,8 @@ class Fellowship{
  }
  reclaim(index,free=false){
  let v=this.data.loot[index],s=this.s
- if(!v||v.job!==s.job||!free&&s.gold<500)return
- if(!free)s.gold-=500
+ if(!v||v.job!==s.job||!free&&s.gold<(v.fee||500))return
+ if(!free)s.gold-=v.fee||500
  this.data.loot.splice(index,1)
  let m=v.gear,i=itemId(m)
  const previous=s.library[i]
@@ -339,14 +345,14 @@ class Fellowship{
  if(team){
  let target=g.target
  let leader=target&&!target.dead&&!target.player&&dist(target,h)<7?target:null
- v.goal=leader||g.nearest(g.mobs,h,m=>!m.dead&&!m.player&&dist(m,h)<(this.data.order===1?2:4.5)&&(!m.wild||m.alert>0))
+ v.goal=leader||BotBrain.foe(g,g.mobs,h,m=>!m.dead&&!m.player&&dist(m,h)<(this.data.order===1?2:4.5)&&(!m.wild||m.alert>0))
  }else{
  let wild=g.wild
  if(wild&&!wild.dead&&((v.id===8||v.id===17)&&this.thinkBoss>28||wild.alert>0&&v.id%5===0)){
  v.raidHunter=true;v.goal=wild
  }else{
  v.raidHunter=false
- let next=g.nearest(g.mobs,v,m=>!m.dead&&!m.quest&&!m.player&&!m.elite&&dist(m,v)<6.5&&dist(m,g.home)>3.8)
+ let next=BotBrain.foe(g,g.mobs,v,m=>!m.dead&&!m.quest&&!m.player&&!m.elite&&dist(m,v)<6.5&&dist(m,g.home)>3.8)
  if(next)v.goal=next
  else if(!v.goal||v.goal.life!==undefined||dist(v,v.goal)<1)v.goal=g.randPoint(6)
  }
@@ -516,7 +522,7 @@ class Fellowship{
  if(defend)L.start=point(c,29)
  g.land=L;g.title='赤沙城';g.hero={...L.start};g.home={...L.start};g.hp=g.max;g.invul=3;g.rage=100
  g.guard=0;g.stun=0;g.blizzard=0;g.cds.fill(0);g.nodes=[];g.mobs=[];g.pickups=[];g.zones=[];g.wild=null;g.target=null;g.escort=null;g.braziers=[];g.resetClass()
- let hp=Math.round((defend?2150000:2970000)*g.atk*(defend?1:1+difficulty*.45))
+ let hp=Math.round((defend?2150000:2970000)*BotBrain.budget(g)*(defend?1:1+difficulty*.45))
  w.gate={x:c,y:28,uid:999,life:hp,max:hp,name:'赤沙城門',elite:3,structure:true,dead:0,flash:0}
  if(!defend)g.mobs.push(w.gate);g.leader=null
  const team=D.team,allies=[...team]
@@ -529,12 +535,12 @@ class Fellowship{
  let p=L.closest(point(c+(i%5-2)*1.48,defend?(side===1?29+Math.floor(i/5)*1.4:37+Math.floor(i/5)*1.5):side===1?38+Math.floor(i/5)*1.2:i<4?30:i<8?20:8))
  let v=this.member(id,p)
  v.side=side;v.guild=side===1?this.clan:w.rival;v.party=team.includes(id);v.slot=i
- v.max=v.life=Math.floor((side===1?173000:198000*(1+.31*difficulty))*g.atk*(v.party?1.32:1))
+ v.max=v.life=Math.floor((side===1?173000:198000*(1+.31*difficulty))*BotBrain.budget(g)*(v.party?1.32:1))
  v.dead=0;this.list.push(v)
  if(side===-1)g.mobs.push(v)
  }
  }
- this.placeDrum();g.resetEdge();g.auto=1;g.emit('enter');this.log('戰鼓響起！'+guildTag(s,this.clan)+(defend?' 鎮守赤沙城':' 進攻赤沙城'))
+ this.placeDrum();g.resetEdge();g.auto=0;g.emit('enter');this.log('戰鼓響起！'+guildTag(s,this.clan)+(defend?' 鎮守赤沙城':' 進攻赤沙城'))
  return true
  }
  get waypoint(){
@@ -550,10 +556,10 @@ class Fellowship{
  let g=this.g,w=this.war,p=this.waypoint
  if(w.defend){
  let protect=w.stage===0?point(w.c,29):p
- let enemy=g.nearest(this.list,protect,v=>v.side<0&&!v.dead&&dist(v,protect)<5&&g.land.clear(v,protect))
+ let enemy=BotBrain.foe(g,this.list,protect,v=>v.side<0&&!v.dead&&dist(v,protect)<5&&g.land.clear(v,protect))
  return enemy||protect
  }
- let m=g.nearest(this.list,g.hero,v=>v.side<0&&!v.dead&&dist(v,g.hero)<(w.stage===0?4.5:3.2)&&g.land.clear(v,g.hero))
+ let m=BotBrain.foe(g,this.list,g.hero,v=>v.side<0&&!v.dead&&dist(v,g.hero)<(w.stage===0?4.5:3.2)&&g.land.clear(v,g.hero))
  if(w.stage&&dist(g.hero,p)>3.1)return p
  return m||p
  }
@@ -631,7 +637,7 @@ class Fellowship{
  v.attack-=dt;v.cast-=dt;v.attacking=Math.max(0,v.attacking-dt);v.flash=Math.max(0,v.flash-dt)
  if(v.stopped>0){v.stopped-=dt;return}
  if(!w.defend&&!ally&&((w.stage===0&&v.slot>=4)||(w.stage===1&&v.slot>=8))&&dist(h,v)>6)return
- let target=g.nearest(this.list,v,a=>a.side!==v.side&&!a.dead&&dist(v,a)<5.4&&L.clear(v,a))
+ let target=BotBrain.foe(g,this.list,v,a=>a.side!==v.side&&!a.dead&&dist(v,a)<5.4&&L.clear(v,a))
  if(!ally&&!g.stun&&dist(v,h)<5&&L.clear(v,h)&&(!target||dist(v,h)<dist(target,v)||v.slot%3===0))target=h
  if(ally&&w.command===1&&g.target&&!g.target.dead&&dist(g.target,v)<6&&L.clear(v,g.target))target=g.target
  if(!w.defend&&ally&&w.stage===0&&!target&&w.command!==2)target=w.gate
@@ -659,9 +665,9 @@ class Fellowship{
  const crit=v.cast<=0
  if(crit)v.cast=5
  if(target===h){
- g.harm(g.max*(crit?.128:.056)*(1+w.difficulty*.22),v)
+ g.harm(13750*BotBrain.budget(g)*(crit?.128:.056)*(1+w.difficulty*.22),v)
  }else{
- let damage=g.atk*(crit?18500:10200)*(ally?this.bonus:1.3+w.difficulty*.34)*(v.party?1.27:1)
+ let damage=BotBrain.budget(g)*(crit?18500:10200)*(ally?this.bonus:1.3+w.difficulty*.34)*(v.party?1.27:1)
  if(ally&&w.boost>0)damage*=1.42
  if(target.structure)damage*=.71
  target.life-=damage;target.flash=.12
@@ -673,7 +679,7 @@ class Fellowship{
  if(!w||w.volley>0||g.stun)return false
  const gateFirst=!w.stage&&!w.defend
  if(at&&(!Number.isFinite(at.x+at.y)||dist(at,g.hero)>10))return false
- let mark=at||(g.target&&!g.target.dead&&dist(g.target,g.hero)<7?g.target:gateFirst?w.gate:g.nearest(this.list,g.hero,e=>e.side===-1&&!e.dead))
+ let mark=at||(g.target&&!g.target.dead&&dist(g.target,g.hero)<7?g.target:gateFirst?w.gate:BotBrain.foe(g,this.list,g.hero,e=>e.side===-1&&!e.dead))
  if(!mark)mark=this.waypoint
  w.volley=18;w.fired++
  const center=point(mark.x,mark.y)
@@ -727,7 +733,7 @@ class Fellowship{
  if(won){
  D.wins++;D.tax+=3000*reward
  this.s.gold+=8000*reward;this.s.jade+=100*reward
- for(let i=0;i<6;i++){g.drop(g.hero,2);g.pickups.at(-1).trophy=true;let item=g.pickups.at(-1).g;item.slot=i;item.grade=5;item.power=Math.ceil(item.power*(1.15+w.difficulty*.18));prizes.push(item)}
+ for(let i=0;i<6;i++){g.drop(g.hero,2);g.pickups.at(-1).trophy=true;let item=g.pickups.at(-1).g;item.slot=i;item.grade=5;item.power=Math.min(Math.ceil((g.tier*8+32)*1.6),item.power);prizes.push(item)}
  }
  for(let o of g.pickups)g.collect(o)
  g.pickups=[]

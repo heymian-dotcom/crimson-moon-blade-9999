@@ -179,7 +179,7 @@ const SaveDesk=(()=>{
  }
  function showCode(fresh=false){
   const qr=qrcode(0,'M')
-  qr.addData('https://crimson-moon-blade-9999.netlify.app/?v=18.1#save='+link.code)
+  qr.addData('https://crimson-moon-blade-9999.netlify.app/?v=18.2#save='+link.code)
   qr.make()
   screen('私人讀檔碼',notice(fresh?'上傳成功 · 請保存讀檔碼':'')+
    hint('用新機相機掃一掃，或者複製下面嘅讀檔碼。')+

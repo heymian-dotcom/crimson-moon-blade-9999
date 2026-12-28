@@ -39,7 +39,7 @@ class StreetBattle{
   if(side<0)v.street.gear=this.spoils(v)
   v.side=side;v.outpost=null;v.stopped=0;v.poison=0;v.flash=0
   v.path=[];v.destination=v.goal=null;v.attack=.62;v.cast=1.2+(v.id%4)*.47
-  v.max=v.life=Math.round(g.atk*(side>0?148000:role==='首領'?329000:148000+12500*(v.id%6)))
+  v.max=v.life=Math.round(BotBrain.budget(g)*(side>0?148000:role==='首領'?329000:148000+12500*(v.id%6)))
   if(side<0&&!g.mobs.includes(v))g.mobs.push(v)
   return true
  }
@@ -152,24 +152,24 @@ class StreetBattle{
   if(ally&&b.orders===2&&dist(v,g.hero)>2.4){
    F.walk(v,g.hero,1.55,dt,4.7);return
   }
-  let mark=g.nearest(foes,v)
+  let mark=BotBrain.foe(g,foes,v)
   if(!mark)return
   if(ally&&b.orders===1)mark=this.focus()||mark
   if(!ally&&(captain||v.street.role==='仇')&&dist(v,g.hero)<7)mark=g.hero
   const tell=v.street.tell
   if(tell){
    if((tell.left-=dt)>0)return
-   v.street.tell=null;v.attack=1.27;v.cast=captain?3.8:5.8
+   v.street.tell=null;v.attack=1.27;v.cast=captain?2.52:3.6
    if(!v.job)Object.assign(v,tell.lanes[0].b)
    g.emit('rivalArt',tell)
    for(const foe of foes){
     if(!this.battle||foe.dead)continue
-    if(tell.lanes.some(l=>pathDistance(foe,l.a,l.b)<=l.r))this.deal(v,foe,captain?2.9:2.05)
+    if(tell.lanes.some(l=>pathDistance(foe,l.a,l.b)<=l.r))this.deal(v,foe,(captain?2.9:2.05)*2.4)
    }
    return
   }
   if(!F.walk(v,mark,v.job?3.6:1.66,dt,captain?4.4:v.job?3.3:3.85))return
-  if(!ally&&v.cast<=0&&(captain||v.street.role==='仇'||v.job===1)&&!this.enemies.some(a=>a.street.tell)){
+  if(!ally&&v.cast<=0&&!this.enemies.some(a=>a.street.tell)){
    const a=posePoint(v),p=posePoint(mark),lanes=[]
    if(v.job)lanes.push({a:p,b:p,r:v.job===1?1.8:2.1})
    else lanes.push({a,b:p,r:1.05})
@@ -179,10 +179,15 @@ class StreetBattle{
   if(v.attack>0)return
   F.swing(v,mark);this.deal(v,mark,captain?1.42:1)
  }
+ drink(){
+  const {g,battle:b}=this
+  if(!b||b.drank||g.stun||g.hp>=g.max)return false
+  b.drank=true;g.hp=Math.min(g.max,g.hp+.3*g.max);g.emit('heal');return true
+ }
  deal(v,target,mult){
   const g=this.g
-  if(target===g.hero){g.harm(g.max*(v.job===2?.046:.069)*mult,v);return}
-  const d=Math.round(g.atk*mult*(v.side>0?8900*this.F.bonus:14000))
+  if(target===g.hero){g.harm(13750*BotBrain.budget(g)*(v.job===2?.046:.069)*mult*1.27/BotBrain.ratio(g.max/(13750*BotBrain.budget(g))),v);return}
+  const d=Math.round(BotBrain.budget(g)*mult*(v.side>0?8900*this.F.bonus:14000))
   if(target.side<0)g.hit(target,d,false,false,true)
   else{
    target.life-=d;target.flash=.11
