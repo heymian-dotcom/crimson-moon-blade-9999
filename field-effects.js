@@ -53,6 +53,7 @@ function fieldGround(v,f){
   for(let ray of c.rays)z.track(v.screen(between(ray.start,ray.end,c.progress)),v.screen(ray.end),c.radius,age,c.k!=='lane')
  }else z.faultMark(q.x,q.y,c.radius,age,danger)
  ctx.restore()
+ for(const pos of c.zones||[c.mark])v.warningRing(pos,c.radius||1,c.interruptible)
 }
 function fieldFront(v,f){
  if(f.expedition)outlandSky(v,f)

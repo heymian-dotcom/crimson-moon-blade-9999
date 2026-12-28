@@ -76,7 +76,7 @@ svg{width:61%;stroke:var(--gold);fill:none;stroke-width:1.9;stroke-linejoin:roun
 #toast{bottom:22%;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;color:var(--gold);background:linear-gradient(90deg,transparent,#14090af0 18% 82%,transparent);padding:.5em 2em}
 #toast:empty{display:none}
 #splash,#shade{display:flex;align-items:center;justify-content:center}
-#splash{background:linear-gradient(#0a101699,#0e090bdd),url(bg.webp) center/cover;flex-direction:column;z-index:25;gap:12px}
+#splash{background:linear-gradient(#0a101699,#0e090bdd),url(entry/bg.webp) center/cover;flex-direction:column;z-index:25;gap:12px}
 #splash img{height:min(36vh,68vw);max-width:90%;object-fit:contain}
 #splash h1{font-size:clamp(38px,8vw,82px);color:#ffde98;letter-spacing:.12em;margin:0;text-shadow:0 3px 15px #ae2c09}
 #splash div{background:#190e10;width:min(60vw,360px);height:5px;margin-top:2vh}
@@ -162,7 +162,7 @@ svg{width:61%;stroke:var(--gold);fill:none;stroke-width:1.9;stroke-linejoin:roun
 #shortcuts{gap:.75em}
 }
 /* Profession selection */
-#shade.choose{background:linear-gradient(180deg,#0809139c,#0c0b11c2 46%,#09070af2),url(bg.webp) center/cover;backdrop-filter:none}
+#shade.choose{background:linear-gradient(180deg,#0809139c,#0c0b11c2 46%,#09070af2),url(entry/bg.webp) center/cover;backdrop-filter:none}
 #shade.choose #panel{width:min(96%,1040px);background:transparent;outline:0;border:none;box-shadow:none;padding:8px 10px 12px;scrollbar-width:none}
 #panel .brand{color:#f6c680;letter-spacing:.44em;display:flex;align-items:center;justify-content:center;gap:1em;margin-bottom:5px;text-indent:.44em;text-shadow:0 2px 6px black}
 .brand:before,.brand:after{content:'';height:1px;width:min(18vw,140px);background:linear-gradient(90deg,transparent,#bf8c4e)}
@@ -188,8 +188,8 @@ svg{width:61%;stroke:var(--gold);fill:none;stroke-width:1.9;stroke-linejoin:roun
 #panel .shared{display:block;margin-top:12px;font-size:14px;text-shadow:0 2px 3px #000}
 #jobLabel{white-space:nowrap}
 #portrait{background-position:50% 25%}
-#portrait[data-role="1"]{background-image:url(class1.webp)}
-#portrait[data-role="2"]{background-image:url(class2.webp)}
+#portrait[data-role="1"]{background-image:url(entry/class1.webp)}
+#portrait[data-role="2"]{background-image:url(entry/class2.webp)}
 #panel .entry.skillrow img{border-radius:50%;border:1px solid #ce9f58;width:48px;height:48px}
 #panel .entry.skillrow em{width:3em;text-align:center}
 #panel .entry.skillrow em.enabled{color:#8bffbe}

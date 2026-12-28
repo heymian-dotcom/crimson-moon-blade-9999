@@ -277,26 +277,26 @@ const groups={
  }
 }
 async function outside(){
+ const count=require('./releases.cjs').length
  const shallow=execFileSync('git',['-C',root,'rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true'
  const files='attacks challenge equipment field-kings world-kings outlands guide saves battle-screen rivals street'.split(' ').map(n=>'tests/'+n+'.cjs')
  await Promise.all([
   run(process.execPath,[path.join('docs/review-v17/evidence/save-compat.cjs')]).then(({code,out})=>{
    const lines=out.trim().split('\n').filter(l=>l.includes('驗證')),bad=out.split('\n').filter(l=>/❌|ERR/.test(l))
-   check('存檔','九個歷史版本的存檔可以載入，並可倒退',shallow?null:!code&&lines.length===9&&!bad.length,shallow?'這是淺層複本，先執行 git fetch --unshallow':bad[0]||'')
+   check('存檔',count+' 個歷史版本的存檔可以載入，並可倒退',shallow?null:!code&&lines.length===count&&!bad.length,shallow?'這是淺層複本，先執行 git fetch --unshallow':bad[0]||'')
   }),
   run(process.execPath,['--test',...files]).then(({code,out})=>check('測試','現有 11 個測試檔全部通過',!code,(out.match(/^not ok.*$/m)||[''])[0]||'請先執行 npm ci'))
  ])
- const pages=['index.html','arena.html','play.js','idle.js','drill.js','save-desk.js','README.md'].map(f=>fs.readFileSync(path.join(root,f),'utf8')),found=new Set(pages.flatMap(t=>[...t.matchAll(/[?&]v=(\d+)/g)].map(m=>m[1])))
- for(const t of [pages[0],fs.readFileSync(path.join(root,'app.webmanifest'),'utf8')])found.add(t.match(/赤月斬魂 · V(\d+)/)?.[1])
+ const found=require('../../../tools/version.cjs').versions(root)
  check('版本','所有版本號一致（'+[...found].map(v=>'V'+v).join('、')+'）',found.size===1,'有檔案未更新')
 }
 (async()=>{
  if(only&&!groups[only]){console.log('沒有「'+only+'」這一組。可以選：'+Object.keys(groups).join('、'));process.exit(1)}
  await new Promise(done=>server.listen(0,'127.0.0.1',done));url='http://127.0.0.1:'+server.address().port+'/'
- let chromium;try{({chromium}=require('playwright'))}catch{}
+ let chromium;try{chromium=require('playwright')[process.env.BROWSER||'chromium']}catch{}
  const jobs=only?[]:[outside().catch(e=>check('腳本','舊存檔及現有測試未能完成',false,String(e.message).split('\n')[0]))]
  if(chromium){
-  browser=await chromium.launch(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{}).catch(()=>null)
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM||chromium.executablePath()}).catch(()=>null)
  }
  if(browser)for(const [name,go] of Object.entries(groups).filter(([name])=>!only||name===only))jobs.push(go().catch(e=>check('腳本',name+' 未能完成',false,String(e.message).split('\n')[0])))
  else check('瀏覽器',(chromium?'開不到 Chromium':'未安裝 Playwright')+'，瀏覽器檢查全部沒有執行',null,'npm install --no-save playwright && npx playwright install --with-deps chromium')

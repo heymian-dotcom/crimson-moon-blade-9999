@@ -142,7 +142,7 @@ class FieldHunt{
   const F=g.social,L=g.land,t=g.roamer
   this.g=g;this.F=F;this.expedition=g.expedition;this.gate=t.gate;this.region=g.region;this.map=g.title;this.anchor=posePoint(t)
   this.rule=bossNeed(kingMap(g.region),g.s.raid,g.s.hard)
-  this.pk=false;this.pkUntil=0;this.guardAt=-10;this.kills=0;this.deaths=0
+  this.pk=false;this.pkUntil=0;this.kills=0;this.deaths=0
   this.time=0;this.mode='fight';this.timeline=[];this.rivals=[];this.taken=[];this.escaped=[];this.drops=[]
   this.personal=0;this.lastAttack=-10;this.serial=0;this.parries=0
   this.pursue=null;this.lootTime=0;this.seek=null;this.expire=165
@@ -598,7 +598,7 @@ class FieldHunt{
   }
   if(this.mode==='fight'){
    while(this.parade.length&&this.parade[0].start<=this.world.age+this.time)this.arrive()
-   this.skills.tick(dt,prev)
+   this.skills.tick(g.enemyTime(dt),prev)
    if(this.time>=this.expire){this.end('timeout');return}
   }else{
    this.lootTime-=dt

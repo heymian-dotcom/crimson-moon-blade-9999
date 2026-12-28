@@ -5,6 +5,50 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.
 // its last waypoint, including fractional steps on a diagonal.
 const waypointReach=.10
 function rng(s){return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
+// The worker and the screen advance the same simulation. Positions kept for
+// interpolation live outside the game and never enter a save or a hit test.
+class BattleClock{
+ static step=.05
+ constructor(){this.left=0;this.previous=new WeakMap();this.stops=[];this.frozenUntil=0}
+ advance(dt,tick){
+  this.left+=dt
+  while(this.left+1e-9>=BattleClock.step){
+   this.left=Math.max(0,this.left-BattleClock.step)
+   tick(BattleClock.step)
+  }
+  return this.left/BattleClock.step
+ }
+ remember(game){
+  const keep=o=>{
+   if(!o)return
+   let at=this.previous.get(o)
+   if(!at)this.previous.set(o,at={})
+   at.x=o.x;at.y=o.y
+  }
+  keep(game.hero);keep(game.beast)
+  for(const m of game.mobs)keep(m)
+  for(const v of game.social.list)keep(v)
+ }
+ position(o,t=this.left/BattleClock.step){
+  const p=this.previous.get(o)
+  if(!p||Math.abs(p.x-o.x)+Math.abs(p.y-o.y)>1.4)return o
+  return point(p.x+(o.x-p.x)*t,p.y+(o.y-p.y)*t)
+ }
+ // Count an overlapping interval in full until it leaves the rolling window.
+ // Simultaneous hits extend the same freeze instead of stacking.
+ stop(now,duration){
+  this.stops=this.stops.filter(s=>s.end>now-1)
+  const used=this.stops.reduce((n,s)=>n+s.length,0)
+  const start=Math.max(now,this.frozenUntil)
+  const length=Math.max(0,Math.min(now+duration-start,.14-used))
+  if(length>1e-8){
+   this.frozenUntil=start+length
+   this.stops.push({length,end:this.frozenUntil})
+  }
+  return length
+ }
+}
+const GuardTime={shield:.30,dash:.24,trial:[.30,.26,.22],sword:[.88,.67,.54]}
 function saveBase(old={}){
  return {v:2,n:0,raid:false,hard:false,level:1,xp:0,gold:1500+(old.gold||0),jade:32+(old.jade||0),k:0,boss:0,seconds:0,
  equipped:Array(6).fill(null),forge:[0,0,0,0,0,0],pet:6,skin:old.look??-1,muted:!!old.mute,library:{},quests:{},drops:0,
@@ -148,6 +192,16 @@ function pathDistance(p,a,b){
 }
 // Movement during the current simulation step counts for both participants.
 // Testing relative segments prevents fast shots skipping through a rolling hero.
+function projectileFraction(ray,a,b,prev,now,radius){
+ // First time of contact along the relative motion in this tick.
+ const start=between(ray.start,ray.end,a),end=between(ray.start,ray.end,b)
+ const x=start.x-prev.x,y=start.y-prev.y,dx=end.x-now.x-x,dy=end.y-now.y-y
+ const c=x*x+y*y-radius*radius
+ if(c<=0)return 0
+ const speed=dx*dx+dy*dy,dot=x*dx+y*dy,disc=dot*dot-speed*c
+ if(!speed||dot>=0||disc<0)return Infinity
+ return (-dot-Math.sqrt(disc))/speed
+}
 function projectileContact(ray,a,b,prev,now,radius){
  const start=between(ray.start,ray.end,a),end=between(ray.start,ray.end,b)
  return pathDistance({x:0,y:0},point(start.x-prev.x,start.y-prev.y),point(end.x-now.x,end.y-now.y))<=radius
@@ -359,6 +413,7 @@ class DivineLoadout{
   if(a===5)g.rage=Math.min(100,g.rage+victims.length*8)
   g.emit('divine',{a,level,angle,origin:posePoint(h),impact,points:victims.map(posePoint)})
   for(const v of victims){
+   if(!auto)g.stagger(v,25)
    if(a===1&&!v.boss&&!v.structure)v.stopped=Math.max(v.stopped||0,1.1+level*.18)
    g.hit(v,Math.round(power*[1.23,.75,.84,1,.52,.89][a]),true)
    if(duel&&g.social.duel!==duel)break
@@ -751,6 +806,7 @@ class Adventure{
  classTick(dt){
  const h=this.hero,j=this.s.job
  if(j===1){
+ if(this.ember&&(this.ember.time-=dt)<=0){this.erupt(this.ember,2.4,19400);this.ember=null}
  for(let w of this.walls){
  w.ttl-=dt;w.pulse-=dt
  if(w.pulse<=0){
@@ -789,6 +845,7 @@ class Adventure{
  this.emit('beastHit',{b,target,aoe,stage})
  for(let m of [...this.mobs]){
  if(m.dead||m!==target&&(!aoe||dist(target,m)>beastRadius(stage)||!this.land.clear(target,m)))continue
+ if(b.venom>this.clock){m.poison=Math.max(6,m.poison||0);m.dot=.5}
  const resist=m.overlord&&this.expedition?.depth>=3 ? .67 : 1
  this.hit(m,Math.round(power*this.atk*this.factor(2)*(this.empowered()?1.5:1)*resist*this.divine.skillBonus),aoe)
  }
@@ -869,7 +926,10 @@ class Adventure{
  if(this.auto||this.press||this.chasing){
  const victim=this.aim()
  if(this.auto){
-  this.automate(victim)
+  // In ordinary farming a ready basic hit should not lose its target
+  // to a simultaneous skill. Retarget the skill if that hit was lethal.
+  if(victim&&!this.cds[0]&&!this.contest&&!this.social.war&&!this.social.duel)this.skill(0)
+  this.automate(victim?.dead?this.aim():victim)
   if(this.auto&&victim&&!victim.dead&&!this.social.duel)this.divine.cast(true)
  }
  if(victim&&!victim.dead&&!this.cds[0]){
@@ -880,15 +940,181 @@ class Adventure{
  }
  }
  cancelNav(){this.hunting=false;this.chasing=null;this.goTo=null;this.way=[];this.follow=null;this.intent=null}
+ // Only manual inputs can bank a riposte. A dash checks the position
+ // vacated by the player as well as contacts at the destination.
+ perfect(m,when=this.clock){
+  if(this.stun||this.wait||this.auto||when+1e-8<this.parryAt||when>this.parryUntil+1e-8)return false
+  const dash=this.dodging
+  this.parryUntil=-1
+  if(dash&&this.dodgeReady>this.clock)return false
+  this.counterUntil=this.clock+(dash?1.2:2)
+  this.extreme=dash
+  if(dash){
+   this.dodgeReady=this.clock+2.5;this.slowUntil=this.clock+.35
+   this.emit('echo',this.shadowAt)
+  }else{
+   this.linkFrom('guard')
+   if(m)this.stagger(m,35)
+  }
+  this.invul=Math.max(this.invul,.33);this.cds[0]=0
+  this.emit('edge',{target:this.hero,kind:dash?'極限閃避':'完美格擋',block:true,dash})
+  return true
+ }
+ enemyTime(dt){return this.slowUntil>this.clock?dt*.35:dt}
+ postureLimit(m){
+  if(m===this.contest?.boss)return 420*(1+.12*this.contest.skills.fighters.length)
+  return m.boss?260:m.elite?100:0
+ }
+ broken(m){return m===this.contest?.boss?this.contest.skills.breakTime>0:m.breakTime>0}
+ stagger(m,amount){
+  if(m.dead||m.player||m.structure||this.broken(m))return
+  const limit=this.postureLimit(m)
+  if(!limit)return
+  m.lastPressure=this.clock;m.posture=(m.posture||0)+amount
+  const arts=m===this.contest?.boss?this.contest.skills:null
+  const cue=arts?.cue||this.zones.find(z=>z.m===m&&z.interruptible)
+  const broken=m.posture>=limit
+  if(broken||cue?.interruptible&&(cue.pressure=(cue.pressure||0)+amount)>=20){
+   if(arts)arts.cancel()
+   else{
+    this.zones=this.zones.filter(z=>z.m!==m||!broken&&!z.interruptible)
+    if(broken||cue?.path)this.cancelStrike(m)
+   }
+   if(broken){
+    m.posture=0
+    if(arts)arts.breakTime=3
+    else m.breakTime=m.boss?2.6:2.2
+   }else m.stopped=.9
+   this.emit('edge',{target:m,kind:broken?'破防 +45%':'打斷'})
+  }
+ }
+ recoverStance(m,dt){
+  if(m.breakTime>0)m.breakTime=Math.max(0,m.breakTime-dt)
+  else if(m.posture>0&&(m.boss||this.clock-m.lastPressure>=3))
+   m.posture=Math.max(0,m.posture-dt*(m.overlord?5:m.boss?6:8))
+ }
+ impulse(m,angle,force,damage,air=false,wall=.35,group=new Set()){
+  if(m.dead||m.structure||m.player&&m.side!==-1||m.boss&&!this.broken(m))return
+  if(!m.slide&&this.mobs.filter(o=>o.slide&&!o.dead).length>=12)return
+  const speed=force/(m.boss?6:m.player?1.6:m.elite?2.5:1)
+  group.add(m)
+  m.slide={speed,initial:speed,angle,force,damage,air,wall,group}
+ }
+ slide(m,dt){
+  const s=m.slide,v=Math.max(0,s.speed-14*dt)
+  // Integrate constant deceleration exactly, including the final partial step.
+  const distance=(s.speed*s.speed-v*v)/28,steps=Math.ceil(distance/.16)
+  const dx=Math.cos(s.angle)*distance/steps,dy=Math.sin(s.angle)*distance/steps
+  for(let i=0;i<steps;i++){
+   const x=m.x+dx,y=m.y+dy,L=this.land
+   if(x<0||y<0||x>L.w-1||y>L.h-1||!L.pass(x,y)){
+    m.slide=null;m.air=0
+    if(s.speed>3){
+     m.stopped=.8;m.shatter=true
+     this.stagger(m,30);this.hit(m,Math.round(s.damage*s.wall),true)
+     if(s.wall===.7)this.hero.poison=0
+     this.emit('wallHit',m)
+    }
+    return
+   }
+   m.x=x;m.y=y
+   if(s.force>2)for(const o of this.mobs){
+    if(o.dead||o.structure||o.player||s.group.has(o)||dist(o,m)>.65||!L.clear(m,o))continue
+    const d=Math.round(s.damage*.2)
+    s.group.add(o)
+    this.hit(o,d,true);this.impulse(o,s.angle,s.force*.6,d,true,.35,s.group)
+   }
+  }
+  m.air=s.air?Math.sin(Math.PI*v/s.initial)*1.12:0
+  s.speed=v
+  if(!v)m.slide=null
+ }
+ charge(seconds,angle){
+  if(this.stun||this.wait||this.auto||this.cds[0]>0||!Number.isFinite(angle))return
+  this.manualAttack()
+  const full=seconds>=.9,h=this.hero
+  this.cds[0]=this.job.cd[0];this.face=Math.cos(angle)>=0?1:-1;this.strike=.32
+  this.emit('cleave',{...h,a:angle,angles:[angle],reach:full?4.5:3.3})
+  const d=Math.round(this.atk*(full?54800:23500)*this.factor(0))
+  for(const m of this.mobs){
+   if(m.dead||dist(m,h)>(full?4.5:3.3)||!this.land.clear(h,m))continue
+   if((m.x-h.x)*Math.cos(angle)+(m.y-h.y)*Math.sin(angle)<.55*dist(h,m))continue
+   this.stagger(m,full?60:30);this.hit(m,d,true)
+   this.impulse(m,angle,full?13:9,d,full)
+  }
+ }
+ linkFrom(key){
+  this.linkKey=key;this.linkUntil=this.clock+1.35
+ }
+ linkName(i){
+  if(this.clock>this.linkUntil||this.auto)return ''
+  const j=this.s.job,k=this.linkKey
+  if(!j){
+   if(k===4&&i===2)return '破陣'
+   if(k==='guard'&&i===3)return '迴天'
+   if(this.mountainUntil>=this.clock&&this.chain===2&&i===0)return '斷岳'
+  }else if(j===1){
+   if(k===4&&i===0)return '餘燼'
+   if(k===2&&i===3)return '蒸汽爆'
+   if(k===3&&i===0)return '碎冰'
+  }else{
+   if(k===2&&i===3)return '毒獸'
+   if(k===3&&i===0)return '引爆'
+   if(k===4&&i===1&&this.beast)return '替身'
+  }
+  return ''
+ }
+ link(i){
+  const name=this.linkName(i),h=this.hero
+  if(name){
+   this.linkCount=this.clock<=this.lastLink+1.35?Math.min(4,this.linkCount+1):1
+   this.lastLink=this.clock;this.emit('link',{name,count:this.linkCount})
+   if(name==='迴天')for(const m of this.mobs){
+    if(m.dead||m.boss||m.player||m.structure||dist(h,m)>4||!this.land.clear(m,h))continue
+    const d=dist(h,m)
+    if(d>1)this.move(m,h.x-m.x,h.y-m.y,d-1)
+   }
+   if(name==='餘燼')this.ember={...this.shadowAt,time:.8}
+   if(name==='蒸汽爆'){
+    for(const w of this.walls){
+     for(const m of this.mobs)if(!m.dead&&w.segments.some(p=>dist(m,p)<w.radius&&this.land.clear(m,p))){
+      m.blind=1.5;this.hit(m,Math.round(w.damage*Math.ceil(w.ttl/.5)*.6),true)
+     }
+     this.emit('explode',w.segments[0])
+    }
+    this.walls=[]
+   }
+   if(name==='毒獸'&&this.beast)this.beast.venom=this.clock+6
+   if(name==='替身'){
+    const p=point(h.x,h.y)
+    Object.assign(h,point(this.beast.x,this.beast.y))
+    Object.assign(this.beast,p,{path:[]});this.decoy={...p,until:this.clock+1.5}
+    this.emit('decoy',p)
+   }
+  }
+  if(this.s.job===0&&i===2)this.mountainUntil=this.clock+1.35
+  this.linkFrom(i)
+  return name
+ }
+ execute(m){
+  const seconds=this.s.shortFinish?.35:.6
+  this.slowUntil=Math.max(this.slowUntil,this.clock+.25)
+  this.invul=Math.max(this.invul,seconds)
+  this.hp=Math.min(this.max,this.hp+this.max*.12);this.rage=Math.min(100,this.rage+30)
+  if(!this.s.hideFinish)this.emit('finish',{m,seconds,job:this.s.job})
+  this.s.shortFinish=true
+ }
  resetEdge(){
  this.divine?.clear()
  this.parryUntil=this.counterUntil=this.chainUntil=-1;this.chain=0
+ this.dodgeReady=this.slowUntil=this.linkUntil=this.mountainUntil=-1
+ this.decoy=this.ember=this.sweepAngle=null;this.cutRemainder=0;this.extreme=false
  }
  // Only fresh input and a held attack may build the chain. Chasing and
  // farming use the same skill code but cannot bank counters.
- manualSkill(i,at=null){
+ manualSkill(i,at=null,pressed=this.clock){
  this.manualAttack()
- this.skill(i,at,true)
+ this.skill(i,at,true,pressed)
  }
  edge(target){
  const counter=this.counterUntil>=this.clock
@@ -899,10 +1125,10 @@ class Adventure{
  const finish=target.player&&target.side===-1&&target.life<=target.max*.18
  this.rage=Math.min(100,this.rage+(counter?22:9))
  const bonus=counter?2.45:1.75
- this.emit('edge',{target,kind:finish?'斬決':counter?'破招反擊':['三連斬','連珠焰','追魂符'][this.s.job],strong:counter||finish})
+ this.emit('edge',{target,kind:finish?'斬決':counter?(this.extreme?'極限反擊':'破招反擊'):['三連斬','連珠焰','追魂符'][this.s.job],strong:counter||finish})
  return bonus
  }
- skill(i,at=null,manual=false){
+ skill(i,at=null,manual=false,pressed=this.clock){
  if(this.stun||this.wait||this.cds[i]>0)return
  const h=this.hero,j=this.s.job
  manual=manual&&!this.auto
@@ -913,14 +1139,19 @@ class Adventure{
  if(this.chasing){this.target=this.chasing;return}
  this.cds[0]=.32;this.strike=.22;this.emit(j?'miss':'cut',h);return
  }
+ const link=manual?this.link(i):''
  if(i===3)this.rage=this.traits.rage
  this.cds[i]=this.job.cd[i]*(1-(i===4?Math.min(.6,this.traits.dash):i?this.traits.haste:0))
  if(i===4&&this.divine.empowered===4)this.cds[i]*=.5
  if(i===0&&this.divine.empowered===5)this.cds[i]*=.65
+ if(i===0&&this.cutRemainder){this.cds[0]-=this.cutRemainder;this.cutRemainder=0}
  if(i!==0||m)this.train(i)
  let mult=this.factor(i),stage=this.artLevel(i)
  if(i===2||i===3)mult*=this.divine.skillBonus
- if(manual&&!this.contest&&(i===1||i===4))this.parryUntil=this.clock+(i===1?.32:.24)
+ if(manual&&(i===1||i===4)){
+  this.parryAt=pressed;this.parryUntil=pressed+(i===1?GuardTime.shield:GuardTime.dash)
+  this.dodging=i===4;this.shadowAt=point(h.x,h.y)
+ }
  if(i===4){
  let from=point(h.x,h.y)
  let dx=this.joy.x||(!this.joy.y?this.face:0),dy=this.joy.y
@@ -929,7 +1160,7 @@ class Adventure{
  this.move(h,dx,dy,.24)
  if(j===0)for(let a of this.mobs)if(!a.dead&&dist(a,h)<1.25&&!a.boss)a.stopped=1.45*mult
  }
- if(this.beast){this.beast.x=h.x;this.beast.y=h.y;this.beast.path=[]}
+ if(this.beast){this.beast.x=manual?from.x:h.x;this.beast.y=manual?from.y:h.y;this.beast.path=[]}
  this.invul=.65*mult
  if(this.divine.level(4))this.divine.surge=this.clock+2
  if(this.s.relic===3)this.erupt(h,2.4,28000)
@@ -937,7 +1168,6 @@ class Adventure{
  }
  if(i===1){
  this.divine.defend()
- if(this.contest)this.contest.guardAt=this.clock
  if(this.s.relic===1)for(let e of this.mobs)if(!e.dead&&dist(h,e)<4)e.stopped=3
  this.guard=[2.7,4,1.6][j]*mult;this.hp=Math.min(this.max,this.hp+this.max*(this.expedition?.depth>=3?[.2,.1,.24]:[.2,.1,.4])[j]*mult)
  this.emit('block',h);if(j===2)this.emit('heal',h);return
@@ -963,6 +1193,7 @@ class Adventure{
  let a=m?Math.atan2(m.y-h.y,m.x-h.x):this.face>0?0:Math.PI
  this.face=Math.cos(a)>=0?1:-1
  let reach=cleaveReach(stage),lanes=cleaveLanes(stage)
+ if(link==='破陣')lanes=1
  let angles=Array.from({length:lanes},(_,n)=>a+(n-(lanes-1)*.5)*.23)
  list=around(h,reach).filter(o=>{
  let dx=o.x-h.x,dy=o.y-h.y
@@ -986,7 +1217,7 @@ class Adventure{
  }
  }else if(j===1){
  list=around(center,skillRange(1,stage));damage=41800
- for(let e of list)e.stopped=e.boss?.8:2.75
+ for(let e of list){e.stopped=e.boss?.8:2.75;e.frozenUntil=this.clock+e.stopped}
  this.emit('blizzard',center)
  }else{
  list=around(center,skillRange(2,stage));damage=14600
@@ -997,16 +1228,48 @@ class Adventure{
  const front=list.includes(m)?m:list[0]
  const duel=this.social.duel
  const ready=manual&&(!this.contest||this.clock<=this.manualUntil)
+ const extreme=ready&&this.extreme&&this.counterUntil>=this.clock
  const edge=ready?this.edge(front):1
+ const third=edge===1.75
+ const sweep=third?this.sweepAngle:null
+ if(third)this.sweepAngle=null
+ if(edge===2.45)this.extreme=false
+ if(extreme)crit=true
+ const before=this.s.k
+ if(ready&&i===0)this.emit('blade',{angle:aimAngle(h,front),index:third?2:Math.max(0,this.chain-1)})
  const bonus=ready?this.divine.bonus():1
  this.combo++;this.lastHit=this.clock;this.rage=Math.min(100,this.rage+7+(i===2?8:0))
  for(let e of list){
- const instant=!j&&i===0&&e===m&&!e.elite
+ const instant=!j&&i===0&&e===m&&!e.elite&&!e.boss&&!e.player&&!e.structure
  const execute=this.divine.empowered===0&&e.life<e.max*.4?1.45:1
  let d=Math.round(damage*this.atk*mult*edge*bonus*execute*(i===0&&m&&e!==m?.62:1))
  if(instant)d=this.s.first?Math.max(9999,Math.ceil(e.life)):Math.max(d,Math.ceil(e.life))
  if(edge>1&&e===front&&e.player&&e.side===-1&&e.life<=e.max*.18)d=Math.max(d,Math.ceil(e.life))
+ if(ready){
+  if(link==='碎冰'&&e.frozenUntil>this.clock){
+   d=Math.round(d*2.2);this.emit('explode',e)
+   for(const a of around(e,1.8))if(a!==e)this.hit(a,Math.round(d*.2),false)
+  }
+  if(link==='引爆'&&e.poison>0){
+   d+=Math.round(Math.ceil(e.poison/.75)*4880*this.atk*this.factor(3)*this.divine.skillBonus*.7)
+   e.poison=0;this.emit('explode',e)
+  }
+  this.stagger(e,(third?14:[4,0,25,40][i])+(extreme?35:0))
+ }
+ const broken=ready&&this.broken(e)
+ const finishing=broken&&i===3
+ if(finishing)d=Math.round(d*1.75)
+ if(ready&&!e.boss&&!e.player&&!e.structure&&e.elite&&(finishing||edge>1)&&e.life<=e.max*(broken?.25:.18))d=Math.max(d,Math.ceil(e.life))
  this.hit(e,d,instant||crit||i>0||edge>1,instant)
+ if(ready&&e===front&&(finishing||e.dead&&e.boss))this.execute(e)
+ if(ready&&!e.dead&&(third||link==='破陣'||i===3&&!j)){
+  const angle=sweep??aimAngle(h,e),mountain=link==='斷岳'
+  this.impulse(e,angle,mountain?14:third?7:10,d,link==='破陣'||sweep!==null,mountain?.7:.35)
+ }
+ }
+ if(ready){
+  if(third&&!j&&dist(h,front)>1)this.move(h,front.x-h.x,front.y-h.y,.5)
+  this.emit('impact',this.s.k-before>=5?'group':third?'third':crit?'crit':'normal')
  }
  if(i===0){
  if(duel&&duel!==this.social.duel)return
@@ -1051,6 +1314,7 @@ class Adventure{
  }
  return
  }
+ if(m.breakTime>0)d=Math.round(d*1.45)
  if(m.boss&&!m.wild&&m.id===4&&m.cd>3)d=Math.round(d*.45)
  if(m.poison>0)d=Math.round(d*1.22)
  this.social.record(m,d)
@@ -1065,7 +1329,7 @@ class Adventure{
  this.social.rivalWin(this.social.list[this.social.claim(m)],m)
  return
  }
- m.life=0;m.dead=m.elite?45:12+rnd()*6
+ m.slide=null;m.life=0;m.dead=m.elite?45:12+rnd()*6
  if(this.target===m)this.target=null
  if(!ally)this.divine.kill()
  this.kill(m)
@@ -1234,12 +1498,8 @@ class Adventure{
  }
  }
  }
- harm(d,m){
- if(!this.stun&&!this.wait&&!this.contest&&!this.auto&&this.parryUntil>=this.clock&&d>0){
-  this.parryUntil=-1;this.counterUntil=this.clock+2;this.invul=Math.max(this.invul,.33)
-  this.cds[0]=0;this.emit('edge',{target:this.hero,kind:'完美格擋',block:true})
-  return
- }
+ harm(d,m,when=this.clock){
+ if(d>0&&this.perfect(m,when))return
  if(this.invul>0||this.wait>0||this.stun>0)return
  let taken=Math.round(d*(1-this.traits.guard)*(this.guard>0?.12:1)*(this.s.pet===6?.84:1))
  taken=this.divine.absorb(taken)
@@ -1259,8 +1519,12 @@ class Adventure{
  this.healCd=15;this.hp=Math.min(this.max,this.hp+this.max*(this.expedition ? .22 : .44));this.emit('heal')
  }
  }
- zone(p,rad,d,seconds,kind=0,m=null){
+ zone(p,rad,d,seconds,kind=0,m=null,parent=null){
   const z={x:p.x,y:p.y,radius:rad,d,left:seconds,total:seconds,kind,m}
+  if(m&&(m.elite||m.boss)){
+   if(parent)z.interruptible=parent.interruptible
+   else{m.telegraphs=(m.telegraphs||0)+1;z.interruptible=m.telegraphs%3===0}
+  }
   this.zones.push(z)
   return z
  }
@@ -1298,7 +1562,7 @@ class Adventure{
   m.cd=rage?4.58:5.72
   this.emit('bossTell',z)
   const secondary=(pos,size,dmg,delay,kind=1)=>{
-   const effect=this.zone(pos,size,this.scale*dmg,total+delay,kind,m)
+   const effect=this.zone(pos,size,this.scale*dmg,total+delay,kind,m,z)
    effect.lob={from:action==='shot'?from:posePoint(to),flight:.75}
   }
   if(m.wild){
@@ -1327,16 +1591,19 @@ class Adventure{
    m.pose=p.charge<.46?0:!p.progress?1:p.progress<.65?2:3
    m.attacking=p.progress>0?.13:0
   }
-  if(p.action==='lane'&&p.progress>0&&!p.struck&&projectileContact({start:p.from,end:p.to},old,p.progress,prev,h,z.radius)){
+  if(p.action==='lane'&&p.progress>0&&!p.struck){
+   const ray={start:p.from,end:p.to}
+   const t=projectileFraction(ray,old,p.progress,prev,h,z.radius)
+   if(t>1)return
    p.struck=true
-   this.strikeDamage(z)
+   this.strikeDamage(z,this.clock-(1-t)*this.dt)
    this.emit('bossHit',{...z,x:h.x,y:h.y,hit:true})
   }
  }
- strikeDamage(z){
+ strikeDamage(z,when=this.clock){
   const {m}=z
   const received=this.invul<=0&&this.guard<=0&&this.stun<=0&&!this.wait
-  this.harm(z.d,m)
+  this.harm(z.d,m,when)
   if(z.kind===9&&this.guard>0)this.rage=100
   if(z.kind===3)this.cds[4]+=2
   if(z.kind===4)this.rage=Math.max(0,this.rage-25)
@@ -1361,7 +1628,9 @@ class Adventure{
    if(z.left>0)continue
    this.zones.splice(i,1)
    const hit=dist(z,h)<=z.radius&&z.path?.action!=='lane'
-   if(hit)this.strikeDamage(z)
+   const when=this.clock+z.left*(this.dt||dt)/dt
+   if(hit)this.strikeDamage(z,when)
+   else if(this.dodging&&this.parryUntil>=when&&dist(z,this.shadowAt)<=z.radius)this.perfect(m,when)
    if(z.path){
     this.cancelStrike(m)
     m.pose=3;m.attacking=.23;m.route=[];m.timer=0
@@ -1373,17 +1642,21 @@ class Adventure{
  }
  monster(m,dt){
  if(m.player||m.structure||m.overlord)return
- let h=this.hero,L=this.land,d=dist(m,h)
+ let h=this.decoy?.until>this.clock?this.decoy:this.hero,L=this.land,d=dist(m,h)
  if(m.dead>0){
  if(m.assault)this.cancelStrike(m)
  m.dead-=dt
  if(m.dead<=0){
  if(!m.wild&&(m.quest||m.summon||m.elite===1||m.boss&&!this.q.done)){m.remove=true;m.dead=1;return}
  let p=m.boss&&!m.wild?L.gate:m.origin
- Object.assign(m,{x:p.x,y:p.y,life:m.max,alert:0,dead:0,poison:0,stopped:0,wind:0,attacking:0,reborn:false,route:[],flash:0,cd:2,ours:0,shares:null})
+ Object.assign(m,{x:p.x,y:p.y,life:m.max,alert:0,dead:0,poison:0,stopped:0,wind:0,attacking:0,reborn:false,slide:null,air:0,posture:0,breakTime:0,shatter:false,blind:0,route:[],flash:0,cd:2,ours:0,shares:null})
  }
  return
  }
+ if(m.posture||m.breakTime)this.recoverStance(m,dt)
+ if(m.slide){this.slide(m,dt);return}
+ if(m.breakTime>0)return
+ if(m.blind>0){m.blind-=dt;return}
  if(d>12&&!m.quest)return
  if(!m.logged&&d<5.8&&L.clear(m,h))encounter(this.s,m)
  if(this.auto&&m.boss&&!this.farmTarget(m)){m.moving=false;m.alert=0;return}
@@ -1440,7 +1713,7 @@ class Adventure{
  let d=this.scale*(m.elite?820:405)*(this.s.hard?1.25:1)
  if(m.sentinel)d=this.max*(m.ranged?.095:.07)
  if(m.ranged)this.zone(h,.87,d,.66,1,m)
- else this.harm(d,m)
+ else if(h===this.hero)this.harm(d,m)
  }
  }
  if(m.elite&&!m.boss&&!m.rare&&d<5&&m.cd<=0){
@@ -1491,6 +1764,8 @@ class Adventure{
  }
  const {hero:h,s}=this,prev=posePoint(h)
  for(let k of ['invul','guard','strike','healCd','repath','rest','petCd'])this[k]=Math.max(0,this[k]-dt)
+ // Carry only the fraction lost on this tick, never bank idle time.
+ this.cutRemainder=this.cds[0]>0?Math.max(0,dt-this.cds[0]):0
  for(let i=0;i<5;i++)this.cds[i]=Math.max(0,this.cds[i]-dt)
  if(this.clock-this.lastHit>2.6)this.combo=0
  if(!this.rest&&!this.social.duel?.round)this.hp=Math.min(this.max,this.hp+dt*this.max*(this.expedition ? .009 : .06))
@@ -1529,9 +1804,13 @@ class Adventure{
  a.summon=true;a.alert=5
  }
  }
- for(let m of this.mobs)this.monster(m,dt)
+ const enemyDt=this.enemyTime(dt)
+ for(let m of this.mobs){
+  if(m.slide&&m.player&&!m.dead)this.slide(m,dt)
+  this.monster(m,enemyDt)
+ }
  this.mobs=this.mobs.filter(a=>!a.remove)
- this.resolveZones(dt,prev)
+ this.resolveZones(enemyDt,prev)
  if(contest&&contest===this.contest)contest.tick(dt,prev)
  else if(this.lordWatch)tickLords(this,dt)
  }

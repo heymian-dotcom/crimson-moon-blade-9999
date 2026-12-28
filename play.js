@@ -18,6 +18,7 @@ function loadHero(){
  return saved
 }
 let S=drill?TouchTrial.hero():loadHero(),G=new Adventure(S),art={},C=$('game').getContext('2d',{alpha:false}),P=new Painter(G,C,art)
+const battleClock=new BattleClock()
 let menu='',region=Math.floor(S.n/6),hardTab=false,active=true,ready=false,toastTime=0,feed=[],last=0,elapsed=0,uiWait=0,downId=null,joyId=null,keys={},moved=false
 let ringRequest=location.hash==='#pk'
 let trialRequest=window.location?.hash==='#trial'
@@ -28,14 +29,14 @@ const monsterSounds={
  roar:[.093,1.78,.86],land:[2.69,1.17,.9],rush:[5.32,.61,.72],fire:[5.85,1.95,.76],
  claw:[8.21,1.19,.61],ice:[8.68,.91,.65],thunder:[10.31,2,.72],parry:[12.99,1.61,.62]
 }
-function monsterSound(key,element=0,strength=1){
+function monsterSound(key,element=0,strength=1,pitch=1){
  if(!ac||S.muted||document.hidden)return
  if(!hitReel){sound(key==='rush'||key==='claw'?'dash':key==='parry'?'block':'boom');return}
  const [offset,len,volume]=monsterSounds[key]
  const at=ac.currentTime,source=ac.createBufferSource(),gain=ac.createGain()
  source.buffer=hitReel
  const rate=key==='roar'?[.77,1.16,.68,1.34,1.47,.62][element]:[1,1.11,.88,1.08,1.18,.84][element]
- source.playbackRate.value=rate
+ source.playbackRate.value=rate*pitch
  gain.gain.setValueAtTime(.001,at)
  gain.gain.linearRampToValueAtTime(volume*strength,at+.008)
  gain.gain.setValueAtTime(volume*strength,at+len*.72/rate)
@@ -65,7 +66,7 @@ function initSound(){
  hitMix=ac.createGain();hitMix.connect(ac.destination)
  fetch('strikes.mp3').then(r=>r.arrayBuffer()).then(buf=>ac.decodeAudioData(buf)).then(buf=>{hitReel=buf}).catch(()=>{})
  noise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.46),ac.sampleRate)
- let d=noise.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=rnd()*2-1
+ let d=noise.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=visualRandom()*2-1
  if(ac.createMediaElementSource){let mix=ac.createGain();mix.gain.value=.21;ac.createMediaElementSource(music).connect(mix);mix.connect(ac.destination)}
  }
  if(hitMix)hitMix.gain.value=1
@@ -83,6 +84,12 @@ function sound(k){
  gain.gain.setValueAtTime(.001,a);gain.gain.linearRampToValueAtTime(volume,a+.012);gain.gain.exponentialRampToValueAtTime(.001,a+len)
  src.connect(gain);gain.connect(ac.destination);o.start(a);o.stop(a+len+.01)
  }
+ if(k==='echo'){
+  tone(240,1950,.34,.2,'noise')
+  if(hitMix){hitMix.gain.setValueAtTime(.2,time);hitMix.gain.linearRampToValueAtTime(1,time+.35)}
+  return
+ }
+ if(k==='finish'){tone(2120,110,.39,.26,'noise');tone(245,44,.4,.18,'triangle');return}
  if(k==='loot'||k==='level'){[880,1320,1760].forEach((x,i)=>tone(x,x,.39,.04,'sine',i*.07));return}
  if(k==='cut'||k==='dash'){tone(4200,410,.21,.23,'noise');tone(188,55,.14,.15,'triangle',.04);return}
  if(k==='block'){tone(1450,1100,.42,.07);tone(2200,1560,.36,.04);return}
@@ -122,7 +129,11 @@ function push(k,z){
  case 'volley':sound('boom');break
  case 'siegeResult':siegeSummary(z);sound(z.won?'level':'boom');break
  case 'divine':monsterSound(['rush','ice','roar','fire','parry','thunder'][z.a],z.a,.76);break
- case 'edge':monsterSound(z.block?'parry':z.strong?'land':'rush',S.job,z.strong?.68:.48);break
+ case 'link':monsterSound('rush',S.job,.45+.06*z.count,1+.06*z.count);break
+ case 'wallHit':monsterSound('land',S.job,.72);break
+ case 'echo':case 'finish':sound(k);break
+ case 'impact':if(z==='group'||z==='third')monsterSound('land',S.job,.75);else if(z==='crit')monsterSound('rush',S.job,.46);break
+ case 'edge':if(z.dash)break;monsterSound(z.block?'parry':z.strong?'land':'rush',S.job,z.strong?.68:.48);break
  case 'windup':monsterSound('rush',z.job,.6);break
  case 'rivalArt':monsterSound(['land','fire','thunder'][z.job],z.job,.64);break
  case 'warCry':monsterSound('thunder',0,.62);break
@@ -159,7 +170,7 @@ function push(k,z){
 }
 G.emit=push
 const cache=new Map()
-const assetURL=n=>(/^[amrntw]\d+$/.test(n)?'a/':'')+n+'.webp'
+const assetURL=n=>(/^class[012]$/.test(n)?'entry/':/^[amrntw]\d+$/.test(n)?'a/':'')+n+'.webp'
 function loadAsset(n){
  if(cache.has(n))return cache.get(n)
  let a=new Image(),p=new Promise(resolve=>{
@@ -179,11 +190,18 @@ function loadList(){
  return Array.from(new Set([...wildlife,...lookAssets(),...huntAssets(G.wild),...huntAssets(G.leader),...sheet('hero'),...(G.social.war||G.social.duel?.round?sheet('fort'):[]),...jobArts,'p00','mage0','dao0','beast0',...relicSlots.map(slot=>gearImg({slot,job:S.job,set:G.region})),'a23','m5',...(G.wild?['w'+G.wild.id]:[]),'t'+G.land.theme,'p'+skin+'0','p'+skin+'1','p'+skin+'2','p'+skin+'3','n'+S.pet,'n'+G.r.guide,'n4','n5','n0','a12','a23','a25','a0','ui3',...G.r.dec.map(i=>'a'+i),...G.r.mobs.map(i=>'m'+i),...(G.leader?['b'+G.leader.id]:[]),...Array.from({length:12},(_,i)=>'r'+i),'wi7','wi12','wui7']))
 }
 function preload(initial=false){
- DivineFX.warm(G)
+ if(!initial)DivineFX.warm(G)
  let keys=loadList(),count=0
  if(G.expedition)keys.push(...huntAssets(G.contest.boss),'b'+G.contest.boss.id)
  if(G.roamer)keys.push('b'+G.roamer.id,...huntAssets(G.roamer))
  if(!G.social.war)keys.push('crest0','crest1','crest2','crest4','crest6')
+ if(initial){
+  // Keep the first playable field ready, but leave other jobs, maps, boss
+  // animations and future equipment out of the critical path.
+  keys=[...new Set(['t'+G.land.theme,lookAssets()[0],'n'+S.pet,'n'+G.r.guide,
+   ...G.r.mobs.slice(0,3).map(id=>'m'+id),
+   ...(!S.chosen?['class0','class1','class2']:[])])]
+ }else keys.push('swing','stride','sprint')
  return Promise.all(keys.map(async n=>{let ok=await loadAsset(n);count++
  if(initial)$('loaded').style.width=100*count/keys.length+'%'
  if(!ok)setTimeout(()=>loadAsset(n),1650)
@@ -242,20 +260,24 @@ function skillHUD(g){
  let span=g.job.cd
  for(let b of document.querySelectorAll('[data-s]')){
  let i=+b.dataset.s,v=g.cds[i]
+ const hint=!crownFight&&g.linkName(i)
+ b.classList.toggle('linked',!!hint)
+ const text=hint||(i===3&&g.target&&g.broken(g.target)?'處決':g.job.skills[i])
+ if(b.lastElementChild.textContent!==text)b.lastElementChild.textContent=text
  b.style.setProperty('--cd',i===3?100-g.rage+'%':i===0?'0%':Math.min(100,100*v/span[i])+'%')
  let left=i===3&&g.rage<100?g.rage+'%':v>0&&i!==0?Math.ceil(v):''
  if(b.dataset.left!==String(left))b.dataset.left=left
  }
  $('ult').classList.toggle('ready',g.rage>=100)
- const counter=!g.auto&&!g.contest&&g.counterUntil>g.clock
+ const counter=!g.auto&&g.counterUntil>g.clock
  const combo=!g.auto&&g.chainUntil>g.clock?g.chain:0
- $('hit').dataset.edge=counter?'反擊':combo===2?'重擊':combo?'◆ ◇ ◇':''
+ $('hit').dataset.edge=attackDrag?.charging?(performance.now()-attackDrag.start>=900?'蓄力二段':'蓄力一段'):counter?'反擊':combo===2?'重擊':combo?'◆ ◇ ◇':''
  $('hit').classList.toggle('primed',counter||combo===2)
 }
-let buffered=null
+let buffered=null,attackDrag=null
 function resetInputs(){
  if(drill)TouchTrial.stick(false)
- buffered=null
+ buffered=null;attackDrag=null;$('hit').classList.remove('charging')
  if(crownFight){crownFight.g.press=false;crownFight.g.joy=point(0,0);crownPainter.aimAt=null}
  dragCast=null;P.aimAt=null;G.press=false;
  for(const b of document.querySelectorAll('.skill.pressed'))b.classList.remove('pressed')
@@ -292,7 +314,7 @@ function classScreen(id=S.job,skill=id?2:0){
  menu='classes';resetInputs();$('shade').hidden=false;$('shade').classList.toggle('choose',true)
  html('panel',(S.chosen?'<button class="close" data-op="close" aria-label="關閉">×</button>':'')+
  (!S.chosen&&standalone?'<button class="main" data-op="vault">由 Safari 搬進度過來<small class="block">主畫面版同 Safari 分開儲存，用讀檔碼就可以接返</small></button>':'')+'<div class="brand">赤月斬魂</div><h1 class="chooseTitle">選擇職業</h1><div id="roleCards">'+Jobs.map((j,i)=>
- '<button class="role" aria-pressed="'+(id===i)+'" data-op="select:'+i+'" style="--tint:'+j.tint+'"><div class="art" style="background-image:url(class'+i+'.webp)"></div><strong>'+j.name+'<small>'+j.tag+'</small></strong></button>').join('')+'</div>'+
+ '<button class="role" aria-pressed="'+(id===i)+'" data-op="select:'+i+'" style="--tint:'+j.tint+'"><div class="art" style="background-image:url(entry/class'+i+'.webp)"></div><strong>'+j.name+'<small>'+j.tag+'</small></strong></button>').join('')+'</div>'+
  '<div class="kit">'+cls.icons.map((n,i)=>'<button aria-pressed="'+(skill===i)+'" data-op="previewSkill:'+i+'"><img src="sk'+n+'.webp">'+cls.skills[i]+'</button>').join('')+'</div>'+
  '<p id="skillDesc">'+cls.desc[skill]+'</p><button id="enterRole" class="main" data-op="enterRole">'+(S.chosen&&id===S.job?'繼續冒險':'選用'+cls.name)+'</button>'+(S.chosen?'<small class="shared">等級、地圖共用　·　裝備各自保存　·　隨時轉職</small>':standalone?'':'<button class="shared resumeGame" data-op="vault">已有角色？讀取存檔</button>'))
 }
@@ -322,10 +344,10 @@ function skills(){
 
 function info(){
  let w=Object.values(S.quests).filter(q=>q.wins).length
- open(G.job.name+' · Lv.'+S.level,'<div class="flex"><img src="class'+S.job+'.webp"><div><h2>戰力 '+fmt(G.rating)+'</h2><small>最高氣血 '+fmt(G.max)+'<br>'+G.job.stat+'倍率 ×'+G.atk.toFixed(2)+'<br>經驗 '+S.xp+' / '+cost(S.level)+'</small></div></div>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<hr><h2>征戰 '+duration(S.seconds)+'</h2><p>斬妖 '+fmt(S.k)+' 隻　首領 '+S.boss+' 隻<br>獲得裝備 '+fmt(S.drops)+' 件　通關 '+w+' 區<br>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</p>'+(S.legacy?'<small>承接舊傳 '+S.legacy+' 勝，開局已帶入舊傳金幣、靈玉及勝場加成。</small>':'')+main('gear',suitTitle(G)+' · 查看神裝')+button('fitting','試穿・試招')+button('relics','六境神器')+button('bounty','野外懸賞')+button('settings','操作與設定'))
+ open(G.job.name+' · Lv.'+S.level,'<div class="flex"><img src="entry/class'+S.job+'.webp"><div><h2>戰力 '+fmt(G.rating)+'</h2><small>最高氣血 '+fmt(G.max)+'<br>'+G.job.stat+'倍率 ×'+G.atk.toFixed(2)+'<br>經驗 '+S.xp+' / '+cost(S.level)+'</small></div></div>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<hr><h2>征戰 '+duration(S.seconds)+'</h2><p>斬妖 '+fmt(S.k)+' 隻　首領 '+S.boss+' 隻<br>獲得裝備 '+fmt(S.drops)+' 件　通關 '+w+' 區<br>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</p>'+(S.legacy?'<small>承接舊傳 '+S.legacy+' 勝，開局已帶入舊傳金幣、靈玉及勝場加成。</small>':'')+main('gear',suitTitle(G)+' · 查看神裝')+button('fitting','試穿・試招')+button('relics','六境神器')+button('bounty','野外懸賞')+button('settings','操作與設定'))
 }
 function settings(){
- open('赤月斬魂',main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=18&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
+ open('赤月斬魂',main('vault','跨裝置存檔 · 上傳及讀檔')+button('finishFX','處決演出 · '+(S.hideFinish?'關':'開'))+'<a class="wide" href="?v=18&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣連打，向下拉 18 px 蓄力，轉向放手出刀，蓄夠 0.9 秒升至二段。第三擊向外掃可以擊飛。金邊亮起可接職業連鎖。</p><p>藍色虛線可打斷，紅色實線要避。中招前 0.30 秒按護體，或者 0.24 秒內位移，再出招反擊。破防時按怒技處決。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
 }
 function modes(){
  open('自動掛機',growthLink()+'<p>自動尋路、追擊、放技、拾取、回血同復活。推搖桿、點地或者再撳掛機就可以接管。</p>'+button('skills',G.job.name+' · 自動技能設定')+button('bossKit','查看打王裝備要求')+entry('mode:1','ui1','自動推圖','裝備達標先會自動打王。未夠裝會先刷怪或推其他關，達標再返去打。',S.mode!==2?'已選':'選用')+entry('mode:2','i0','留圖刷怪','留喺呢張地圖，循環清怪執裝。',S.mode===2?'已選':'選用')+'<hr><small>開住掛機離開時會記錄時間。返嚟可以結算最多 8 小時離線戰鬥，結算用遊戲模擬，手機鎖屏期間唔會持續執行。</small>'+main('autoStart','開始掛機')+button('autoStop','停止掛機'),'modes')
@@ -560,6 +582,7 @@ function action(op){
  case 'pet':pets();break
  case 'petPick':S.pet=i;preload();close();toast('靈獸已出戰');break
  case 'info':info();break
+ case 'finishFX':S.hideFinish=!S.hideFinish;settings();break
  case 'settings':settings();break
  case 'looks':looks();break
  case 'skin':if(!S.job){S.skin=i;G.growth.classic=i;G.growth.look=-1;preload();close();toast(i<0?'已開啟跟裝變身':'已固定經典外觀')}break
@@ -576,7 +599,7 @@ const controlled=()=>crownFight?.g||G
 const activeView=()=>crownPainter||P
 // Keep the last deliberate input just before cooldown ends. Never delay
 // guard or dash. Those are judged at the moment the button is touched.
-function castInput(i,at){
+function castInput(i,at,stamp=performance.now()){
  const g=controlled()
  if(g.cds[i]>0){
   if(g.cds[i]<=.16&&[0,2,3].includes(i)&&!g.auto&&!g.stun&&(!buffered||i||!buffered.i))
@@ -584,12 +607,12 @@ function castInput(i,at){
   return
  }
  if(buffered&&(i||!buffered.i))buffered=null
- executeSkill(i,at)
+ executeSkill(i,at,g.clock+battleClock.left+clamp((stamp-last)/1000,0,.12))
 }
-function executeSkill(i,at){
+function executeSkill(i,at,pressed){
  if(crownFight){crownFight.cast(i,at);return}
  if(tryFieldStrike(G,i,at))hud(0)
- G.manualSkill(i,at)
+ G.manualSkill(i,at,pressed)
 }
 function spendBuffer(){
  const a=buffered
@@ -621,7 +644,15 @@ function release(e){
  dragCast=null;activeView().aimAt=null
  }
  if(e.pointerId===joyId){if(drill)TouchTrial.stick(false);joyId=null;controlled().joy=point(0,0);$('knob').style.transform='none'}
- if(e.pointerId===downId){downId=null;controlled().press=false}
+ if(e.pointerId===downId){
+  const a=attackDrag
+  if(a&&a.g===G&&e.type==='pointerup'&&!menu&&!crownFight){
+   if(a.charging)G.charge((e.timeStamp-a.start)/1000,a.angle)
+   else if(!a.fired){G.sweepAngle=a.angle;castInput(0);G.sweepAngle=null}
+  }
+  attackDrag=null;$('hit').classList.remove('charging')
+  downId=null;controlled().press=false
+ }
 }
 for(let event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,release)
 for(let b of document.querySelectorAll('[data-s]')){
@@ -635,10 +666,27 @@ for(let b of document.querySelectorAll('[data-s]')){
  dragCast={id:e.pointerId,...BattleScreen.point(e)}
  capture(b,e.pointerId);return
  }
- if(!id){if(downId!==null)return;downId=e.pointerId;controlled().press=true;controlled().intent=null;capture(b,e.pointerId)}
- castInput(id)
+ if(!id){
+  if(downId!==null)return
+  downId=e.pointerId;controlled().intent=null;capture(b,e.pointerId)
+  if(!crownFight&&!G.auto){
+   attackDrag={...BattleScreen.point(e),start:e.timeStamp,angle:null,g:G}
+   return
+  }
+  controlled().press=true
+ }
+ castInput(id,null,e.timeStamp)
  }
  b.onpointermove=e=>{
+ if(attackDrag&&e.pointerId===downId){
+  const p=BattleScreen.point(e),a=attackDrag,dx=p.x-a.x,dy=p.y-a.y
+  if(dy>=18&&!a.charging){
+   a.charging=true;G.press=false;G.cancelNav();buffered=null
+   $('hit').classList.add('charging')
+  }
+  if(Math.hypot(dx,dy)>=14)a.angle=Math.atan2(dy,dx)
+  return
+ }
  if(!dragCast||e.pointerId!==dragCast.id)return
  const {x,y}=BattleScreen.point(e)
  if(Math.hypot(x-dragCast.x,y-dragCast.y)>14)activeView().aimAt=activeView().world(x,y)
@@ -760,13 +808,14 @@ function settle(){
  function fallback(){
  if(end)return;worker?.terminate()
  let sim=new Adventure(snap);sim.auto=debt.mode
- let remain=debt.seconds
+ const tick=BattleClock.step
+ let remain=Math.round(debt.seconds/tick)
  function loop(){
  if(stopped||end)return
- let steps=Math.min(200,Math.ceil(remain*10))
- for(let j=0;j<steps;j++)sim.update(.1)
- remain-=steps*.1;snap.pendingDrops=sim.pickups.map(o=>({...o}));snap.pos={seed:sim.land.seed,x:sim.hero.x,y:sim.hero.y}
- el('progress',Math.min(100,Math.floor(100*(1-remain/debt.seconds)))+'%')
+ let steps=Math.min(200,remain)
+ for(let j=0;j<steps;j++)sim.update(tick)
+ remain-=steps;snap.pendingDrops=sim.pickups.map(o=>({...o}));snap.pos={seed:sim.land.seed,x:sim.hero.x,y:sim.hero.y}
+ el('progress',Math.min(100,Math.floor(100*(1-remain*tick/debt.seconds)))+'%')
  if(remain<=0)finish(snap);else setTimeout(loop,0)
  }
  loop()
@@ -834,30 +883,32 @@ function step(now){
  if(ready&&active&&menu)pollLords()
  if(ready&&active&&menu==='arts')renderArmory(dt)
  if(ready&&active&&menu==='fitting')renderFitting(dt)
- if(ready&&active&&!menu)spendBuffer()
+ if(!menu&&attackDrag&&!attackDrag.fired&&!attackDrag.charging&&now-attackDrag.start>=100){
+  attackDrag.fired=true;G.press=true;G.sweepAngle=attackDrag.angle
+  castInput(0);G.sweepAngle=null
+ }
  if(ready&&active&&!menu&&crownFight)kingFrame(dt)
  else if(ready&&active&&!menu){
- let left=dt
- if(P.pauseHit>0){
-  const slice=Math.min(left,P.pauseHit)
-  P.pauseHit-=slice;left-=slice*.78
- }
- while(left>0&&!menu){let part=Math.min(.0334,left);G.update(part);left-=part}
- P.draw(dt);uiWait+=dt
+ battleClock.advance(dt,part=>{
+  if(menu||crownFight)return
+  battleClock.remember(G);spendBuffer();G.update(part)
+ })
+ P.timeline=battleClock
+ if(now/1000>=battleClock.frozenUntil)P.draw(dt)
+ uiWait+=dt
  if(uiWait>=.1){hud(uiWait);uiWait=0}
  if((elapsed+=dt)>5){elapsed=0;save()}
  }
 }
-if(!S.chosen)for(let id of [0,1,2])loadAsset('class'+id)
 fit();speaker();jobHUD();P.draw(0);hud(0)
 Promise.race([preload(true),new Promise(resolve=>setTimeout(resolve,5500))]).then(()=>{
- ready=true;last=performance.now();$('splash').hidden=true;prepareOutfit()
+ ready=true;last=performance.now();$('splash').hidden=true
  if(drill){
   startKing({region:0,rank:0,seal:1,mode:'drill'})
   requestAnimationFrame(frame);return
  }
  resume();SaveDesk.wake();SaveDesk.tick()
- for(let pose of ['swing','stride','sprint'])loadAsset(pose)
+ if(S.chosen){preload();prepareOutfit()}
  if(!menu&&!S.chosen)classScreen()
  else if(!menu&&S.k===0)toast('推左邊搖桿行路 · 點怪出刀',4)
  else if(!menu&&!SaveDesk.routed&&!huntRequest&&S.k>0&&!S.hasSeenForms&&!armoryRequest&&!redRequest&&!ringRequest&&!bossRequest&&fieldRequest===null)gearNotice()

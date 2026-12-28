@@ -26,7 +26,7 @@
 #fightBelt button{width:4.45em;display:flex;flex-direction:column;align-items:center;gap:.09em;justify-content:flex-end;min-height:44px;white-space:nowrap}
 #fightBelt span{line-height:1.4}
 #fightBelt i{border:1px solid #dba064;border-radius:50%;width:3.52em;aspect-ratio:1;background-color:#1f0e0dd9;box-shadow:0 1px 6px #070000,0 0 0 2px #241315cd,inset 0 0 12px #ffb42342}
-#fightBelt #trackKing i{background-image:url(b0.webp)}
+#fightBelt #trackKing i{background-image:url(thumb/b0.webp)}
 #fightBelt #switchRival i{background-image:url(crest5.webp)}
 #fightBelt #grab i{background-image:url(ui0.webp)}
 #fightBelt #fieldStatus i{background-image:url(ui1.webp)}

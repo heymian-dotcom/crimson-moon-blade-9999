@@ -1,6 +1,6 @@
 /* Handheld hunting board and equipment catalog */
 #dailyDoor{display:flex;align-items:center;gap:.2em;padding:.1em .54em .12em .15em;margin-top:-.65em;border:1px solid #e9be71;border-radius:3px 1em 3px 1em;background:linear-gradient(105deg,#051320ed,#134a4ffe 58%,#10202c);color:#fff1b8;box-shadow:inset 0 0 0 2px #091b21cc,0 1px 5px #080507}
-#dailyDoor i{width:2.58em;height:2.58em;background:url(b23.webp) center/contain no-repeat}
+#dailyDoor i{width:2.58em;height:2.58em;background:url(thumb/b23.webp) center/contain no-repeat}
 #dailyDoor small{display:block;color:#9cffe5;font:.82em/1.2 system-ui}
 .inFieldHunt #dailyDoor,.showdown #dailyDoor{display:none!important}
 #shade.outlands{background:linear-gradient(#0a10168a,#090613ed)}

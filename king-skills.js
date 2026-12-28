@@ -109,7 +109,7 @@ class FieldArts{
   for(let a of this.fighters)c.last.set(a,posePoint(a))
   b.assault={action:k==='lane'||k==='fire'?k:'shot',from:c.origin,to:c.mark,progress:0,charge:0}
   b.face=c.face;b.pose=0;b.moving=false
-  this.turn++;this.previous=k
+  this.turn++;c.interruptible=this.turn%3===0;this.previous=k
   g.emit('huntCue',c)
   for(const v of this.fighters){
    if(v===g.hero||this.clear(c,v)>0||(v.id+this.turn)%4<2)continue
@@ -132,13 +132,13 @@ class FieldArts{
   const left=c.total-c.age
   if(c.rays.length)return c.rays.some(ray=>{
    const p=between(ray.start,ray.end,c.progress)
-   return pathDistance(h,p,ray.end)<=c.radius&&Math.max(c.wind-c.age,0)+Math.max(0,dist(p,h)-c.radius)*c.flight/(ray.len||.1)<.34
+   return pathDistance(h,p,ray.end)<=c.radius&&Math.max(c.wind-c.age,0)+Math.max(0,dist(p,h)-c.radius)*c.flight/(ray.len||.1)<=GuardTime.shield
   })
   if(c.k==='claw'){
    const at=.5+sweepBearing(c,h)/(2*c.arc)
-   return c.wind+clamp(at,0,1)*c.flight-c.age<=.38
+   return c.wind+clamp(at,0,1)*c.flight-c.age<=GuardTime.shield
   }
-  return left<=.34
+  return left<=GuardTime.shield
  }
  egg(p){
   const c=this.cue
@@ -151,23 +151,23 @@ class FieldArts{
  }
  reflect(){
   const {f,g,b}=this
-  this.breakTime=2.22;f.parries++;g.rage=100
+  this.breakTime=Math.max(this.breakTime,2.22);f.parries++;g.rage=100
   this.cancel();this.cool=.33;b.pose=3
   g.emit('fieldParry',b)
   f.log('反震破防 · 傷害 +45%')
   f.hit(b,Math.round(g.atk*25000),true,false)
  }
- impact(p,c){
+ impact(p,c,when=this.g.clock){
   const {g,b,f}=this
   if(c.hits.has(p))return
   c.hits.add(p)
   const a=aimAngle(c.origin,p)
   if(p===g.hero){
-   if(g.clock-f.guardAt<=.36){this.reflect();return}
+   if(g.perfect(b,when)){if(!g.dodging)this.reflect();return}
    const solid=g.invul<=0&&g.guard<=0
    const bonus=1+(this.rage?.21:0)+g.gateRank*.065
    const armor=clamp(.88+(.11*(g.region+1))/g.atk,.6,1.18)
-   g.harm(g.max*c.power*bonus*armor,b)
+   g.harm(g.max*c.power*bonus*armor,b,when)
    if(solid&&!g.stun)for(let i=0;i<4;i++)g.move(p,Math.cos(a),Math.sin(a),.21)
   }else{
    f.wound(p,Math.round(p.max*c.power*.54),b)
@@ -197,11 +197,23 @@ class FieldArts{
   for(let soul of this.fighters){
    const before=soul===g.hero?prev:c.last.get(soul)||soul
    if(p&&!c.hits.has(soul)){
-    let hit=false
-    if(c.rays.length)hit=c.rays.some(ray=>projectileContact(ray,old,p,before,soul,c.radius))
-    else if(c.k==='claw')hit=sweepMargin(c,soul,old,p)<=0&&g.land.clear(c.origin,soul)
-    else if(p===1)hit=this.clear(c,soul)<=0
-    if(hit)this.impact(soul,c)
+    const contact=(from,to)=>{
+     if(c.rays.length)return Math.min(...c.rays.map(ray=>projectileFraction(ray,old,p,from,to,c.radius)))
+     if(c.k==='claw'){
+      if(g.land.clear(c.origin,to))for(let i=0;i<5;i++){
+       if(sweepMargin(c,to,old+(p-old)*i/5,old+(p-old)*(i+1)/5)<=0)return (i+.5)/5
+      }
+      return Infinity
+     }
+     return p===1&&this.clear(c,to)<=0?1-(c.age-c.total)/dt:Infinity
+    }
+    const time=t=>g.clock-(1-t)*(g.dt||dt)
+    const hit=contact(before,soul)
+    if(hit<=1)this.impact(soul,c,time(hit))
+    else if(soul===g.hero&&g.dodging&&g.parryUntil>=g.clock-(g.dt||dt)){
+     const echo=contact(g.shadowAt,g.shadowAt)
+     if(echo<=1)g.perfect(b,time(echo))
+    }
     if(this.cue!==c)return
    }
    c.last.set(soul,posePoint(soul))
@@ -217,6 +229,8 @@ class FieldArts{
  tick(dt,prev){
   const {f,b,g}=this
   if(!f.alive)return
+  g.recoverStance(b,dt)
+  if(b.slide){g.slide(b,dt);return}
   b.flash=Math.max(0,b.flash-dt);b.attacking=Math.max(0,b.attacking-dt)
   this.track.follow(g.hero,dt,dist(b,g.hero))
   if(!this.rage&&b.life<=b.max*.5){this.rage=true;f.log(b.name+' 狂暴！');g.emit('fieldRage',b)}

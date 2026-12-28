@@ -80,6 +80,7 @@ for(const [mode,start] of Object.entries(modes))test(mode+' / 44px on four scree
   if(list.length)issues[width]=list
   if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,mode+'-'+width+'.png')})
  }
+ assert.deepEqual(await p.evaluate(()=>Rescue.log),[])
  assert.deepEqual(p.errors,[])
  await p.close()
  assert.deepEqual(issues,{})
@@ -103,5 +104,6 @@ test('real press starts guard, drag ≥18px enters charge, cancellation does not
  })
  assert.equal(result.fired,1)
  assert(result.span>=.299&&result.span<.43)
+ assert.deepEqual(await p.evaluate(()=>Rescue.log),[])
  assert.deepEqual(p.errors,[]);await p.close()
 })

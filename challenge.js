@@ -224,7 +224,7 @@ class CrownBattle{
   this.intent=c.locked?(t.streak>=2?'封你退路':'預判走位'):rage?'狂暴追擊':this.step?'乘勢追擊':'蓄勢'
   g.cds[4]=g.cds[1]=g.guard=0;g.chasing=null;this.queued=null
   if(k==='fire'||k==='lane'||k==='cross'||k==='salvo'||k==='sweep'){
-   c.window=[.3,.26,.22][rank]
+   c.window=GuardTime.trial[rank]
    const spread=k==='salvo'
    if(k==='fire'){
     c.radius=1.83+rank*.16+(rage?.13:0)
@@ -266,7 +266,7 @@ class CrownBattle{
    duration=dist(c,h)/g.speed+[1.52,1.13,.9][rank]
    c.flight=.83*pace
   }else if(k==='guard'){
-   c.window=[.88,.67,.54][rank]
+   c.window=GuardTime.sword[rank]
    duration=c.window+.84+this.random()*.94;c.flight=c.window
   }else if(k==='mirror'){
    c.real=Math.floor(this.random()*3)

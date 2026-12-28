@@ -256,7 +256,9 @@ class HuntFX{
     up:1.13+.94*Math.cos(i*1.31),angle,stone:i%4===0,ttl:.55+.16*Math.sin(i*8.21)}
   })
   this.debris.push(a)
-  if(this.debris.length>14)this.debris.shift()
+  // Reserve 40 slots for sparks. Keep the latest large burst intact.
+  let count=this.debris.reduce((total,o)=>total+o.shards.length,0)
+  while(count>80)count-=this.debris.shift().shards.length
  }
  floor(dt){
   const v=this.view,{c,u}=v

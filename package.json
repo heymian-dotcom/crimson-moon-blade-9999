@@ -2,9 +2,13 @@
   "name": "crimson-moon-blade-9999",
   "private": true,
   "scripts": {
-    "test": "node --test tests/attacks.cjs tests/battle-screen.cjs tests/challenge.cjs tests/equipment.cjs tests/field-kings.cjs tests/guide.cjs tests/outlands.cjs tests/rivals.cjs tests/saves.cjs tests/street.cjs tests/world-kings.cjs",
-    "accept": "node docs/review-v17/evidence/accept-v18.0.cjs"
+    "test": "node --test tests/attacks.cjs tests/battle-screen.cjs tests/challenge.cjs tests/equipment.cjs tests/field-kings.cjs tests/guide.cjs tests/outlands.cjs tests/rivals.cjs tests/saves.cjs tests/street.cjs tests/world-kings.cjs tests/version.cjs",
+    "accept": "node docs/review-v17/evidence/accept-v18.0.cjs && node --test --test-concurrency=1 tests/accept/*.cjs"
   },
-  "engines": { "node": ">=22.12" },
-  "dependencies": { "@netlify/blobs": "11.1.15" }
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@netlify/blobs": "11.1.15"
+  }
 }

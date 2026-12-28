@@ -53,12 +53,13 @@ for(const elite of [0,1])test('third hit distance '+(elite?'elite':'common'),()=
 })
 test('impact damage, stun, transfer and simultaneous limit',()=>{
  const {g,m}=field()
+ m.elite=0
  g.land.grid[7+5*g.land.w]=1
  g.impulse(m,0,9,100)
  for(let n=0;n<6&&m.slide;n++)g.slide(m,.05)
  assert.equal(m.life,m.max-35);assert.equal(m.stopped,.8)
  g.land.grid.fill(0)
- const next={...m,x:m.x+1}
+ const next={...m,x:m.x+1,life:m.max}
  g.mobs.push(next);g.impulse(m,0,13,100)
  g.slide(m,.05)
  assert.equal(next.life,next.max-20);assert(next.slide)
@@ -86,7 +87,7 @@ test('10,000 random slides never get stuck in walls or beyond the map',()=>{
 for(const contest of [false,true])for(const [i,span] of [[1,.30],[4,.24]])test('actual press timing '+(contest?'contest ':'field ')+i,()=>{
  for(const offset of [.001,.026,.049])for(const delta of [-.016,.016]){
   const {Adventure,saveBase,FieldHunt,lordOffset}=engine()
-  const g=new Adventure(saveBase())
+  const g=new Adventure({...saveBase(),chosen:true})
   if(contest){
    g.s.worldKings={epoch:0,salt:10,maps:{}}
    g.lordTime=()=>120-lordOffset(0)+g.clock
@@ -193,4 +194,29 @@ test('one hour auto kills ±10%, no slower, online/offline attacks differ by les
 test('eight hour worker ≤2.5× V18.0',()=>{
  const old=simulate('v18.0',28800,true),now=simulate(null,28800,true)
  console.log({old,now});assert(now.ms<=2.5*old.ms)
+})
+
+test('an impact between ticks is timed at contact, including the dash shadow',()=>{
+ for(const [i,window] of [[1,.30],[4,.24]])for(const offset of [.008,.023,.041])for(const delta of [-.005,.005]){
+  const {g,h,m}=field()
+  g.zone(h,1,100,offset+window+delta,0,m)
+  g.manualSkill(i,null,offset)
+  while(g.zones.length){
+   g.clock+=.05;g.resolveZones(.05,h)
+  }
+  assert.equal(g.counterUntil>g.clock,delta<0)
+ }
+})
+test('slide ends cleanly after death and a new map never inherits a combo',()=>{
+ const {g,m}=field()
+ g.impulse(m,0,13,50,true)
+ g.hit(m,m.life,true)
+ assert(!m.slide)
+ g.linkFrom(4);g.resetEdge()
+ assert.equal(g.linkName(2),'')
+})
+test('no cooldown bypass on an immediate second charged strike',()=>{
+ const {g,m}=field()
+ g.charge(.9,0);const life=m.life;g.charge(.9,0)
+ assert.equal(m.life,life)
 })

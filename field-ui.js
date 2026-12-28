@@ -297,6 +297,7 @@ function fieldHud(dt){
  }else if(c){
   const danger=skills.clear(c,G.hero)<=0
   prompt=skills.counter?'即撳「'+G.job.skills[1]+'」反震':(c.k==='fan'?CrownLords[f.region].salvo:fieldArtNames[c.k])+' · '+(c.target!==G.hero&&!danger?'追 '+c.target.name:fieldArtTip[c.k])
+  if(c.interruptible)prompt='藍圈 · 再打 '+(20-(c.pressure||0))+' 點架勢可打斷'
   timer=Math.max(0,c.total-c.age).toFixed(1)+'s'
  }else prompt=G.auto?'自動爭王':f.lastAttack<0?'撳「追王」開打':G.clock>G.manualUntil&&!f.canAuto?'撳普攻或技能續破盾':'趁空檔搶攻'
  el('fieldPrompt',prompt);el('fieldRemain',timer)

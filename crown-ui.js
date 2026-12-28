@@ -60,7 +60,7 @@ function kingBoard(){
   kingArt(region,'<small>'+desc+'</small><h2>'+kingTitle(region)+'</h2><p>'+lord.line+'</p>')+
   (gate?loadoutCheck(need)+(options.length>1?'<div class="row">'+routes+'</div>':''):'<div class="kingRanks">'+ranks+'</div>')+
   '</div><div class="kingOptions"><div class="kingAside"><span>揀戰印</span><small>'+stat+'</small></div><div class="kingSeals">'+seals+'</div>'+
-  '<p class="kingRule">走位避招，或者防技閃金光時反震。破防後放「'+G.job.skills[3]+'」。</p>'+
+  '<p class="kingRule">格擋 '+Math.round(GuardTime.trial[rank]*1000)+' 毫秒 · 天劍 '+Math.round(GuardTime.sword[rank]*1000)+' 毫秒。閃金光時反震。破防後放「'+G.job.skills[3]+'」。</p>'+
   '<small class="block">必出 '+loot+' 件神裝或至尊 · 無傷再加一件至尊</small>'+
   (gate?main('fieldGate:'+region+':'+rank,'原圖爭王 · '+kingTitle(region)):'')+
   (gate?button('kingStart','單人試煉 · '+CrownRanks[rank]):main('kingStart',entrance))+
@@ -228,13 +228,13 @@ function leaveKing(){
 }
 function kingFrame(dt){
  const f=crownFight
- // Brief local hit stop. World, animation and HUD all use the same clock.
- if(crownPainter.hold>0){
-  const brief=Math.min(dt,crownPainter.hold)
-  crownPainter.hold-=brief;dt-=brief*.79
- }
- let left=dt
- while(left>0&&f.active){const part=Math.min(.0334,left);f.tick(part);left-=part}
+ battleClock.advance(dt,part=>{
+  if(!f.active)return
+  battleClock.remember(f.g);spendBuffer();f.tick(part)
+ })
+ crownPainter.timeline=battleClock
+ const now=performance.now()/1000
+ if(crownPainter.hold>0){battleClock.stop(now,crownPainter.hold);crownPainter.hold=0}
  if(drill){
   TouchTrial.tick()
   if(f.result){TouchTrial.report(f,true);return}
@@ -243,7 +243,8 @@ function kingFrame(dt){
   f.award=settleCrown(G,f)
   f.linger=.88;save()
  }
- crownPainter.draw(dt);kingHud()
+ if(now>=battleClock.frozenUntil)crownPainter.draw(dt)
+ kingHud()
  if(f.result&&(f.linger-=dt)<=0){
   leaveKing();kingResult(f)
  }
