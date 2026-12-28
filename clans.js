@@ -227,6 +227,7 @@ class Fellowship{
  if(this.duel.round)return this.ringFinish(won,timeout)
  this.g.resetEdge()
  const v=this.duel.v,g=this.g,D=this.data
+ if(this.duel.oldName){this.duel.v.name=this.duel.oldName;delete this.duel.v.echoStyle}
  g.mobs=this.duel.mobs;this.duel=null;g.cancel();g.target=null;g.walls=[];g.zones=[]
  v.side=0;v.goal=null;v.path=[];v.poison=0;v.life=v.max;v.dead=won?16:0
  let note='時間到，和局，雙方保留裝備。',prizes=[]
@@ -420,10 +421,10 @@ class Fellowship{
    g.emit('windup',u.tell)
    return
   }
-  if(v.job&&dist(v,h)<2&&v.attack>.4){
+  if(v.job&&dist(v,h)<2+(v.echoStyle?.[4]||0)*.02&&v.attack>.4){
    g.move(v,v.x-h.x,v.y-h.y,dt*2.55);return
   }
-  if(!this.walk(v,h,v.job?3.55:1.92,dt,rage?4.1:3.5))return
+  if(!this.walk(v,h,v.job?3.55+(v.echoStyle?.[1]||0)*.012:1.92,dt,rage?4.1:3.5))return
   if(v.attack<=0){
    this.swing(v,h)
    g.harm(g.max*(rage?.137:.102)*v.force,v)

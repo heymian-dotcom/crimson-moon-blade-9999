@@ -89,7 +89,7 @@ const Relics={
   }
   const ids=g.attuned=(j.bound||[]).filter(id=>treasures[id]&&id<=this.limit&&j.artifacts?.[id]!=null)
   g.resonance=ids.length>1&&this.family(ids[0])===this.family(ids[1])
-  g.atk*=1+a[1]+.03*ids.reduce((n,id)=>n+j.artifacts[id],0)+(g.resonance?.09:0)
+  g.atk*=1+j.moon*.02+a[1]+.03*ids.reduce((n,id)=>n+j.artifacts[id],0)+(g.resonance?.09:0)
   g.max=Math.round(g.max*(1+a[10]));g.vamp+=a[11];g.speed*=1+a[19];g.traits.crit+=a[2]
  },
  cast(g,i){

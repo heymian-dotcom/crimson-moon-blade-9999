@@ -987,6 +987,11 @@ class Adventure{
  if(i===4&&this.divine.empowered===4)this.cds[i]*=.5
  if(i===0&&this.divine.empowered===5)this.cds[i]*=.65
  if(!i&&this.auto)this.cds[i]=Math.max(.01,this.cds[i]-(this.overrun||0)-.035)
+ if(manual&&this.s.journey){
+  const recent=this.s.journey.fights??=[]
+  recent.push(i,this.hp<this.max*.35?5:6,m?7+Math.min(4,Math.floor(dist(m,this.hero))):11)
+  if(recent.length>150)recent.splice(0,3)
+ }
  if(this.bonuses)Relics.cast(this,i)
  if(i!==0||m)this.train(i)
  let mult=this.factor(i),stage=this.artLevel(i)
