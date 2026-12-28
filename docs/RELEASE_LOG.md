@@ -44,6 +44,16 @@ npm run world 只綁定 127.0.0.1。SQLite 儲存訪客、離線進度及封鎖�
 
 50ms 模擬、插值、擊退碰撞、蓄力與職業連鎖、破防處決、閃避反擊、小屏幕操作及延遲載圖。131 項單元、49 項舊驗收及流動操作測試通過。仍需實機及長時間手感覆核。
 
+<a id="v181-candidate"></a>
+
+### V18.1 另一份獨立候選版，未上線
+
+此版本由 `v18.0` 另行開發。兩條開發歷史同時前進，為保留分支現有程式、後續版本和只開發的指示，合併時只接回候選版歷史和核對紀錄。**本段只適用於 [229279b](https://github.com/heymian-dotcom/crimson-moon-blade-9999/tree/229279bd5b450c7f68ca4ecf730096e63938e611)**，並非上面各版的測試結果。重現時用 `git worktree add --detach ../verify-v181 229279b`，在該複本按交接第 4 節安裝依賴及執行測試。
+
+[完整紀錄](https://github.com/heymian-dotcom/crimson-moon-blade-9999/blob/8cf1d70bc44f5a7031afce8e211ece63e5dc906d/docs/RELEASE_LOG.md)及[59 檔核對清單](https://github.com/heymian-dotcom/crimson-moon-blade-9999/blob/8cf1d70bc44f5a7031afce8e211ece63e5dc906d/releases/v18.1.json)。全新複本單元 117／117，Chromium 及引擎驗收 92／92，WebKit 瀏覽器部分 58／58，三組隨機操作共 8,844 步，十版存檔通過。沒有 iPhone 真機或五人試玩結果。獨立覆核的發現已加入回歸測試。工作分支的 Actions 只驗證其當前程式，不等於驗證這份候選版。未有獨立候選版的 Actions 結果及免費方案剩餘點數與重設日。正式版仍為 `v18.0`，勿直接把工作分支發佈。
+
+下次由進度表第一項未完的 V18.1 接手。先核對共用分支與候選版的差異，確認固定步長、格擋、按鈕及下載量等驗收，再做長時對照。獨立候選版的野外幀率較 V18.0 低 9.7%，接近 10% 上限，整合後要重新量度。
+
 ## V18.0　2026-12-28　已上線
 
 - 測試程式為 `0f0bfde`，[清單](../releases/v18.json) 52 項 SHA-256 與發佈前複本一致。工作分支、PR #2、main 測試及 Pages 部署均成功，PR 已合併。
