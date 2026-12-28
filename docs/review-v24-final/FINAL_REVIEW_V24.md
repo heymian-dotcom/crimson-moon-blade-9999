@@ -26,7 +26,7 @@
 | [08_MOBILE_AND_PERFORMANCE.md](08_MOBILE_AND_PERFORMANCE.md) | 雙手觸控、按鈕、下載、幀率、美術截圖 | 模擬環境操作正常；開戰仍要下載約 10 MB |
 | [09_MULTIPLAYER_REVIEW.md](09_MULTIPLAYER_REVIEW.md) | 44 項功能實測、十個問題、七個規模、成本、傳承 | 技術原型，內容同步估計約一成 |
 | [10_NEW_FEATURES.md](10_NEW_FEATURES.md) | 新玩法規格及十大優先 | 40 項，其中全新 30 項 |
-| [11_ROAD_TO_V30.md](11_ROAD_TO_V30.md) | V24.1 至 V30 逐版規格 | 必做 442 人日 |
+| [11_ROAD_TO_V30.md](11_ROAD_TO_V30.md) | V24.1 至 V30 逐版規格 | 必做 446.5 人日 |
 | [12_CODEX_HANDOFF.md](12_CODEX_HANDOFF.md) | 可以直接交給 Codex 的指令、進度表、驗收 | V24.1 共 23 項，19 項已試行 |
 | [evidence/README.md](evidence/README.md) | 測試腳本、數據、紀錄、截圖、參考修補檔 | 一句指令驗收 V24.1 |
 
