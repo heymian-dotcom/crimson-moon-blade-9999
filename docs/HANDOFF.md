@@ -1,18 +1,26 @@
 # 赤月斬魂 · 開發交接
 
-這份文件寫給負責寫程式的 AI 代理（Codex）。下一次開工，由第 3 節的進度表接手。
+這份文件寫給負責寫程式的 AI 代理（Codex）。V18.0 未發佈，就由第 3 節的進度表接手；發佈之後，由 [ROAD_TO_V24](ROAD_TO_V24.md) 第 2 節的表接手。
 
-**目前進度**　V18.0「止血」已交給擁有者試玩，見[草稿 PR #2](https://github.com/heymian-dotcom/crimson-moon-blade-9999/pull/2)。請停在這一版，等擁有者說「發佈」才做第 9 項。
+**目前進度**　V18.0「止血」已交給擁有者試玩，見[草稿 PR #2](https://github.com/heymian-dotcom/crimson-moon-blade-9999/pull/2)。等擁有者說「發佈」才做第 9 項。發佈之後不用停下，照 ROAD_TO_V24 逐版做到 V24。
 
 擁有者可以直接複製這段給 Codex：
 
 ```
-用分支 claude/sleepy-carson-gudgzv。
-先完整讀 AGENTS.md 同 docs/HANDOFF.md，再由進度表第一項未完成嘅工作開始做。
-做完 V18.0 就停低，話我知點樣試玩。我講「發佈」之前，唔好推 main 同 gh-pages。
+用分支 claude/sleepy-carson-gudgzv，先拉最新版，再完整讀 AGENTS.md、docs/HANDOFF.md 同 docs/ROAD_TO_V24.md。
+
+V18.0 我試完冇問題，發佈。之後由 V18.1 一路做到 V24，逐版上線：
+1. 每版過晒 ROAD_TO_V24 第 3 節嘅條件，就自己推上兩個正式網址，唔使等我講「發佈」。
+2. 上線之後話我知改咗乜、要試乜，附上兩條連結，然後直接做下一版。
+3. 我會一路自己玩。我講有問題，就先修正，再做新嘢。
+4. 只有第 4 節列明嘅情況先停低問我。其他自己決定，寫低原因。
+5. V24 做完就停低，預備好覆核資料，我會交畀 Claude 覆核。
+
+我嘅 Netlify：（填「付費」，或者「免費，剩＿點，＿月＿日重設」）
+做唔晒就更新進度表，推上分支。我講「繼續」，你就由進度表接手。
 ```
 
-**第一行不可省略。** 這些文件只在這個分支，`main` 沒有。用 Codex 網頁版的話，開始任務之前先在分支選單揀它。
+**第一行不可省略。** V18.0 發佈之前，這些文件只在這個分支，`main` 沒有。用 Codex 網頁版的話，開始任務之前先在分支選單揀它。
 
 ---
 
@@ -39,10 +47,10 @@
 
 ## 2. 擁有者的規矩
 
-原話：「不要直接重寫整個遊戲，不要刪除現有功能，不要覆蓋玩家存檔，不要自行部署正式版本。」
+原話：「不要直接重寫整個遊戲，不要刪除現有功能，不要覆蓋玩家存檔，不要自行部署正式版本。」最後一句在 2026-12-28 有更新：V18.1 起可以逐版自動上線。
 
-- **擁有者說「發佈」之前，不要推 `main` 或 `gh-pages`，亦不要合併 PR。** 推 `main` 會令 Netlify 立即更新正式網站。
-- **一次只做一版。** 做完停下，擁有者試玩後說「繼續」，才開始下一版。
+- **V18.0 要等擁有者說「發佈」，才可以推 `main` 及 `gh-pages`，之前亦不要合併 PR。** 推 `main` 會令 Netlify 立即更新正式網站。V18.1 至 V24 的上線條件見 [ROAD_TO_V24](ROAD_TO_V24.md) 第 3 節。
+- **一次只做一版。** 上線並核對完，才開始下一版。
 - 會刪除玩家資料的改動要先問，例如自動清除長期沒有使用的雲端存檔。
 - 重要結論要有源碼或測試支持。「模擬測試」與「真機測試」分開寫，沒有做過就寫沒有做過。
 - 所有新內容圍繞五個核心：爽感、操作感、成長感、競爭感、打寶期待感。
@@ -112,6 +120,8 @@ npm install --no-save playwright
 npx playwright install --with-deps chromium
 git fetch --unshallow || true
 ```
+
+發佈及核對要連得到兩個正式網址。由擁有者在環境設定開啟 Agent internet access，允許清單加入 `crimson-moon-blade-9999.netlify.app` 及 `heymian-dotcom.github.io`，並允許 POST，因為核對雲端存檔要用。設定名稱以當時的官方文件為準。
 
 **本機已有 Playwright**　全域安裝的話，在指令前加 `NODE_PATH=$(npm root -g)`。要指定瀏覽器，就設定環境變數 `CHROMIUM=/瀏覽器/路徑`。
 
@@ -204,10 +214,11 @@ git fetch --unshallow || true
 
 ## 8. 發佈
 
-擁有者說「發佈」之後才做。發佈安排以 [`AGENTS.md`](../AGENTS.md) 為準，另外注意：
+V18.0 要等擁有者說「發佈」，再照以下步驟做。之後每版的步驟見 [ROAD_TO_V24](ROAD_TO_V24.md) 第 3.2 節，只沿用這裏第 3 步的推送指令。發佈安排以 [`AGENTS.md`](../AGENTS.md) 為準。
 
-1. 發佈前再跑一次第 4 節的測試及驗收，不用再套用修補檔。
-2. 同一個 commit 推上兩條分支。現時 `main` 與 `gh-pages` 是同一個 commit，所以只需要快進：
+1. 先確認連得到兩個正式網址，連不到就停下告訴擁有者（見第 4 節「Codex 雲端環境」）。Netlify 是免費方案而剩餘少於 30 點，亦要先問擁有者。再跑一次第 4 節的測試及驗收，不用再套用修補檔。
+2. 開始寫 `docs/RELEASE_LOG.md`（格式見 ROAD_TO_V24 第 6 節），推上工作分支，等 GitHub Actions 通過。
+3. 同一個 commit 推上兩條分支。現時 `main` 與 `gh-pages` 是同一個 commit，所以只需要快進：
 
    ```bash
    git fetch origin main gh-pages
@@ -215,20 +226,21 @@ git fetch --unshallow || true
    ```
 
    被拒絕就代表有人更新過，要停下查明。**不可用 `--force`。**
-3. 用 `releases/v18.json` 的雜湊，逐一核對兩個正式網址的檔案。Netlify 可能會在 HTML 自動加入幾行註解，屬正常。
-4. 雲端存檔的伺服器程式有改動，而且未在線上執行過。用一個測試角色，在 Netlify 版建立雲端存檔，在 GitHub Pages 版用讀檔碼接回，再上傳一次。三步都成功才算發佈完成。
-5. 核對 `https://crimson-moon-blade-9999.netlify.app/docs/HANDOFF.md` 是 404。`.netlifyignore` 已加入 `docs`，但實際有沒有生效要看線上結果。GitHub Pages 會公開 `docs`，沒有問題，因為倉庫本身公開。
-6. 要倒退就用 `git revert`，再推兩邊，不要改寫歷史。V18.0 的存檔可以用 V17 開啟，但 V17 不認得上鎖，上鎖裝備在倒退期間可能被回收。
+4. 用 `releases/v18.json` 的雜湊，逐一核對兩個正式網址的檔案。Netlify 可能會在 HTML 自動加入幾行註解，屬正常。
+5. 雲端存檔的伺服器程式有改動，而且未在線上執行過。用一個測試角色，在 Netlify 版建立雲端存檔，在 GitHub Pages 版用讀檔碼接回，再上傳一次。三步都成功才算發佈完成。
+6. 核對 `https://crimson-moon-blade-9999.netlify.app/docs/HANDOFF.md` 是 404。`.netlifyignore` 已加入 `docs`，但實際有沒有生效要看線上結果。GitHub Pages 會公開 `docs`，沒有問題，因為倉庫本身公開。
+7. 全部核對成功，就推上 tag `v18.0`。在工作分支把第 3 節第 9 項改為 ✅，最上面的「目前進度」改為已發佈，推上去，再由 [ROAD_TO_V24](ROAD_TO_V24.md) 第 2 節的表接手。
+8. 要倒退就照 ROAD_TO_V24 第 3.4 節，把 tag 換成 V17 的 commit `dcdee24`，不要改寫歷史。V18.0 的存檔可以用 V17 開啟，但 V17 不認得上鎖，上鎖裝備在倒退期間可能被回收。
 
 ---
 
 ## 9. 之後的版本
 
-每版的功能、檔案、風險及驗收條件都在 [DEVELOPMENT_ROADMAP](review-v17/DEVELOPMENT_ROADMAP.md)。開始之前，先讀該版一節，再讀下表的設計文件。
+分版、次序及上線條件見 [ROAD_TO_V24](ROAD_TO_V24.md)。每版的功能、檔案、風險及驗收條件都在 [DEVELOPMENT_ROADMAP](review-v17/DEVELOPMENT_ROADMAP.md)。開始之前，先讀該版一節，再讀下表的設計文件。
 
 | 版本 | 重點 | 另外要讀 |
 | --- | --- | --- |
-| V18.1 | 擊退、破防、處決；新 PK 公式；掉落及等級曲線；章節鎖 | [GAME_DESIGN_V2](review-v17/GAME_DESIGN_V2.md) 第 2 節、[PVP_GUILD_V2](review-v17/PVP_GUILD_V2.md) 第 2 節、[ECONOMY_BALANCE](review-v17/ECONOMY_BALANCE.md) 全份 |
+| V18.1 至 V18.3 | 擊退、破防、處決；新 PK 公式；掉落及等級曲線；章節鎖 | [GAME_DESIGN_V2](review-v17/GAME_DESIGN_V2.md) 第 2 節、[PVP_GUILD_V2](review-v17/PVP_GUILD_V2.md) 第 2 節、[ECONOMY_BALANCE](review-v17/ECONOMY_BALANCE.md) 全份 |
 | V19 | 36 件神器、詞綴、流派；殘影江湖 | [EQUIPMENT_V2](review-v17/EQUIPMENT_V2.md) 全份、GAME_DESIGN_V2 第 5、6 節 |
 | V20 | 動態世界、24 隻首領、行會戰 | GAME_DESIGN_V2 第 3、4 節、PVP_GUILD_V2 第 3 至 9 節 |
 | V21 至 V24 | 真人在線、交易、營運 | [MMO_ARCHITECTURE](review-v17/MMO_ARCHITECTURE.md) 全份、PVP_GUILD_V2 第 10 節 |
@@ -237,7 +249,7 @@ git fetch --unshallow || true
 - 新 PK 公式及經濟公式的參考實作在 `review-v17/evidence/pk.cjs` 及 `review-v17/evidence/econ.cjs`，修改數值之前先重跑。
 - V18.1 起會改動數值。**玩家已有的裝備、等級及戰力不可減少**，保障方法見 ECONOMY_BALANCE 第 8 節。
 - V19 新增套裝之前，先處理「舊程式遇到未知套裝編號」，否則倒退版本時會出事。套用修補檔之後，未知編號若在身上會出現救援頁；若在背包，行囊打不開；若在寶庫，神裝頁及一鍵最強打不開。
-- V20 之後有一個留存關卡，未達標就不要進入 V21。V21 起需要擁有者開設伺服器帳號並支付月費。
+- V21 起需要擁有者開設伺服器帳號並支付月費。留存數字在那時報告，由擁有者決定是否開始，見 ROAD_TO_V24 第 5 節。
 
 ---
 

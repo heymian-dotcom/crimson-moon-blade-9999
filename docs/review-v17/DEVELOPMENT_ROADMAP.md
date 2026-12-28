@@ -1,6 +1,6 @@
 # DEVELOPMENT_ROADMAP · V18 至 V24
 
-開工入口是 [HANDOFF](../HANDOFF.md)，V18.0 的進度表及參考程式都在那裏。
+開工入口是 [HANDOFF](../HANDOFF.md)，V18.0 的進度表及參考程式都在那裏。V18.1 起的分版、上線條件及留存關卡，以 [ROAD_TO_V24](../ROAD_TO_V24.md) 為準：擁有者在 2026-12-28 決定連續做到 V24，逐版上線。
 
 ---
 
