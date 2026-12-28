@@ -121,6 +121,7 @@ function push(k,z){
  case 'lordNear':toast(z.world?.active?guildTag(S,z.world.leader)+' 打緊 '+z.name+' · 點王截擊':z.name+' · 點王或出招爭奪',2.5);break
  case 'volley':sound('boom');break
  case 'siegeResult':siegeSummary(z);sound(z.won?'level':'boom');break
+ case 'finishMove':monsterSound('thunder',0,.75);break
  case 'divine':monsterSound(['rush','ice','roar','fire','parry','thunder'][z.a],z.a,.76);break
  case 'edge':monsterSound(z.block?'parry':z.strong?'land':'rush',S.job,z.strong?.68:.48);break
  case 'windup':monsterSound('rush',z.job,.6);break
@@ -257,7 +258,7 @@ function resetInputs(){
  if(drill)TouchTrial.stick(false)
  buffered=null
  if(crownFight){crownFight.g.press=false;crownFight.g.joy=point(0,0);crownPainter.aimAt=null}
- dragCast=null;P.aimAt=null;G.press=false;
+ chargeDrag=dragCast=null;P.aimAt=null;G.press=false;
  for(const b of document.querySelectorAll('.skill.pressed'))b.classList.remove('pressed')
  G.joy=point(0,0);joyId=downId=null;keys={};$('knob').style.transform='none'
 }
@@ -284,7 +285,7 @@ const button=(op,name,cl='wide')=>'<button data-op="'+op+'" class="'+cl+'">'+nam
 const main=(op,name)=>button(op,name,'wide main')
 const row=(...b)=>'<div class="row">'+b.join('')+'</div>'
 const entry=(op,image,title,sub,tag,disabled=false)=>'<button class="entry wide" data-op="'+op+'" '+(disabled?'disabled':'')+'><img alt="" src="'+image+'.webp"><span>'+title+'<small class="block">'+sub+'</small></span><em>'+tag+'</em></button>'
-let choosing=0,dragCast=null
+let choosing=0,dragCast=null,chargeDrag=null
 function classScreen(id=S.job,skill=id?2:0){
  showcase=null;stage=null;$('shade').classList.remove('outlands','journal','vault');$('shade').classList.toggle('fitting',false)
  choosing=id
@@ -292,7 +293,7 @@ function classScreen(id=S.job,skill=id?2:0){
  menu='classes';resetInputs();$('shade').hidden=false;$('shade').classList.toggle('choose',true)
  html('panel',(S.chosen?'<button class="close" data-op="close" aria-label="關閉">×</button>':'')+
  (!S.chosen&&standalone?'<button class="main" data-op="vault">由 Safari 搬進度過來<small class="block">主畫面版同 Safari 分開儲存，用讀檔碼就可以接返</small></button>':'')+'<div class="brand">赤月斬魂</div><h1 class="chooseTitle">選擇職業</h1><div id="roleCards">'+Jobs.map((j,i)=>
- '<button class="role" aria-pressed="'+(id===i)+'" data-op="select:'+i+'" style="--tint:'+j.tint+'"><div class="art" style="background-image:url(class'+i+'.webp)"></div><strong>'+j.name+'<small>'+j.tag+'</small></strong></button>').join('')+'</div>'+
+ '<button class="role" aria-pressed="'+(id===i)+'" data-op="select:'+i+'" style="--tint:'+j.tint+'"><div class="art" style="background-image:url(small/class'+i+'.webp)"></div><strong>'+j.name+'<small>'+j.tag+'</small></strong></button>').join('')+'</div>'+
  '<div class="kit">'+cls.icons.map((n,i)=>'<button aria-pressed="'+(skill===i)+'" data-op="previewSkill:'+i+'"><img src="sk'+n+'.webp">'+cls.skills[i]+'</button>').join('')+'</div>'+
  '<p id="skillDesc">'+cls.desc[skill]+'</p><button id="enterRole" class="main" data-op="enterRole">'+(S.chosen&&id===S.job?'繼續冒險':'選用'+cls.name)+'</button>'+(S.chosen?'<small class="shared">等級、地圖共用　·　裝備各自保存　·　隨時轉職</small>':standalone?'':'<button class="shared resumeGame" data-op="vault">已有角色？讀取存檔</button>'))
 }
@@ -309,7 +310,7 @@ function jobHUD(){
 function chooseRole(){
  let keep=G.auto
  G.changeJob(choosing)
- G.auto=keep;jobHUD();preload();prepareOutfit();feed=[];P.fx=[];close()
+ G.auto=keep;jobHUD();preload();setTimeout(loadPoses,1200);prepareOutfit();feed=[];P.fx=[];close()
  toast(['點怪一刀秒殺 · 點頭像轉職','按住火牆拖放指定位置','撳「神獸」召喚 · 再施放可狂暴'][S.job],3)
 }
 function skills(){
@@ -325,7 +326,7 @@ function info(){
  open(G.job.name+' · Lv.'+S.level,'<div class="flex"><img src="class'+S.job+'.webp"><div><h2>戰力 '+fmt(G.rating)+'</h2><small>最高氣血 '+fmt(G.max)+'<br>'+G.job.stat+'倍率 ×'+G.atk.toFixed(2)+'<br>經驗 '+S.xp+' / '+cost(S.level)+'</small></div></div>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<hr><h2>征戰 '+duration(S.seconds)+'</h2><p>斬妖 '+fmt(S.k)+' 隻　首領 '+S.boss+' 隻<br>獲得裝備 '+fmt(S.drops)+' 件　通關 '+w+' 區<br>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</p>'+(S.legacy?'<small>承接舊傳 '+S.legacy+' 勝，開局已帶入舊傳金幣、靈玉及勝場加成。</small>':'')+main('gear',suitTitle(G)+' · 查看神裝')+button('fitting','試穿・試招')+button('relics','六境神器')+button('bounty','野外懸賞')+button('settings','操作與設定'))
 }
 function settings(){
- open('赤月斬魂',main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=18&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
+ open('赤月斬魂',button('cinema','處決特寫 · '+(S.noCinema?'關':'開'))+main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=18.1&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
 }
 function modes(){
  open('自動掛機',growthLink()+'<p>自動尋路、追擊、放技、拾取、回血同復活。推搖桿、點地或者再撳掛機就可以接管。</p>'+button('skills',G.job.name+' · 自動技能設定')+button('bossKit','查看打王裝備要求')+entry('mode:1','ui1','自動推圖','裝備達標先會自動打王。未夠裝會先刷怪或推其他關，達標再返去打。',S.mode!==2?'已選':'選用')+entry('mode:2','i0','留圖刷怪','留喺呢張地圖，循環清怪執裝。',S.mode===2?'已選':'選用')+'<hr><small>開住掛機離開時會記錄時間。返嚟可以結算最多 8 小時離線戰鬥，結算用遊戲模擬，手機鎖屏期間唔會持續執行。</small>'+main('autoStart','開始掛機')+button('autoStop','停止掛機'),'modes')
@@ -473,7 +474,7 @@ function action(op){
  if(!op||settling||SaveDesk.locked)return
  let [k,id,z]=op.split(':')
  if(drill){
-  if(k==='kingCancel')location.replace('?v=18')
+  if(k==='kingCancel')location.replace('?v=18.1')
   else if(crownFight)kingAction(k,Number(id),z)
   return
  }
@@ -563,6 +564,7 @@ function action(op){
  case 'settings':settings();break
  case 'looks':looks();break
  case 'skin':if(!S.job){S.skin=i;G.growth.classic=i;G.growth.look=-1;preload();close();toast(i<0?'已開啟跟裝變身':'已固定經典外觀')}break
+ case 'cinema':S.noCinema=!S.noCinema;settings();break
  case 'sound':toggleSound();if(menu==='settings')settings();break
  case 'skip':close();break
  case 'settle':settle();break
@@ -621,7 +623,11 @@ function release(e){
  dragCast=null;activeView().aimAt=null
  }
  if(e.pointerId===joyId){if(drill)TouchTrial.stick(false);joyId=null;controlled().joy=point(0,0);$('knob').style.transform='none'}
- if(e.pointerId===downId){downId=null;controlled().press=false}
+ if(e.pointerId===downId){
+  downId=null;controlled().press=false
+  if(chargeDrag?.at&&e.type==='pointerup'&&!menu&&!crownFight)G.charge((performance.now()-chargeDrag.at)/1000,chargeDrag.a)
+  chargeDrag=null;G.sweepAngle=null
+ }
 }
 for(let event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,release)
 for(let b of document.querySelectorAll('[data-s]')){
@@ -635,10 +641,18 @@ for(let b of document.querySelectorAll('[data-s]')){
  dragCast={id:e.pointerId,...BattleScreen.point(e)}
  capture(b,e.pointerId);return
  }
- if(!id){if(downId!==null)return;downId=e.pointerId;controlled().press=true;controlled().intent=null;capture(b,e.pointerId)}
+ if(!id){if(downId!==null)return;downId=e.pointerId;chargeDrag=crownFight?null:BattleScreen.point(e);controlled().press=true;controlled().intent=null;capture(b,e.pointerId)}
  castInput(id)
  }
  b.onpointermove=e=>{
+ if(chargeDrag&&e.pointerId===downId){
+  const p=BattleScreen.point(e),dx=p.x-chargeDrag.x,dy=p.y-chargeDrag.y
+  if(dy>=18&&!chargeDrag.at){chargeDrag.at=performance.now();G.press=false;G.cancelNav();buffered=null}
+  if(Math.hypot(dx,dy)>15){
+   G.sweepAngle=Math.atan2(dy,dx)
+   chargeDrag.a=chargeDrag.at&&dy>=18&&Math.abs(dx)<24?(G.target?aimAngle(G.hero,G.target):G.face>0?0:Math.PI):G.sweepAngle
+  }
+ }
  if(!dragCast||e.pointerId!==dragCast.id)return
  const {x,y}=BattleScreen.point(e)
  if(Math.hypot(x-dragCast.x,y-dragCast.y)>14)activeView().aimAt=activeView().world(x,y)
@@ -755,25 +769,25 @@ function settle(){
  S=state;G=new Adventure(S);G.improve();G.auto=debt.mode;G.emit=push;P=new Painter(G,C,art);fit();preload();prepareOutfit();jobHUD()
  open('掛機收穫','<h2>'+G.title+'</h2><p>'+G.job.name+' Lv.'+before.level+' → Lv.'+S.level+'<br>擊倒 '+fmt(S.k-before.k)+' 隻怪物<br>獲得裝備 '+fmt(S.drops-before.drops)+' 件<br>金幣 +'+fmt(S.gold-before.gold+S.autoGrow.spent-before.spent)+growthReceipt(before)+'<br>神裝值 '+fmt(before.resolve)+' → '+fmt(G.resolve)+'<br>'+before.suit+' → '+suitTitle(G)+'　裝備魂 +'+fmt(G.growth.total-before.soul)+'</p>'+saveHint()+(waitingKings(S).length?main('kings',waitingKings(S).length+' 個尾王等你迎戰'):'')+main('close','繼續征途')+button('fitting','試穿・試招'),'reward',false)
  }
- let stopped=false
+ let stopped=false,settled=0
  $('panel').querySelector('button').onclick=()=>{stopped=true;finish(snap)}
  function fallback(){
  if(end)return;worker?.terminate()
  let sim=new Adventure(snap);sim.auto=debt.mode
- let remain=debt.seconds
+ let remain=debt.seconds-settled
  function loop(){
  if(stopped||end)return
- let steps=Math.min(200,Math.ceil(remain*10))
- for(let j=0;j<steps;j++)sim.update(.1)
- remain-=steps*.1;snap.pendingDrops=sim.pickups.map(o=>({...o}));snap.pos={seed:sim.land.seed,x:sim.hero.x,y:sim.hero.y}
+ let steps=Math.min(200,Math.round(remain*20))
+ for(let j=0;j<steps;j++)sim.update(.05)
+ remain=Math.max(0,remain-steps*.05);if(remain<.025)remain=0;snap.pendingDrops=sim.pickups.map(o=>({...o}));snap.pos={seed:sim.land.seed,x:sim.hero.x,y:sim.hero.y}
  el('progress',Math.min(100,Math.floor(100*(1-remain/debt.seconds)))+'%')
  if(remain<=0)finish(snap);else setTimeout(loop,0)
  }
  loop()
  }
  try{
- worker=new Worker('idle.js?v=18')
- worker.onmessage=e=>{snap=e.data.state;el('progress',e.data.percent+'%');if(e.data.done)finish(snap)}
+ worker=new Worker('idle.js?v=18.1')
+ worker.onmessage=e=>{settled=e.data.elapsed||0;snap=e.data.state;el('progress',e.data.percent+'%');if(e.data.done)finish(snap)}
  worker.onerror=fallback;worker.postMessage({state:S,...debt})
  }catch{fallback()}
 }
@@ -842,22 +856,23 @@ function step(now){
   const slice=Math.min(left,P.pauseHit)
   P.pauseHit-=slice;left-=slice*.78
  }
- while(left>0&&!menu){let part=Math.min(.0334,left);G.update(part);left-=part}
+ G.frameStep(left,()=>!!menu)
+ if(chargeDrag?.at)$('hit').dataset.left=performance.now()-chargeDrag.at>=850?'滿':'蓄'
  P.draw(dt);uiWait+=dt
  if(uiWait>=.1){hud(uiWait);uiWait=0}
  if((elapsed+=dt)>5){elapsed=0;save()}
  }
 }
-if(!S.chosen)for(let id of [0,1,2])loadAsset('class'+id)
+function loadPoses(){for(const pose of ['swing','stride','sprint'])loadAsset(pose)}
 fit();speaker();jobHUD();P.draw(0);hud(0)
-Promise.race([preload(true),new Promise(resolve=>setTimeout(resolve,5500))]).then(()=>{
- ready=true;last=performance.now();$('splash').hidden=true;prepareOutfit()
+Promise.race([S.chosen||drill?preload(true):Promise.resolve(),new Promise(resolve=>setTimeout(resolve,5500))]).then(()=>{
+ ready=true;last=performance.now();$('splash').hidden=true;if(S.chosen||drill)prepareOutfit()
  if(drill){
   startKing({region:0,rank:0,seal:1,mode:'drill'})
   requestAnimationFrame(frame);return
  }
  resume();SaveDesk.wake();SaveDesk.tick()
- for(let pose of ['swing','stride','sprint'])loadAsset(pose)
+ if(S.chosen||drill)setTimeout(loadPoses,1200)
  if(!menu&&!S.chosen)classScreen()
  else if(!menu&&S.k===0)toast('推左邊搖桿行路 · 點怪出刀',4)
  else if(!menu&&!SaveDesk.routed&&!huntRequest&&S.k>0&&!S.hasSeenForms&&!armoryRequest&&!redRequest&&!ringRequest&&!bossRequest&&fieldRequest===null)gearNotice()

@@ -20,7 +20,7 @@ class Painter{
  }
  center(dt=0){
  const h=this.g.hero
- this.x=this.w*.5-h.x*this.u;this.y=this.h*(this.w<this.h?.506:.544)-h.y*this.v
+ this.x=this.w*.5-this.interpolate(h,'x')*this.u;this.y=this.h*(this.w<this.h?.506:.544)-this.interpolate(h,'y')*this.v
  if(!this.g.contest){
   this.focusOn=null
   // Give a king approached on foot enough room on a narrow portrait screen.
@@ -44,19 +44,33 @@ class Painter{
  this.y+=this.focusOn.y*this.v+(landscape?.042:0)*this.h
  }
  world(x,y){return point((x-this.x)/this.u,(y-this.y)/this.v)}
- screen(p){return point(this.x+p.x*this.u,this.y+p.y*this.v)}
+ interpolate(o,k){
+ const prev=o[k==='x'?'prevX':'prevY'],x=o[k]
+ return prev!=null&&Math.abs(prev-x)<1.5?prev+(x-prev)*(this.g.alpha??1):x
+ }
+ screen(p){return point(this.x+this.interpolate(p,'x')*this.u,this.y+this.interpolate(p,'y')*this.v)}
  event(k,z){
  let g=this.g,h=g.hero,fx=this.fx,skill=({cut:0,fireball:0,charm:0,block:1,cleave:2,firewall:2,summon:2,beastHit:2,blizzard:3,poison:3,ultimate:3,dash:4})[k]??0
  const tone=g.palette,level=g.artLevel(skill)
  const add=(p,mode,t,opt={})=>fx.push({x:p.x,y:p.y,mode,age:0,t,tone,level,...opt})
  switch(k){
+ case 'decoy':add(z,'silhouette',.45);break
+ case 'finishMove':{
+  const title=['天刃斬決','冰封碎裂','符陣絞殺'][g.s.job]
+  add(z,'word',1,{text:title,col:'#ffe892',big:true})
+  if(!g.s.noCinema&&!this.strikes.calm){
+   this.pauseHit=(this.pauseHit||0)+g.freeze(.12);this.shake=8
+   add(z,'finisher',g.s.seenFinish?.35:.6,{a:[0,1,5][g.s.job]})
+   g.s.seenFinish=true
+  }
+  break}
  case 'edge':{
   const col=z.block?'#81fff2':z.strong?'#ffbf51':['#ff7328','#95daff','#83ff9f'][g.s.job]
   add(z.target,'edge',.34,{col,angle:Math.atan2(z.target.y-h.y,z.target.x-h.x),strong:z.strong,block:z.block})
   add(z.target,'word',.78,{text:z.kind,col,big:true,dx:.35,y:z.target.y-1})
   if(!this.strikes.calm){
    this.shake=Math.max(this.shake,z.strong?5:2.8)
-   if(z.strong&&!g.contest)this.pauseHit=.055
+   if(z.strong||z.block)this.pauseHit=(this.pauseHit||0)+g.freeze(z.block?.09:.06)
   }
   break}
  case 'rivalArt':
@@ -166,6 +180,8 @@ class Painter{
  for(let i=0;i<count;i++)add(h,'slash',.26+i*.042,{side,a:k==='cut'?i*.32:i*6.283/count,flip:(this.g.combo+i)%2,ult:k==='ultimate',echo:k==='cut'&&i>0})
  break}
  case 'damage':{
+ if(z.crit&&!g.auto&&!this.strikes.calm)this.pauseHit=(this.pauseHit||0)+g.freeze(.035)
+ if(z.m.dead||z.m.life<=0)add(z.m,'fall',.39,{sprite:z.m.sprite||'m'+z.m.id,dir:z.m.x>h.x?1:-1,variant:z.m.uid%4})
  const prev=!z.instant&&fx.find(f=>f.mode==='word'&&f.uid===z.m.uid&&f.hits&&f.age<.18)
  if(prev){
  prev.hits+=z.d;prev.text=String(prev.hits)
@@ -477,7 +493,7 @@ class Painter{
  let tw=font*(name.length+.55),bh=font+6
  tags.push({x,y,color,name,ratio,selected,friend,tw,bh})
  }
- const add=(o,type)=>{let x=this.x+o.x*u,y=this.y+o.y*v;if(x>-u*(o.w||3)&&x<w+u*(o.w||3)&&y>-u&&y<h+(o.w||5)*u)list.push({o,x,y,type})}
+ const add=(o,type)=>{let x=this.x+this.interpolate(o,'x')*u,y=this.y+this.interpolate(o,'y')*v-(o.lift||0)*u;if(x>-u*(o.w||3)&&x<w+u*(o.w||3)&&y>-u&&y<h+(o.w||5)*u)list.push({o,x,y,type})}
  for(let a of L.props)add(a,0)
  for(let m of g.mobs)if(!m.dead&&!m.player&&!m.structure)add(m,1)
  for(let z of g.social.list)if(!z.dead&&(!g.s.raid||z.side||war||z.invader)&&(!duel||duel.v===z))add(z,11)
@@ -542,6 +558,15 @@ class Painter{
  this.img(type===13?(war.stage===2?!war.defend:war.defend)?'fort6':'fort7':'fort8',x,y,u*(type===13?2.55:2.8),false,depth<1.45?.57:1)
  if(active)names.push(()=>this.label((type===13?'戰旗':'王座')+' · '+Math.floor(war.hold)+'/'+(type===13?'8':'15'),x,y-u*2.7,'#ffe299',font*1.07,true))
  }else if(type===1){
+ if(o.balance){
+  const w=u*1.45
+  c.fillStyle='#1a1411';c.fillRect(x-w/2,y+4,w,4)
+  c.fillStyle=o.broken>g.clock?'#fb4534':'#ffe38f';c.fillRect(x-w/2,y+4,w*(o.broken>g.clock?1:o.posture/o.balance),4)
+ }
+ if(o.assault?.blue||o.wind>0){
+  c.save();c.setLineDash([5,4]);this.ellipse(x,y,u,u*.55,'','#55eaff',3);c.restore()
+  this.label('可打斷',x,y+19,'#85ffff',12)
+ }
  let width=(o.overlord?(g.expedition?4.35:3.85):o.boss?3.15:o.elite?1.95:1.37)*u,selected=g.target===o
  if(selected||o.elite)this.ellipse(x,y,.48*width,.18*width,'#e9322020',o.boss?'#ff6730':selected?'#fff7ac':'#e25af0',2)
  this.shadow(x,y,.54*width)
@@ -672,7 +697,18 @@ class Painter{
  if(f.peer){tone=f.mode==='charm'?{hue:'#80ffe2',edge:'#168856',shine:'#ffffa7'}:Regalia[1];lv=0}
  if(f.mode==='rise'||f.mode==='attune')a=this.screen(g.hero)
  c.save();c.translate(a.x,a.y);c.globalAlpha=Math.min(1,(1-p)*2)
- if(f.mode==='divine')DivineFX.burst(this,f.art,p)
+ if(f.mode==='silhouette')this.dress(0,0,u,g.clock,g.s.job,g.costume,g.form,0,g.face,false,0,.75*(1-p),true)
+ else if(f.mode==='finisher')DivineFX.burst(this,{a:f.a,level:7,points:[f],origin:f,impact:f,angle:-.65},p)
+ else if(f.mode==='fall'){
+  c.globalAlpha*=1-p
+  for(const dir of [-1,1]){
+   c.save();c.translate(u*p*(f.variant===0?f.dir*2:f.variant===1?dir*.6:0),-u*Math.sin(p*3.14)*(f.variant===2?1.5:.4))
+   c.rotate(p*(f.variant===3?4:1)*dir)
+   c.beginPath();c.rect(dir<0?-u:0,-2*u,u,2*u);c.clip()
+   this.img(f.sprite,0,0,u*1.37*(1-p*.4),false);c.restore()
+  }
+ }
+ else if(f.mode==='divine')DivineFX.burst(this,f.art,p)
  else if(f.mode==='edge')Scenery.edge(this,f,p)
  else if(f.mode==='rivalArt'){c.translate(-a.x,-a.y);Scenery.tell(this,f.art,p)}
  else if(f.mode==='wake'){

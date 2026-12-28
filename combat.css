@@ -92,3 +92,29 @@
  #panel .artBar button{font-size:12px}
  .artBar img{width:38px}
 }
+/* Keep tap areas separate even on the 375px / SE layout. */
+#play :is(#right button,#shortcuts button,#controls .skill,#mission,#auto,#redDoor,#fightBelt button){min-width:44px;min-height:44px}
+#play #shortcuts {gap:clamp(1px,calc((100vw - 330px)/7),10px)}
+#play #right .icons{gap:4px}
+#play #controls .skill.primed{outline:2px solid #ffdf73}
+@media(orientation:portrait){
+ #play #right{gap:11px}
+ #play #controls #awaken{right:8.6em;bottom:14.1em}
+ #play #controls #dash{right:15em}
+ #play #auto,#play #redDoor {bottom:calc(var(--bottom) + 14.45em)}
+ #play #joystick{width:7.6em;bottom:calc(var(--bottom) + 5.15em)}
+ #play #feed,#play:not(.showdown) #toast{bottom:calc(var(--bottom) + 19em)}
+}
+@media(orientation:landscape) and (max-height:570px){
+ #play #right :is(#dailyDoor,#fieldDoor,#kingDoor){height:44px}
+ #play #fieldDoor{top:46px}
+ #play #kingDoor{top:92px}
+ #play:not(.inFieldHunt) #guildCall.nearKing{top:138px}
+ #play #shortcuts{gap:2px;left:47%}
+ #play #controls #dash{right:15.8em}
+ #play #controls #awaken{right:14.6em}
+ #play #controls #light{right:9.35em}
+ #play #controls #shield{bottom:7.45em}
+ #play #controls #ult{right:1.5em}
+ #play #auto,#play #redDoor{bottom:calc(var(--bottom) + 9.6em)}
+}

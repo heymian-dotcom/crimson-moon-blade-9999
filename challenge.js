@@ -118,9 +118,9 @@ class CrownBattle{
  get canParry(){
   const c=this.cue
   if(!this.warning||c.blocked||c.early||this.g.cds[1]>0)return false
-  if(c.kind==='guard')return this.left<=c.window
-  if(c.rays||c.kind==='sweep')return !this.safe&&this.nextHit<=c.window
-  return !!c.window&&!this.safe&&this.left<=c.window
+  if(c.kind==='guard')return this.left<=Math.min(.30,c.window)
+  if(c.rays||c.kind==='sweep')return !this.safe&&this.nextHit<=.30
+  return !!c.window&&!this.safe&&this.left<=Math.min(.30,c.window)
  }
  get nextHit(){
   const c=this.cue
@@ -224,7 +224,7 @@ class CrownBattle{
   this.intent=c.locked?(t.streak>=2?'封你退路':'預判走位'):rage?'狂暴追擊':this.step?'乘勢追擊':'蓄勢'
   g.cds[4]=g.cds[1]=g.guard=0;g.chasing=null;this.queued=null
   if(k==='fire'||k==='lane'||k==='cross'||k==='salvo'||k==='sweep'){
-   c.window=[.3,.26,.22][rank]
+   c.window=.30
    const spread=k==='salvo'
    if(k==='fire'){
     c.radius=1.83+rank*.16+(rage?.13:0)
@@ -363,7 +363,7 @@ class CrownBattle{
   if(i===1){
    if(this.warning&&this.mark==='guard'){
     if(!this.canParry){if(!cue.blocked){cue.early=true;this.resolve(false)}return}
-    cue.blocked=true;cue.perfect=this.left<.38
+    cue.blocked=true;cue.perfect=this.left<=.30
    }else if(this.canParry){
     // A tap just before contact reflects the active blow. A held shield cannot.
     cue.blocked=cue.perfect=true

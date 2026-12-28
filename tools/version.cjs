@@ -2,7 +2,7 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const version=process.argv[2]
-if(process.argv.length!==3||!/^[1-9]\d*$/.test(version)||!Number.isSafeInteger(Number(version))){
+if(process.argv.length!==3||!/^[1-9]\d*(?:\.\d+){0,2}$/.test(version)||version.split('.').some(n=>!Number.isSafeInteger(+n))){
  console.error('Usage: node tools/version.cjs 18')
  process.exit(1)
 }
@@ -13,10 +13,10 @@ const changes=files.map(name=>{
  let text=source
  if(name!=='app.webmanifest'){
   if(!/[?&]v=\d+/.test(text))throw Error('Missing versioned URL in '+name)
-  text=text.replace(/([?&]v=)\d+/g,(_,prefix)=>prefix+version)
+  text=text.replace(/([?&]v=)\d+(?:\.\d+)*/g,(_,prefix)=>prefix+version)
  }
  if(['index.html','app.webmanifest','README.md'].includes(name)){
-  const title=/赤月斬魂 · V\d+/
+  const title=/赤月斬魂 · V\d+(?:\.\d+)*/
   if(!title.test(text))throw Error('Missing title in '+name)
   text=text.replace(title,'赤月斬魂 · V'+version)
  }

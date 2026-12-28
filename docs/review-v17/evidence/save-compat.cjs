@@ -1,7 +1,7 @@
 // Real cross-version saves: play each historical release, then load the result in the current code (and current saves in older releases).
 const {execFileSync}=require('child_process'),R=require('path').join(__dirname,'../../..')
 const E=require('./engine.cjs')(99)
-const old=[['首發','7cc89a6'],['六王試煉','2e60fb8'],['野外爭王','e600f3f'],['V12','574478a'],['V13','a4ce073'],['V14','8c079fe'],['V15','51bef6c'],['V16','9167cb1'],['V17','dcdee24']]
+const old=[['首發','7cc89a6'],['六王試煉','2e60fb8'],['野外爭王','e600f3f'],['V12','574478a'],['V13','a4ce073'],['V14','8c079fe'],['V15','51bef6c'],['V16','9167cb1'],['V17','dcdee24'],['V18','e830d08']]
 const show=(c,f)=>{try{return execFileSync('git',['-C',R,'show',c+':'+f],{encoding:'utf8',maxBuffer:1e8,stdio:['ignore','pipe','ignore']})}catch{return ''}}
 const build=c=>{const src=['lands','clans','field','street'].map(n=>show(c,n+'.js')).join('\n');return new Function(src+'\nreturn {Adventure,saveBase}')()}
 for(const [name,c] of old){

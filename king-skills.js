@@ -53,7 +53,7 @@ class FieldArts{
   const threat=target===g.hero?track.forecast(target,k==='fire'?.92:.56):target
   const to=L.clear(b,threat)?posePoint(threat):posePoint(target)
   const pace=(this.rage?.86:1)*(1-.06*g.gateRank)
-  const c=this.cue={k,origin:posePoint(b),mark:to,read:posePoint(target),target,charge:0,progress:0,age:0,face:target.x>b.x?1:-1,
+  const c=this.cue={blue:this.turn%3===1,k,origin:posePoint(b),mark:to,read:posePoint(target),target,charge:0,progress:0,age:0,face:target.x>b.x?1:-1,
    radius:1.9,rays:[],hits:new Set(),last:new Map(),power:.286,wind:1.1,flight:.77}
   if(k==='rain'){
    const a=aimAngle(b,to)
@@ -163,7 +163,7 @@ class FieldArts{
   c.hits.add(p)
   const a=aimAngle(c.origin,p)
   if(p===g.hero){
-   if(g.clock-f.guardAt<=.36){this.reflect();return}
+   if(!g.auto&&g.clock-f.guardAt<=.30+1e-9){this.reflect();return}
    const solid=g.invul<=0&&g.guard<=0
    const bonus=1+(this.rage?.21:0)+g.gateRank*.065
    const armor=clamp(.88+(.11*(g.region+1))/g.atk,.6,1.18)
