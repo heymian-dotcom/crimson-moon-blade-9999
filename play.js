@@ -199,7 +199,8 @@ function preload(initial=false){
   // Keep the first playable field ready, but leave other jobs, maps, boss
   // animations and future equipment out of the critical path.
   keys=[...new Set(['t'+G.land.theme,lookAssets()[0],'n'+S.pet,'n'+G.r.guide,
-   ...G.r.mobs.slice(0,3).map(id=>'m'+id),
+   ...G.mobs.filter(m=>!m.dead&&!m.boss&&!m.player&&!m.structure)
+    .sort((a,b)=>dist(a,G.hero)-dist(b,G.hero)).slice(0,3).map(m=>m.sprite||'m'+m.id),
    ...(!S.chosen?['class0','class1','class2']:[])])]
  }else keys.push('swing','stride','sprint')
  return Promise.all(keys.map(async n=>{let ok=await loadAsset(n);count++
@@ -277,7 +278,7 @@ function skillHUD(g){
 let buffered=null,attackDrag=null
 function resetInputs(){
  if(drill)TouchTrial.stick(false)
- buffered=null;attackDrag=null;$('hit').classList.remove('charging')
+ buffered=null;attackDrag=null;G.sweepAngle=null;$('hit').classList.remove('charging')
  if(crownFight){crownFight.g.press=false;crownFight.g.joy=point(0,0);crownPainter.aimAt=null}
  dragCast=null;P.aimAt=null;G.press=false;
  for(const b of document.querySelectorAll('.skill.pressed'))b.classList.remove('pressed')
@@ -603,7 +604,7 @@ function castInput(i,at,stamp=performance.now()){
  const g=controlled()
  if(g.cds[i]>0){
   if(g.cds[i]<=.16&&[0,2,3].includes(i)&&!g.auto&&!g.stun&&(!buffered||i||!buffered.i))
-   buffered={i,at,g,expires:g.clock+.24}
+   buffered={i,at,g,expires:g.clock+.24,sweep:i===0?g.sweepAngle:null}
   return
  }
  if(buffered&&(i||!buffered.i))buffered=null
@@ -619,7 +620,12 @@ function spendBuffer(){
  if(!a)return
  const g=controlled()
  if(menu||a.g!==g||g.auto||g.stun||g.wait||a.expires<g.clock||g.cds[a.i]>.2){buffered=null;return}
- if(!g.cds[a.i]){buffered=null;executeSkill(a.i,a.at)}
+ if(!g.cds[a.i]){
+  buffered=null
+  if(!a.i)g.sweepAngle=attackDrag?.angle??a.sweep
+  executeSkill(a.i,a.at)
+  if(!a.i)g.sweepAngle=null
+ }
 }
 function capture(el,id){
  try{el.setPointerCapture(id)}catch{} // Window listeners also handle release.
@@ -650,7 +656,11 @@ function release(e){
    if(a.charging)G.charge((e.timeStamp-a.start)/1000,a.angle)
    else if(!a.fired){G.sweepAngle=a.angle;castInput(0);G.sweepAngle=null}
   }
-  attackDrag=null;$('hit').classList.remove('charging')
+  if(buffered?.i===0){
+   if(e.type!=='pointerup')buffered=null
+   else if(a?.angle!=null)buffered.sweep=a.angle
+  }
+  G.sweepAngle=null;attackDrag=null;$('hit').classList.remove('charging')
   downId=null;controlled().press=false
  }
 }
@@ -684,7 +694,10 @@ for(let b of document.querySelectorAll('[data-s]')){
    a.charging=true;G.press=false;G.cancelNav();buffered=null
    $('hit').classList.add('charging')
   }
-  if(Math.hypot(dx,dy)>=14)a.angle=Math.atan2(dy,dx)
+  if(Math.hypot(dx,dy)>=14){
+   a.angle=Math.atan2(dy,dx)
+   if(a.fired&&!a.charging)G.sweepAngle=a.angle
+  }
   return
  }
  if(!dragCast||e.pointerId!==dragCast.id)return

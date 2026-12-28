@@ -110,7 +110,7 @@ test('perfect dodge slows enemies only and gives one critical riposte, never fro
  g.clock+=.4;m.x=g.hero.x+1;g.combo=1;g.traits.crit=-2
  cast(0)
  assert(g.counterUntil<g.clock&&m.posture>=35)
- assert(log.some(([k,v])=>k==='damage'&&v.crit&&v.d>g.atk*8950*2.4))
+ assert(log.some(([k,v])=>k==='damage'&&v.crit&&v.d===Math.round(g.atk*13999*g.factor(0)*2.45)))
  g.auto=1;g.clock+=3;cast(4);g.harm(100,m);assert(g.counterUntil<g.clock)
 })
 test('posture, blue warning interrupt, red warning and execution',()=>{
@@ -219,4 +219,42 @@ test('no cooldown bypass on an immediate second charged strike',()=>{
  const {g,m}=field()
  g.charge(.9,0);const life=m.life;g.charge(.9,0)
  assert.equal(m.life,life)
+})
+
+for(const job of [0,1,2])test('main strikes apply 12 posture per target for job '+job,()=>{
+ const {m,g,cast}=field(job)
+ g.chain=2;g.chainUntil=1
+ cast(2)
+ g.classTick(.05)
+ assert.equal(m.posture,12)
+ g.classTick(.9)
+ assert.equal(m.posture,12)
+})
+test('charged counter consumes the same one-shot riposte as a basic hit',()=>{
+ const {m,g,cast}=field()
+ cast(4);g.harm(150,m)
+ m.x=g.hero.x+1
+ g.charge(1,0)
+ assert.equal(m.posture,95)
+ assert.equal(m.max-m.life,Math.round(54800*g.atk*g.factor(0)*2.45))
+ assert(g.counterUntil<g.clock)
+})
+test('red warning still lands when posture breaks',()=>{
+ const {g,h,m}=field()
+ const red=g.zone(h,1,400,.22,1,m)
+ g.stagger(m,100)
+ assert(!red.interruptible&&g.zones.includes(red))
+})
+test('a lane attack crosses the position vacated by a dodge before the end of the lane',()=>{
+ const {g,h,m,cast}=field()
+ Object.assign(m,{boss:true,id:1,x:1,y:5,track:{forecast:()=>({x:5,y:5}),note(){}}})
+ g.joy={x:0,y:1};g.leaderStrike(m)
+ const z=g.zones[0]
+ assert.equal(z.path.action,'lane')
+ for(let i=1;i<=28;i++){
+  const prev={...h}
+  if(i===23)cast(4)
+  g.clock=i*.05;g.dt=.05;g.resolveZones(.05,prev)
+ }
+ assert(g.counterUntil>g.clock)
 })

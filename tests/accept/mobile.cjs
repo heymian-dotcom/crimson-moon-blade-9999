@@ -37,6 +37,10 @@ test('new player download before entering a role ≤3 MB',async()=>{
  const bytes=entries.reduce((n,[,b])=>n+b,0)
  console.log(bytes,'bytes',entries.length,'requests')
  assert(bytes>100000&&bytes<=3000000)
+ assert(await p.evaluate(()=>{
+  const nearest=G.mobs.filter(m=>!m.dead&&!m.boss).sort((a,b)=>dist(a,G.hero)-dist(b,G.hero)).slice(0,3)
+  return nearest.length===3&&nearest.every(m=>art[m.sprite||'m'+m.id]?.width>0)
+ }))
  assert(!entries.some(([url])=>/\/(swing|stride|sprint)\.webp/.test(url)))
  await p.close()
 })
@@ -106,4 +110,28 @@ test('real press starts guard, drag ≥18px enters charge, cancellation does not
  assert(result.span>=.299&&result.span<.43)
  assert.deepEqual(await p.evaluate(()=>Rescue.log),[])
  assert.deepEqual(p.errors,[]);await p.close()
+})
+
+test('a buffered or held third hit preserves the pointer direction',async()=>{
+ const p=await open(393,659)
+ const result=await p.evaluate(()=>{
+  action('enterRole');S.muted=true
+  const fire=(kind,x)=>$('hit').dispatchEvent(new PointerEvent(kind,{pointerId:778,clientX:x,clientY:500,bubbles:true}))
+  const m=G.mobs[0],h=G.hero
+  Object.assign(m,{x:h.x+1,y:h.y,life:1e9,max:1e9,elite:1})
+  G.mobs=[m];G.target=m
+  const run=held=>{
+   m.slide=null;G.chain=2;G.chainUntil=G.clock+1;G.cds[0]=held?.15:.1
+   fire('pointerdown',280)
+   if(held)step(last+110)
+   fire('pointermove',230)
+   if(!held)fire('pointerup',230)
+   G.cds[0]=0;spendBuffer()
+   if(held){G.navigate(.05);fire('pointerup',230)}
+   return [m.slide?.angle,m.slide?.air]
+  }
+  return [run(false),run(true)]
+ })
+ assert.deepEqual(result,[[Math.PI,true],[Math.PI,true]])
+ await p.close()
 })

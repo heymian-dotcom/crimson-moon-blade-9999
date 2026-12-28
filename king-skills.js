@@ -234,7 +234,7 @@ class FieldArts{
   b.flash=Math.max(0,b.flash-dt);b.attacking=Math.max(0,b.attacking-dt)
   this.track.follow(g.hero,dt,dist(b,g.hero))
   if(!this.rage&&b.life<=b.max*.5){this.rage=true;f.log(b.name+' 狂暴！');g.emit('fieldRage',b)}
-  if(this.breakTime>0){this.breakTime-=dt;return}
+  if(this.breakTime>0){this.breakTime-=dt;if(!this.cue)return}
   if(this.cue){this.advance(this.cue,dt,prev);return}
   b.stopped=Math.max(0,b.stopped-dt)
   if(b.stopped>0)return

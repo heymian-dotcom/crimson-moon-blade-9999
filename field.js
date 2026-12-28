@@ -803,6 +803,13 @@ class Adventure{
  }
  this.emit('summon',this.beast)
  }
+ // Only the opening pulse of a placed or summoned skill builds posture.
+ mainImpact(m,damage,critical,opening){
+  const counter=opening&&!this.auto&&this.counterUntil>=this.clock
+  if(opening)this.stagger(m,12+(counter&&this.extreme?35:0))
+  if(counter){damage*=this.edge(m);critical=true;this.extreme=false}
+  this.hit(m,Math.round(damage),critical)
+ }
  classTick(dt){
  const h=this.hero,j=this.s.job
  if(j===1){
@@ -811,7 +818,8 @@ class Adventure{
  w.ttl-=dt;w.pulse-=dt
  if(w.pulse<=0){
  w.pulse+=.5
- for(let m of [...this.mobs])if(!m.dead&&w.segments.some(a=>dist(a,m)<w.radius&&this.land.clear(a,m)))this.hit(m,Math.round(w.damage*this.divine.skillBonus),false)
+ for(let m of [...this.mobs])if(!m.dead&&w.segments.some(a=>dist(a,m)<w.radius&&this.land.clear(a,m)))this.mainImpact(m,w.damage*this.divine.skillBonus,false,w.opening)
+ w.opening=false
  }
  }
  this.walls=this.walls.filter(a=>a.ttl>0)
@@ -847,8 +855,9 @@ class Adventure{
  if(m.dead||m!==target&&(!aoe||dist(target,m)>beastRadius(stage)||!this.land.clear(target,m)))continue
  if(b.venom>this.clock){m.poison=Math.max(6,m.poison||0);m.dot=.5}
  const resist=m.overlord&&this.expedition?.depth>=3 ? .67 : 1
- this.hit(m,Math.round(power*this.atk*this.factor(2)*(this.empowered()?1.5:1)*resist*this.divine.skillBonus),aoe)
+ this.mainImpact(m,power*this.atk*this.factor(2)*(this.empowered()?1.5:1)*resist*this.divine.skillBonus,aoe,b.opening)
  }
+ b.opening=false
  if(this.empowered()&&aoe)this.hp=Math.min(this.max,this.hp+this.max*(this.expedition ? .009 : .035))
  }
  }
@@ -975,10 +984,13 @@ class Adventure{
   const cue=arts?.cue||this.zones.find(z=>z.m===m&&z.interruptible)
   const broken=m.posture>=limit
   if(broken||cue?.interruptible&&(cue.pressure=(cue.pressure||0)+amount)>=20){
-   if(arts)arts.cancel()
-   else{
-    this.zones=this.zones.filter(z=>z.m!==m||!broken&&!z.interruptible)
-    if(broken||cue?.path)this.cancelStrike(m)
+   // A red cast is committed even if the boss loses its stance.
+   if(cue?.interruptible){
+    if(arts)arts.cancel()
+    else{
+     this.zones=this.zones.filter(z=>z.m!==m||!z.interruptible)
+     if(cue.path)this.cancelStrike(m)
+    }
    }
    if(broken){
     m.posture=0
@@ -1035,11 +1047,15 @@ class Adventure{
   const full=seconds>=.9,h=this.hero
   this.cds[0]=this.job.cd[0];this.face=Math.cos(angle)>=0?1:-1;this.strike=.32
   this.emit('cleave',{...h,a:angle,angles:[angle],reach:full?4.5:3.3})
-  const d=Math.round(this.atk*(full?54800:23500)*this.factor(0))
+  const counter=this.counterUntil>=this.clock,extreme=this.extreme&&counter
+  const d=Math.round(this.atk*(full?54800:23500)*this.factor(0)*(counter?2.45:1))
+  let first=true
   for(const m of this.mobs){
    if(m.dead||dist(m,h)>(full?4.5:3.3)||!this.land.clear(h,m))continue
    if((m.x-h.x)*Math.cos(angle)+(m.y-h.y)*Math.sin(angle)<.55*dist(h,m))continue
-   this.stagger(m,full?60:30);this.hit(m,d,true)
+   if(first&&counter){this.edge(m);this.extreme=false}
+   first=false
+   this.stagger(m,(full?60:30)+(extreme?35:0));this.hit(m,d,true)
    this.impulse(m,angle,full?13:9,d,full)
   }
  }
@@ -1176,14 +1192,16 @@ class Adventure{
  if(m){this.face=m.x>=h.x?1:-1;this.target=m}
  if(i===2){
  if(!m)m=this.nearest(this.mobs,h,a=>!a.dead&&dist(a,h)<5.8&&this.land.clear(a,h))
- if(j===1)this.castWall(at)
- if(j===2)this.summon()
+ if(j===1){this.castWall(at);if(manual)this.walls.at(-1).opening=true}
+ if(j===2){this.summon();this.beast.opening=manual}
  if(this.s.relic===5)for(let e of this.mobs.filter(e=>!e.dead&&dist(h,e)<6&&this.land.clear(h,e)).slice(0,3)){
  this.emit('lightning',e);this.hit(e,Math.round(this.atk*14000),true)
  }
  if(j){this.rage=Math.min(100,this.rage+10);return}
  }
- let center=j&&m?m:h,crit=this.combo%5===0||rnd()<.17+this.traits.crit+this.mods[4]*.04
+ const ready=manual&&(!this.contest||this.clock<=this.manualUntil)
+ const extreme=ready&&this.extreme&&this.counterUntil>=this.clock
+ let center=j&&m?m:h,crit=extreme||this.combo%5===0||rnd()<.17+this.traits.crit+this.mods[4]*.04
  let damage=0,list=[]
  const around=(p,r)=>this.mobs.filter(e=>!e.dead&&dist(p,e)<r&&this.land.clear(p,e))
  if(!j){
@@ -1227,14 +1245,11 @@ class Adventure{
  if(list.length){
  const front=list.includes(m)?m:list[0]
  const duel=this.social.duel
- const ready=manual&&(!this.contest||this.clock<=this.manualUntil)
- const extreme=ready&&this.extreme&&this.counterUntil>=this.clock
  const edge=ready?this.edge(front):1
  const third=edge===1.75
  const sweep=third?this.sweepAngle:null
  if(third)this.sweepAngle=null
  if(edge===2.45)this.extreme=false
- if(extreme)crit=true
  const before=this.s.k
  if(ready&&i===0)this.emit('blade',{angle:aimAngle(h,front),index:third?2:Math.max(0,this.chain-1)})
  const bonus=ready?this.divine.bonus():1
@@ -1254,7 +1269,7 @@ class Adventure{
    d+=Math.round(Math.ceil(e.poison/.75)*4880*this.atk*this.factor(3)*this.divine.skillBonus*.7)
    e.poison=0;this.emit('explode',e)
   }
-  this.stagger(e,(third?14:[4,0,25,40][i])+(extreme?35:0))
+  this.stagger(e,(i===0?(third?14:4):i===2?12:40)+(extreme?35:0))
  }
  const broken=ready&&this.broken(e)
  const finishing=broken&&i===3
@@ -1594,7 +1609,13 @@ class Adventure{
   if(p.action==='lane'&&p.progress>0&&!p.struck){
    const ray={start:p.from,end:p.to}
    const t=projectileFraction(ray,old,p.progress,prev,h,z.radius)
-   if(t>1)return
+   if(t>1){
+    if(this.dodging&&this.parryUntil>=this.clock-this.dt){
+     const echo=projectileFraction(ray,old,p.progress,this.shadowAt,this.shadowAt,z.radius)
+     if(echo<=1&&this.perfect(m,this.clock-(1-echo)*this.dt))p.struck=true
+    }
+    return
+   }
    p.struck=true
    this.strikeDamage(z,this.clock-(1-t)*this.dt)
    this.emit('bossHit',{...z,x:h.x,y:h.y,hit:true})
@@ -1630,7 +1651,7 @@ class Adventure{
    const hit=dist(z,h)<=z.radius&&z.path?.action!=='lane'
    const when=this.clock+z.left*(this.dt||dt)/dt
    if(hit)this.strikeDamage(z,when)
-   else if(this.dodging&&this.parryUntil>=when&&dist(z,this.shadowAt)<=z.radius)this.perfect(m,when)
+   else if(z.path?.action!=='lane'&&this.dodging&&this.parryUntil>=when&&dist(z,this.shadowAt)<=z.radius)this.perfect(m,when)
    if(z.path){
     this.cancelStrike(m)
     m.pose=3;m.attacking=.23;m.route=[];m.timer=0
