@@ -39,7 +39,7 @@ const treasures=[null,
  {name:'破界天工佩',slot:'戰佩',source:'賽季首領'},
 ]
 const Relics={
- limit:18,
+ limit:36,
  effects:['','殘血增傷，最多六成','滿血攻擊積血盾','每擊加快普攻','致命時回四成血，冷卻 90 秒',
  '每九秒斬出 9999 倍數','單敵暴傷增幅','五重裂痕爆發','反擊加倍','護體推敵','反震傷害','護體減傷','破防增傷',
  '火牆延壽','擊中點燃','火牆護體','瞬移留火','連鎖雷擊','雷印爆發','重擊暈眩','衝刺充能',
@@ -124,6 +124,20 @@ const Relics={
    case 14:m.poison=3;m.dot=.5;break
    case 17:this.chain(g,m,d);break
    case 18:if(m.volt>g.clock)k+=.3;m.volt=g.clock+4;break
+   case 19:if(i===3&&!m.boss)m.stopped=1.5;break
+   case 20:if(g.chargedUntil>g.clock){k+=.85;g.chargedUntil=0}break
+   case 22:if(m.stopped>0)for(const v of g.mobs)if(!v.dead&&!v.boss&&dist(m,v)<2.8)v.stopped=.8;break
+   case 23:if(m.stopped>0)k+=.48;break
+   case 24:if(g.s.job===2){k+=.26;g.emit('pet',m)}break
+   case 26:k+=Math.min(12,g.combo)*.018;break
+   case 28:m.poison=8;m.dot=.25;break
+   case 29:if(m.poison>0)for(const v of g.mobs)if(!v.dead&&dist(m,v)<3.5){v.poison=4;v.dot||=.5}break
+   case 30:if(m.poison>0)g.rage=Math.min(100,g.rage+6);break
+   case 32:k+=g.worldEvent===0?.3:.05;break
+   case 33:if(i===2&&!(g.hookAt>g.clock)){g.impulse(m,Math.atan2(g.hero.y-m.y,g.hero.x-m.x),3,d);g.hookAt=g.clock+8}break
+   case 34:if(m.life>=m.max)k+=.25;break
+   case 35:k+=Math.min(.3,.015*((g.s.journey.depth?.loot.length||0)+g.pickups.length));break
+   case 36:if(ids.length===3)k+=.05;break
   }
   return Math.round(d*k)
  },
@@ -135,6 +149,8 @@ const Relics={
   const a=g.bonuses,ids=g.attuned
   if(!a)return taken
   if(g.hp<g.max*.4)taken*=1-a[14]
+  if(ids.includes(21)&&g.guard)taken*=.5
+  if(ids.includes(25)&&g.s.job===2)taken*=.65
   if(ids.includes(11)&&g.guard)taken*=.6
   if(ids.includes(15)&&g.walls.length)taken*=.75
   if(ids.includes(2)&&g.blood){const block=Math.min(g.blood,taken);g.blood-=block;taken-=block}

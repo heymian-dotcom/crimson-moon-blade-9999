@@ -1359,7 +1359,7 @@ class Adventure{
  for(const m of this.mobs)if(m.assault&&!m.overlord)this.cancelStrike(m)
  const streetDefeat=!!this.social.street?.battle
  if(this.social.street?.red)this.social.street.fell(m)
- this.hp=0;this.stun=3;this.resetEdge();this.press=false;this.zones=[];this.cancelNav()
+ this.hp=0;this.stun=3*(1-Math.min(.75,this.bonuses?.[12]||0));this.resetEdge();this.press=false;this.zones=[];this.cancelNav()
  if(this.contest)this.contest.knockout(m)
  else if(!streetDefeat&&!this.social.duel?.round)this.emit('message','力竭 · 3 秒後回營復活')
  if(this.social.duel)this.social.finishPK(false)
@@ -1717,7 +1717,7 @@ class Adventure{
  if(!this.rest&&!this.social.duel?.round&&!this.social.street?.battle)this.hp=Math.min(this.max,this.hp+dt*this.max*(this.expedition ? .009 : .06))
  for(let i=this.pickups.length-1;i>=0;i--){
  let o=this.pickups[i];o.age+=dt
- if(o.age>.82&&dist(h,o)<7||o.age>3){this.collect(o);this.pickups.splice(i,1)}
+ if(o.age>.82&&dist(h,o)<(this.attuned?.includes(35)?17.5:7)||o.age>3){this.collect(o);this.pickups.splice(i,1)}
  }
  if(this.wait>0){
  this.wait-=dt
