@@ -38,7 +38,7 @@ if(process.argv[1].endsWith('score.mjs')){
  for(const [name,items] of versions)for(const r of items){
   if(r[2].length!==4)console.log('分數不足',name,r[0])
   if(r[1]!=='ok'&&r.length!==10)console.log('欄位不足',name,r[0],r.length)
-  if(r[1]==='ok'&&r.length!==6)console.log('✅ 欄位不符',name,r[0],r.length)
+  if(r[1]==='ok'&&r.length!==7)console.log('✅ 欄位不符',name,r[0],r.length)
  }
  writeFileSync(new URL('../data/audit-score.json',import.meta.url),JSON.stringify({table,total,single,online,pooled},(k,v)=>typeof v==='number'?+v.toFixed(1):v,1))
 }

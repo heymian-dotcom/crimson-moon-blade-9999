@@ -32,7 +32,7 @@ index 0890c0d..09a995e 100644
      // A tap just before contact reflects the active blow. A held shield cannot.
      cue.blocked=cue.perfect=true
 diff --git a/field.js b/field.js
-index 93a2941..b1b8de3 100644
+index 93a2941..136560c 100644
 --- a/field.js
 +++ b/field.js
 @@ -1,4 +1,6 @@
@@ -51,8 +51,89 @@ index 93a2941..b1b8de3 100644
    if(this.dodge&&this.clock<this.nextDodge)this.parryUntil=-1
   }
   if(i===4){
+@@ -1358,8 +1360,9 @@ class Adventure{
+  }
+  }
+  }
+- harm(d,m){
+- if(!this.stun&&!this.wait&&!this.auto&&this.parryUntil>=this.clock&&d>0){
++ // 完美格擋及極限閃避都由這裏判定。when 是敵招真正落下的時刻，可以早於這一步的結尾。
++ perfect(m,when=this.clock){
++  if(this.stun||this.wait||this.auto||this.parryUntil<when-1e-6)return false
+   this.parryUntil=-1;this.counterUntil=this.clock+(this.dodge?1.2:2)
+   if(this.dodge){
+    this.nextDodge=this.clock+2.5;this.slowUntil=this.clock+.35
+@@ -1367,8 +1370,12 @@ class Adventure{
+   }else this.stagger(m,35)
+   this.invul=Math.max(this.invul,.33)
+   this.cds[0]=0;this.emit('edge',{target:this.hero,kind:this.dodge?'極限閃避':'完美格擋',block:true})
+-  return
++  return true
+  }
++ // 瞬步離開後，敵招落在原來位置，同樣算極限閃避。
++ slip(m,inside,when){return !!this.dodge&&!!this.departure&&inside(this.departure)&&this.perfect(m,when)}
++ harm(d,m,when){
++ if(d>0&&this.perfect(m,when))return
+  if(this.invul>0||this.wait>0||this.stun>0)return
+  let taken=Math.round(d*(1-this.traits.guard)*(this.guard>0?.12:1)*(this.s.pet===6?.84:1))
+  taken=this.divine.absorb(taken)
+@@ -1458,16 +1465,19 @@ class Adventure{
+    m.pose=p.charge<.46?0:!p.progress?1:p.progress<.65?2:3
+    m.attacking=p.progress>0?.13:0
+   }
+-  if(p.action==='lane'&&p.progress>0&&!p.struck&&projectileContact({start:p.from,end:p.to},old,p.progress,prev,h,z.radius)){
+-   p.struck=true
+-   this.strikeDamage(z)
+-   this.emit('bossHit',{...z,x:h.x,y:h.y,hit:true})
++  if(p.action==='lane'&&p.progress>0&&!p.struck){
++   const ray={start:p.from,end:p.to}
++   if(projectileContact(ray,old,p.progress,prev,h,z.radius)){
++    p.struck=true
++    this.strikeDamage(z)
++    this.emit('bossHit',{...z,x:h.x,y:h.y,hit:true})
++   }else if(this.slip(m,at=>projectileContact(ray,old,p.progress,at,at,z.radius)))p.struck=true
+   }
+  }
+- strikeDamage(z){
++ strikeDamage(z,when){
+   const {m}=z
+   const received=this.invul<=0&&this.guard<=0&&this.stun<=0&&!this.wait
+-  this.harm(z.d,m)
++  this.harm(z.d,m,when)
+   if(z.kind===9&&this.guard>0)this.rage=100
+   if(z.kind===3)this.cds[4]+=2
+   if(z.kind===4)this.rage=Math.max(0,this.rage-25)
+@@ -1477,7 +1487,7 @@ class Adventure{
+    for(let i=0;i<4;i++)this.move(this.hero,Math.cos(a),Math.sin(a),.12)
+   }
+  }
+- resolveZones(dt,prev){
++ resolveZones(dt,prev,step=dt){
+   const h=this.hero
+   for(let i=this.zones.length-1;i>=0;i--){
+    const z=this.zones[i]
+@@ -1492,7 +1502,9 @@ class Adventure{
+    if(z.left>0)continue
+    this.zones.splice(i,1)
+    const hit=dist(z,h)<=z.radius&&z.path?.action!=='lane'
+-   if(hit)this.strikeDamage(z)
++   const when=this.clock+z.left*step/dt
++   if(hit)this.strikeDamage(z,when)
++   else if(z.path?.action!=='lane')this.slip(m,at=>dist(z,at)<=z.radius,when)
+    if(z.path){
+     this.cancelStrike(m)
+     m.pose=3;m.attacking=.23;m.route=[];m.timer=0
+@@ -1788,7 +1800,7 @@ class Adventure{
+  }
+  for(let m of this.mobs)this.monster(m,enemyDt)
+  this.mobs=this.mobs.filter(a=>!a.remove)
+- this.resolveZones(enemyDt,prev)
++ this.resolveZones(enemyDt,prev,dt)
+  if(contest&&contest===this.contest)contest.tick(enemyDt,prev)
+  else if(this.lordWatch)tickLords(this,dt)
+  }
 diff --git a/king-skills.js b/king-skills.js
-index 00f6c5b..51b45b1 100644
+index 00f6c5b..64cdda1 100644
 --- a/king-skills.js
 +++ b/king-skills.js
 @@ -163,7 +163,7 @@ class FieldArts{
@@ -64,7 +145,7 @@ index 00f6c5b..51b45b1 100644
     const solid=g.invul<=0&&g.guard<=0
     const bonus=1+(this.rage?.21:0)+g.gateRank*.065
     const armor=clamp(.88+(.11*(g.region+1))/g.atk,.6,1.18)
-@@ -197,11 +197,14 @@ class FieldArts{
+@@ -197,11 +197,13 @@ class FieldArts{
    for(let soul of this.fighters){
     const before=soul===g.hero?prev:c.last.get(soul)||soul
     if(p&&!c.hits.has(soul)){
@@ -79,8 +160,7 @@ index 00f6c5b..51b45b1 100644
 +     return p===1&&this.clear(c,to)<=0
 +    }
 +    if(touch(before,soul))this.impact(soul,c)
-+    // 瞬步離開後，招式仍然掃過原來位置，同樣算極限閃避。harm() 會判定時間窗，不會扣血。
-+    else if(soul===g.hero&&!g.auto&&g.dodge&&g.departure&&g.parryUntil>=g.clock&&touch(g.departure,g.departure))g.harm(1,b)
++    else if(soul===g.hero)g.slip(b,at=>touch(at,at))
      if(this.cue!==c)return
     }
     c.last.set(soul,posePoint(soul))
