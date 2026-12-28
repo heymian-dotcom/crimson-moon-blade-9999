@@ -161,11 +161,11 @@ function push(k,z){
 }
 G.emit=push
 const cache=new Map()
-const assetURL=n=>(/^[amrntw]\d+$/.test(n)?'a/':'')+n+'.webp'
+const assetURL=n=>(/^[amrntw]\d+$/.test(n)?'a/':'')+n+'.webp?v=19.0'
 function loadAsset(n){
  if(cache.has(n))return cache.get(n)
  let a=new Image(),p=new Promise(resolve=>{
- a.onload=()=>{art[n]=a;resolve(true)}
+ a.onload=()=>{if(cache.get(n)===p)art[n]=a;resolve(true)}
  a.onerror=()=>{cache.delete(n);resolve(false)}
  a.src=assetURL(n)
  })
@@ -183,6 +183,12 @@ function loadList(){
 function preload(initial=false){
  DivineFX.warm(G)
  let keys=loadList(),count=0
+ const pinned=new Set(keys)
+ for(const name of cache.keys()){
+  if(!pinned.has(name)&&/^(m\d|b\d|guard|beast|fort|arm|rare|sprint|stride|swing)/.test(name)){
+   delete art[name];cache.delete(name)
+  }
+ }
  if(G.expedition)keys.push(...huntAssets(G.contest.boss),'b'+G.contest.boss.id)
  if(G.roamer)keys.push('b'+G.roamer.id,...huntAssets(G.roamer))
  if(!G.social.war)keys.push('crest0','crest1','crest2','crest4','crest6')
@@ -327,7 +333,7 @@ function info(){
  open(G.job.name+' · Lv.'+S.level,'<div class="flex"><img src="class'+S.job+'.webp"><div><h2>戰力 '+fmt(G.rating)+'</h2><small>最高氣血 '+fmt(G.max)+'<br>'+G.job.stat+'倍率 ×'+G.atk.toFixed(2)+'<br>經驗 '+S.xp+' / '+cost(S.level)+'</small></div></div>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<hr><h2>征戰 '+duration(S.seconds)+'</h2><p>斬妖 '+fmt(S.k)+' 隻　首領 '+S.boss+' 隻<br>獲得裝備 '+fmt(S.drops)+' 件　通關 '+w+' 區<br>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</p>'+(S.legacy?'<small>承接舊傳 '+S.legacy+' 勝，開局已帶入舊傳金幣、靈玉及勝場加成。</small>':'')+main('gear',suitTitle(G)+' · 查看神裝')+button('fitting','試穿・試招')+button('relics','六境神器')+button('bounty','野外懸賞')+button('settings','操作與設定'))
 }
 function settings(){
- open('赤月斬魂',journeyButton()+button('cinema','處決特寫 · '+(S.noCinema?'關':'開'))+main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=18.3&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
+ open('赤月斬魂',journeyButton()+button('cinema','處決特寫 · '+(S.noCinema?'關':'開'))+main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=19.0&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
 }
 function modes(){
  open('自動掛機',growthLink()+'<p>自動尋路、追擊、放技、拾取、回血同復活。推搖桿、點地或者再撳掛機就可以接管。</p>'+button('skills',G.job.name+' · 自動技能設定')+button('bossKit','查看打王裝備要求')+entry('mode:1','ui1','自動推圖','裝備達標先會自動打王。未夠裝會先刷怪或推其他關，達標再返去打。',S.mode!==2?'已選':'選用')+entry('mode:2','i0','留圖刷怪','留喺呢張地圖，循環清怪執裝。',S.mode===2?'已選':'選用')+'<hr><small>開住掛機離開時會記錄時間。返嚟可以結算最多 8 小時離線戰鬥，結算用遊戲模擬，手機鎖屏期間唔會持續執行。</small>'+main('autoStart','開始掛機')+button('autoStop','停止掛機'),'modes')
@@ -475,7 +481,7 @@ function action(op){
  if(!op||settling||SaveDesk.locked)return
  let [k,id,z]=op.split(':')
  if(drill){
-  if(k==='kingCancel')location.replace('?v=18.3')
+  if(k==='kingCancel')location.replace('?v=19.0')
   else if(crownFight)kingAction(k,Number(id),z)
   return
  }
@@ -593,7 +599,8 @@ function castInput(i,at){
 function executeSkill(i,at){
  if(crownFight){crownFight.cast(i,at);return}
  if(tryFieldStrike(G,i,at))hud(0)
- G.manualSkill(i,at)
+ if(window.transportFor)window.transportFor(G).send({kind:'skill',slot:i,at})
+ else G.manualSkill(i,at)
 }
 function spendBuffer(){
  const a=buffered
@@ -611,7 +618,9 @@ function moveStick(e){
  let scale=Math.min(b.width*.35,r)/(r||1)
  $('knob').style.transform='translate('+x*scale+'px,'+y*scale+'px)'
  if(drill)TouchTrial.stick(r>=5)
- controlled().joy=r<5?point(0,0):point(x/r,y/r)
+ const joy=r<5?point(0,0):point(x/r,y/r)
+ if(window.transportFor)window.transportFor(controlled()).send({kind:'move',...joy})
+ else controlled().joy=joy
 }
 $('joystick').onpointerdown=e=>{
  if(menu||!ready||joyId!==null||SaveDesk.locked)return
@@ -788,7 +797,7 @@ function settle(){
  loop()
  }
  try{
- worker=new Worker('idle.js?v=18.3')
+ worker=new Worker('idle.js?v=19.0')
  worker.onmessage=e=>{settled=e.data.elapsed||0;snap=e.data.state;el('progress',e.data.percent+'%');if(e.data.done)finish(snap)}
  worker.onerror=fallback;worker.postMessage({state:S,...debt})
  }catch{fallback()}

@@ -62,7 +62,36 @@ const canSweep=(kit,need)=>kit.slots>=need.slots&&kit.power>=need.power&&kit.res
 const canSweepGate=(kit,gate)=>canSweep(kit,bossNeed(gate.n,gate.d,gate.h))
 const cost=l=>Math.round(80+l*16+.009*l**3.5)
 const itemId=g=>g.set*6+g.slot
-const sameEquipment=(a,b)=>!!a&&!!b&&['set','slot','power','rank','grade','mod','sigil'].every(k=>a[k]===b[k])
+/** @typedef {{uid?:number,slot:number,set:number,power:number,rank:number,grade:number,mod:number,job:number}} Equipment */
+function identify(s,g){
+ if(g&&!Number.isSafeInteger(g.uid))g.uid=++s.gearSeq
+ return g
+}
+// The transport envelope stays at v2 so V18 can reopen an exported save.
+// Items can appear twice (library + outfit) but only represent one object.
+function upgradeSave(s){
+ const steps=[
+  ()=>{s.gearSeq=0},
+  ()=>{s.unfamiliar??=[]}
+ ]
+ s.schema??=0
+ while(s.schema<steps.length){steps[s.schema]();s.schema++}
+ s.gearSeq=Math.max(0,s.gearSeq||0)
+ for(const kit of [s,...Object.values(s.loadouts||{})]){
+  if(!kit)continue
+  const known=new Map()
+  for(const g of [...kit.equipped,...Object.values(kit.library),...kit.bag,...(kit.recycled?.items||[])]){
+   if(!g)continue
+   const signature=[g.job,g.set,g.slot,g.power,g.rank,g.grade,g.mod,g.sigil].join('/')
+   if(!g.uid&&known.has(signature))g.uid=known.get(signature)
+   identify(s,g);known.set(signature,g.uid);s.gearSeq=Math.max(s.gearSeq,g.uid)
+   if(g.set>=setCount){g.futureSet=g.set;g.set=0;g.lock=true}
+  }
+ }
+ for(const o of [...(s.pendingDrops||[]),...(s.company?.loot||[])])identify(s,o.g||o.gear)
+ return s
+}
+const sameEquipment=(a,b)=>!!a&&!!b&&(a.uid&&b.uid?a.uid===b.uid:['set','slot','power','rank','grade','mod','sigil'].every(k=>a[k]===b[k]))
 // An item leaves the save only by being sold for gold, and a locked item never does.
 const owns=(s,g)=>[...s.equipped,...s.bag,...Object.values(s.library)].some(v=>sameEquipment(v,g))
 const cheaper=(a,b)=>a.grade-b.grade||(a.sigil!=null)-(b.sigil!=null)||a.power-b.power
@@ -420,6 +449,7 @@ class Adventure{
   if(before!==j.chapter){this.gainLevels();this.rerate();this.emit('message','突破成功 · 儲備經驗已釋放')}
  }
  constructor(state,notify=()=>{}){
+ upgradeSave(state)
  if(state.chosen&&state.time)startJourney(state,true)
  this.s=state;this.emit=notify;this.clock=0;this.lastHit=-100;this.serial=0
  state.job??=0;state.chosen??=false;state.loadouts??={};state.jobKills??=state.k
@@ -1181,6 +1211,7 @@ class Adventure{
  s.gold+=o.gold;s.jade+=o.jade;s.xp+=o.xp
  this.gainLevels()
  if(!g)return
+ identify(s,g)
  rememberGear(s,g)
  s.drops++;let id=itemId(g),old=s.equipped[g.slot]
  let soul=this.growth.soul,prev=this.stars[g.slot],before=this.resolve

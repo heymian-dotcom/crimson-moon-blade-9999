@@ -105,7 +105,7 @@ const Jobs=[
  desc:['打出靈符，指揮神獸集火同一個敵人。','即時回復四成氣血，獲得短暫護身效果。','召喚神獸跟隨、追擊同噴火。再次施放可令神獸狂暴六秒。','怒氣全滿時散播毒霧，持續扣血並令敵人受傷加深。','快速移位並召回神獸護身。'],
  set:'神獸傷害提升 50%，每次噴火都會回復主人氣血。',names:['青陽','寒玉','陰陽','朱砂','靈狐','太清'],parts:['道劍','道冠','道袍','靈戒','仙翼','道符']}
 ]
-const gearTitle=g=>{let j=Jobs[g.job||0];return j.names[g.set]+j.parts[g.slot]}
+const gearTitle=g=>{let j=Jobs[g.job||0];return (g.futureSet!=null?"封存 #"+g.futureSet+" ":j.names[g.set])+j.parts[g.slot]}
 const loadoutFields=['equipped','library','bag','recycled','forge','practice','autoSkills','wear','jobKills','pity','first']
 const skillRank=n=>1+[20,100,400,1200].filter(t=>n>=t).length
 

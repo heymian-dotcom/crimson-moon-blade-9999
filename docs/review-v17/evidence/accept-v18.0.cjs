@@ -8,7 +8,7 @@ const check=(id,name,ok,detail='')=>results.push({id,name,ok,detail})
 const run=(cmd,args)=>new Promise(done=>{
  const p=spawn(cmd,args,{cwd:root});let out='';p.stdout.on('data',d=>out+=d);p.stderr.on('data',d=>out+=d);p.on('close',code=>done({code,out}))
 })
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.webmanifest':'application/manifest+json'}
+const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.webmanifest':'application/manifest+json'}
 const server=http.createServer((q,r)=>{
  let p=decodeURIComponent(new URL(q.url,'http://x').pathname);if(p==='/')p='/index.html'
  const f=path.join(root,path.normalize(p));if(!f.startsWith(root+path.sep)||f.includes('/.git')){r.writeHead(403);r.end();return}
