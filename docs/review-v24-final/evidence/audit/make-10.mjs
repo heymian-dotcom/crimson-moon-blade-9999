@@ -2,8 +2,15 @@
 import {writeFileSync} from 'node:fs'
 import {a} from './features-a.mjs'
 import {b} from './features-b.mjs'
+import {lists} from './features-lists.mjs'
 const l=[...a,...b],no=id=>{const i=l.findIndex(f=>f.id===id);if(i<0)throw Error(id);return i+1}
 const need=['name','dir','kind','core','play','why','last','eco','res','files','tech','hard','days','art','fit','test','pri','ver'];for(const f of l)for(const k of need)if(f[k]===undefined||f[k]==='')throw Error(f.id+' 欠 '+k)
+for(const t of lists){
+ const n=no(t.id),f=l[n-1],have=t.make?t.make.split('×').reduce((x,y)=>x*y,1):t.rows.length
+ if(have!==t.count||t.make&&t.rows.length!==+t.make.split('×')[0])throw Error('清單數目不符 '+t.id)
+ if(t.rows.some(r=>r.length!==t.head.length))throw Error('清單欄數不符 '+t.id)
+ if(![...Object.values(f)].some(v=>String(v).includes('](#l'+n+')')))throw Error('沒有連到清單 '+t.id)
+}
 const top=[
 ['tide','成本三日，影響每一分鐘。普通怪已經一刀秒殺，只欠一個「殺完之後呢」。它不加掉落，沒有平衡風險。'],
 ['last','把全遊戲最失望的一刻（倒下）變成最精彩的一刻。單機、開紅、首領、將來真人全部適用。'],
@@ -25,6 +32,12 @@ const cover=[
 ['世界及行會',[['每日動態地圖',['moonmap','pact3']],['隱藏地宮',['crypt']],['世界事件',['capital','moonmap']],['領土戰',['chain']],['行會建築及科技',['keep']],['外交及背叛',['pact']],['攻城器械',['beast']],['城主權力',['decree']],['戰場指揮及軍令',['order']],['賽季爭霸',['era']],['地圖資源爭奪',['chain']],['電腦玩家持續成長及記仇',['folk']]]],
 ]
 const used=new Set(cover.flatMap(c=>c[1].flatMap(x=>x[1])));for(const f of l)if(!used.has(f.id))throw Error('沒有對應方向 '+f.id)
+const steps=[
+['1','V24.3','斬魂潮、殘血奪命、終結一式、擋後三式','手感先行。四項主要改 `field.js` 的出招及命中，不加新內容'],
+['2','V25','部位剝取、照心、逆鱗、天降異象、獵魂合約、器靈、專精','首領底子（`legends.js`）完成之後才開始'],
+['3','V26','江湖人物志、急召令、軍令盤，然後其餘 PK 及行會玩法','依賴 V24.2 的 `brain.js`'],
+['4','V27','月相變圖，然後圍城、地宮、賽季','依賴 V26 的人物志及日報'],
+]
 const paths=[
 ['戰士','血煞','護體變成**血祭**：付出 15% 現有氣血，六秒內普攻範圍 +50% 並吸血。氣血低於 35% 時，每次普攻多一道血刃','**屍山**：血祭期間每殺一隻延長 0.4 秒，最長 12 秒；結束時引爆地上血池','沒有護體，要靠走位','低血時最強，敢死就爽'],
 ['戰士','劍罡','普攻變成五格遠程劍氣，每擊在地上留下一把劍，最多七把。烈火刀變成**歸劍**：全部飛回，沿途傷敵','**萬劍**：集齊七把時，怒技變成環身劍陣，可以向任何方向推出','不能暴擊','用走位佈陣，一次收割'],
@@ -45,7 +58,7 @@ const o=`# 四十個新玩法與重大改進
 - 共 ${l.length} 項：全新 ${l.filter(f=>f.kind==='全新').length} 項，重大改進 ${l.filter(f=>f.kind!=='全新').length} 項。程式合共 ${sum('days')} 人日，美術 ${sum('art')} 人日。
 - **沒有一項只是加百分比，也沒有一項只換名換圖。** 每項都改變玩家要做的動作或決定。
 - V17 規格已有、但 V24 未做的（懸賞、瀕危救援、埋伏、領地費等）仍要做，已列在[版本審計](02_VERSION_AUDIT.md)及[路線圖](11_ROAD_TO_V30.md)，這裏不重複。
-- 全部新增存檔欄位都是可選。舊存檔沒有這些欄位，照常載入。
+- 全部新增存檔欄位都是可選。舊存檔沒有這些欄位，照常載入。世界狀態一律放在現有的 \`s.journey\` 之下，行會資料放在 \`s.company\` 之下。
 - 難度：低＝四日內，中＝四至八日，高＝超過八日或需要新系統。
 
 **次序最重要**：V24.1 先修好錯誤，V24.2 補好底子，才輪到這裏。在必勝決鬥、無限神器未修好之前，加任何新玩法都沒有價值。
@@ -57,6 +70,12 @@ const o=`# 四十個新玩法與重大改進
 ${top.map(([id,why],i)=>{const f=l[no(id)-1];return `| ${i+1} | [${f.name}](#f${no(id)}) | ${f.days} | ${f.ver} | ${why} |`}).join('\n')}
 
 十項合共 ${top.reduce((s,[id])=>s+l[no(id)-1].days,0)} 人日。排序考慮四點：對「爽感、操作感、成長感、競爭感、打寶期待感」影響多大；每一分鐘用得到還是每週一次；成本；是否其他功能的底子。
+
+動手次序：
+
+| 次序 | 版本 | 功能 | 原因 |
+| --- | --- | --- | --- |
+${steps.map(r=>'| '+r.join(' | ')+' |').join('\n')}
 
 **緊接其後**：[器靈](#f${no('soul')})（要等神器武器有造型）、[軍令盤](#f${no('order')})（要等四幕攻城）。
 
@@ -103,11 +122,25 @@ ${l.map((f,i)=>`<a id="f${i+1}"></a>
 | 13 驗收標準 | ${f.test} |
 | 14 優先級 | **${f.pri}**，${f.ver} |
 `).join('\n')}
-## 6. 你提出的方向，對應哪一項
+## 6. 內容清單
+
+以下 ${lists.length} 份清單供製作時直接使用。數值是起點，要按[驗收標準](#5-逐項規格)量度後調整；沒有一項已經試行。
+
+${lists.map(t=>`<a id="l${no(t.id)}"></a>
+
+### ${t.name}（新玩法 [${no(t.id)}](#f${no(t.id)})）
+
+${t.note}
+
+| ${t.head.join(' | ')} |
+| ${t.head.map(()=>'---').join(' | ')} |
+${t.rows.map(r=>'| '+r.join(' | ')+' |').join('\n')}
+`).join('\n')}
+## 7. 你提出的方向，對應哪一項
 
 ${cover.map(([d,x])=>`**${d}**　${x.map(([n,ids])=>`${n}：${ids.map(id=>`[${no(id)}](#f${no(id)})`).join('、')}`).join('；')}。`).join('\n\n')}
 
-## 7. 與 V17 舊構思的關係
+## 8. 與 V17 舊構思的關係
 
 [GAME_DESIGN_V2](../review-v17/GAME_DESIGN_V2.md) 已有 22 個構思，今次沒有重複。相近的分別如下：
 
@@ -123,7 +156,7 @@ ${cover.map(([d,x])=>`**${d}**　${x.map(([n,ids])=>`${n}：${ids.map(id=>`[${no
 
 舊構思仍值得做的：殘影江湖、赤月深入、附身大王、今日一刀（已有原型，見[路線圖](11_ROAD_TO_V30.md)）、一夜築城（併入攻城四幕）、千人斬長廊、斬魂回放。
 
-## 8. 不建議做
+## 9. 不建議做
 
 | 想法 | 原因 |
 | --- | --- |

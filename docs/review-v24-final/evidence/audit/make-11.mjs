@@ -20,7 +20,7 @@ for(const v of plan){let n=0;for(const k of kinds)v[k]=v[k].map(t=>{
  if(!t.feat)return {...t,id,art:0}
  const i=feats.findIndex(f=>f.id===t.feat);if(i<0)throw Error('沒有新玩法 '+t.feat)
  const f=feats[i];if(f.ver!==v.ver)errs.push(`新玩法 ${t.feat} 在 10 寫 ${f.ver}，路線圖放在 ${v.ver}`)
- return {...t,id,no:i+1,name:f.name,how:f.core.replace(/見第 4 節/,'見 [10 第 4 節](10_NEW_FEATURES.md#4-六條專精新玩法-6-詳細)'),files:f.files,days:f.days,art:f.art,test:f.test}
+ return {...t,id,no:i+1,name:f.name,how:f.core.replace(/見第 4 節/,'見 [10 第 4 節](10_NEW_FEATURES.md#4-六條專精新玩法-6-詳細)').replace(/\]\(#(?=[lf]\d)/g,'](10_NEW_FEATURES.md#'),files:f.files,days:f.days,art:f.art,test:f.test}
 })
  v.tasks=kinds.flatMap(k=>v[k]);v.sum=k=>v[k].reduce((s,t)=>s+t.days,0);v.total=v.tasks.reduce((s,t)=>s+t.days,0);v.artDays=v.tasks.reduce((s,t)=>s+t.art,0)}
 // 核對一：Bug
