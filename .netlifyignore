@@ -2,6 +2,7 @@
 .gitignore
 .netlify
 tests
+tools
 docs
 README.md
 
