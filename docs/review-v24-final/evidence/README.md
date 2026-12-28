@@ -8,13 +8,13 @@
 
 | 位置 | 內容 |
 | --- | --- |
-| `*.cjs`、`*.mjs` | 75 個引擎及伺服器測試 |
+| `*.cjs`、`*.mjs` | 77 個引擎及伺服器測試 |
 | `browser/` | 23 個真瀏覽器測試 |
 | [`verify-24.1.mjs`](verify-24.1.mjs) | V24.1 一句指令驗收 |
 | `data/` | V24 實測結果（JSON） |
 | `data/natural/` | 三職業由第一級自然玩出來的存檔（十分鐘至十小時），量難度一律用它 |
-| `data/trial/` | 套用 15 份修補檔之後的結果。**不是 V24 的表現** |
-| `trial-patches/` | 15 份參考修補檔，合共改 26 個檔案。**未套用到遊戲** |
+| `data/trial/` | 套用 16 份修補檔之後的結果。**不是 V24 的表現** |
+| `trial-patches/` | 16 份參考修補檔，合共改 30 個檔案。**未套用到遊戲** |
 | `logs/` | 指定測試的原始輸出 |
 | `shots/` | 81 張截圖 |
 | `audit/` | 各份文件的資料檔及產生器 |
@@ -26,7 +26,7 @@
 | 項目 | 內容 |
 | --- | --- |
 | 電腦 | 四核、15 GB 記憶體的 Linux 雲端測試機，沒有顯示卡 |
-| Node | 22.24.0。GitHub Actions 用 Node 24 |
+| Node | 22.24.0。另用 22.12.0、22.15.1、22.16.0 執行多人測試，見 [V24-55](../03_BUG_REPORT.md#v24-55)。GitHub Actions 用 Node 24 |
 | Chromium | 159.0.8154.112（Playwright 1.63.0），手機尺寸及觸控為模擬 |
 | WebKit | 26.6（Playwright 官方 1.63.0 映像），桌面 Linux 引擎。**不等於真機 iPhone Safari** |
 | 真機 | **沒有。** 所有 iPhone、Android 項目未測試 |
@@ -49,7 +49,7 @@ node docs/review-v24-final/evidence/15-afk-stall.cjs
 | `MOON_OUT` | 結果寫到哪裏。**不設定會蓋過覆核原始數據** |
 | `MOON_SHOTS` | 截圖寫到哪裏 |
 | `WEBKIT=1` | 改用 WebKit（b1、b2、b3、b5、b6、b10、b11、b16、b19、b21；b23 兩個引擎都用） |
-| `FAKE_NOW` | 固定起始日期（毫秒），配合 `NODE_OPTIONS="-r <本目錄>/fake-clock.cjs"`。**跑 `npm test` 或 `verify-24.1.mjs` 前建議設為 1798430400000**，否則每六日有三日會因珍獸輪換失敗一條，見 [V24-52](../03_BUG_REPORT.md#v24-52) |
+| `FAKE_NOW` | 固定起始日期（毫秒），配合 `NODE_OPTIONS="-r <本目錄>/fake-clock.cjs"`。**在 V24 原版跑 `npm test` 前建議設為 1798430400000**，否則每六日有三日會因珍獸輪換失敗一條，見 [V24-52](../03_BUG_REPORT.md#v24-52)。套用第 00 份修補之後不用再設。不可設成將來的日期，否則 `npm run accept` 的離線收益一條會假失敗，因為瀏覽器仍用真時間 |
 | `TAG` | 檔名加標記，比較舊版時用 |
 | `FIX_STALL=1` | 在記憶體修好死循環（08、43、44）。V24.1 修好之後，會報「找不到源碼片段」，屬正常，不用再設 |
 | `LAG=1` | 42 改用裝備落後的角色 |
@@ -65,8 +65,8 @@ node docs/review-v24-final/evidence/15-afk-stall.cjs
 | 指令 | V24 結果 | 套用修補檔之後 |
 | --- | --- | --- |
 | `npm ci` | 49 個套件，0 個漏洞　[紀錄](logs/01-npm-ci.txt) | — |
-| `npm test` | 216／216　[紀錄](logs/02-npm-test.txt) | 216／216　[紀錄](logs/t02-npm-test.txt) |
-| `npm run net` | 9／9　[紀錄](logs/03-npm-net.txt) | 9／9　[紀錄](logs/t03-npm-net.txt) |
+| `npm test` | 216／216　[紀錄](logs/02-npm-test.txt) | 219／219　[紀錄](logs/t02-npm-test.txt) |
+| `npm run net` | 9／9　[紀錄](logs/03-npm-net.txt) | 11／11　[紀錄](logs/t03-npm-net.txt) |
 | `npm run conservation` | 100,000 次，差異 0　[紀錄](logs/04-conservation.txt) | 差異 0　[紀錄](logs/t04-conservation.txt) |
 | `node tools/bench/saves-v24.cjs` | 14 個版本全部來回通過　[紀錄](logs/05-saves-v24.txt) | 相同　[紀錄](logs/t05-saves-v24.txt) |
 | `node docs/review-v17/evidence/save-compat.cjs` | 10 個歷史版本全部通過　[紀錄](logs/06-save-compat.txt) | 相同　[紀錄](logs/t06-save-compat.txt) |
@@ -75,10 +75,11 @@ node docs/review-v24-final/evidence/15-afk-stall.cjs
 | `node tools/bench/pk.cjs 80` | 亂按 0／0／25／100／100%，識玩 33／95／99／100／100%　[紀錄](logs/10-pk-80.txt) | — |
 | `node tools/bench/room.mjs 40 1800` | 通過。4,348,766,521 位元組，重連 10 次　[紀錄](logs/11-room-40-1800.txt) | — |
 | `node tools/bench/room.mjs 100 40` | 通過。559,306,065 位元組，重連 25 次　[紀錄](logs/12-room-100-40.txt) | — |
+| `node tools/frame-rate.cjs`（同機幀率比較） | V18.0 對 V24 [紀錄](logs/13-frame-rate-v180-v24.txt)；正式 V18.1 對 V24 [紀錄](logs/14-frame-rate-v181-v24.txt)；V24 對 V24，即工具誤差 [紀錄](logs/16-frame-rate-v24-v24.txt) | V24 對試行版 [紀錄](logs/15-frame-rate-v24-trial.txt) |
 
-試行版七個舊測試檔的前提已按新規則更新，見 [12 第 4.2 節](../12_CODEX_HANDOFF.md#42-要跟規則更新的舊測試)。
+V24 一欄用固定日期執行。試行版一欄用真實時鐘，在香港 12 月 29 日執行，即未修正時會變紅的日子；多出的 3 條是第 08 及 14 份修補附的新測試。試行版另有七個舊測試檔的前提已按新規則更新，見 [12 第 4.2 節](../12_CODEX_HANDOFF.md#42-要跟規則更新的舊測試)。
 
-### 全部通過，為甚麼仍有 54 個問題
+### 全部通過，為甚麼仍有 55 個問題
 
 - 守恆模擬只有兩個帳號、一件裝備、單一執行緒。
 - 開發者的 PK 基準只測戰士街頭開紅，用砌出來的角色，而且每步 1/30 秒，正式遊戲是 0.05 秒。真實成長的角色同級亂按勝 88% 至 100%。
@@ -93,7 +94,7 @@ node docs/review-v24-final/evidence/15-afk-stall.cjs
 | 遊戲問題 | 九條防刷規則全部不合格 | [V24-05](../03_BUG_REPORT.md#v24-05)、[V24-06](../03_BUG_REPORT.md#v24-06) |
 | 遊戲問題 | 伺服器一步出錯，全服停機；沒有定時備份 | [V24-10](../03_BUG_REPORT.md#v24-10)、[V24-13](../03_BUG_REPORT.md#v24-13) |
 | 遊戲問題 | 延遲 300 毫秒時格擋只有 31% 成功 | [V24-36](../03_BUG_REPORT.md#v24-36) |
-| 遊戲問題 | `verify-24.1.mjs` 在 V24：合格 4、不合格 27 | 逐項見 [12 第 5.1 節](../12_CODEX_HANDOFF.md#51-一句指令) |
+| 遊戲問題 | `verify-24.1.mjs` 在 V24：合格 4、不合格 29 | 逐項見 [12 第 5.1 節](../12_CODEX_HANDOFF.md#51-一句指令) |
 | **測試環境問題** | WebKit 首次執行，八組頁面崩潰（通過 3／11） [紀錄](logs/x-webkit-first-run-environment-failure.txt) | 測試機欠缺圖形及影音程式庫。在隔離目錄補齊後重跑，49／49 及 92／92 |
 | 測試環境問題 | WebKit 沒有多點觸控注入，也不能限速 | 只派發兩個指標事件；慢網絡只測 Chromium，已註明 |
 | 測試環境問題 | 沒有顯示卡，幀率由處理器繪圖 | 只作同機比較，不代表手機幀率 |
@@ -103,19 +104,25 @@ node docs/review-v24-final/evidence/15-afk-stall.cjs
 | 測試腳本問題 | 45 初版只用一個種子，上落約一成 | 改為十個種子平均 |
 | 測試腳本問題 | 25 在登入後五秒保護期內開始攻擊，自行中斷 | 先推進六秒 |
 | 測試腳本問題 | 12、33 的 Lv.70 角色沒有設章節，加了資格後被拒 | 設為已突破兩章；被拒時寫「不可報名」 |
+| 測試腳本問題 | 54 的攻城一段在登入庇護未完結時就報名。庇護中不可報名是第 08 份修補的新規則，所以試行版其中一場沒有人參戰 | 先推進一步才報名，並加一場必定打滿二十五分鐘的情景；V24 及試行版都已重跑 |
 | 測試腳本問題 | 48 把資料庫的暫存檔也當成備份 | 只檢查 `.db` |
 | 測試腳本問題 | 49 初版用錯六王試煉的步進函數 | 已改正 |
+| 測試腳本問題 | 幀率比較第一次執行，臨時網頁伺服器沒有把 `.mjs` 當成程式檔，頁面記錄了錯誤，工具即時停止 | 改用 `python3 -m http.server`，見 [12 第 5.3 節](../12_CODEX_HANDOFF.md#53-效能) |
 | **測試腳本問題**（開發者的） | `npm test` 內珍獸一條隨香港日期輪換，每六日有三日失敗 | [V24-52](../03_BUG_REPORT.md#v24-52)。本次用固定日期重跑，216／216 |
+| 測試腳本問題（開發者的） | `package.json` 寫 Node 22.12 可用，實際要 22.16 | [V24-55](../03_BUG_REPORT.md#v24-55) |
+| 測試腳本問題（開發者的） | `tools/frame-rate.cjs` 用第一級角色。V24.1 加了資格限制之後，會量不到攻城及開紅 | 第 00 份修補已改 |
 | 測試腳本問題（覆核者自己的） | 初期用「砌裝標準角色」校準難度，與真實玩家相差甚遠 | 難度結論全部改用自然存檔（68），舊數字已註明「砌裝角色」 |
 
 ## V24.1 驗收結果
 
 | | 合格 | 不合格 | 要人手核對 |
 | --- | --- | --- | --- |
-| V24 原版 [數據](data/verify-24.1.json) | 4 | 27 | 3 |
-| 試行版 [數據](data/trial/verify-24.1.json) | 29 | 2 | 3 |
+| V24 原版 [數據](data/verify-24.1.json) | 4 | 29 | 3 |
+| 試行版 [數據](data/trial/verify-24.1.json) | 31 | 2 | 3 |
 
-V24 原版的「三職業掛機十小時」使用先前同一腳本、同一種子的數據（`08-growth-*-auto-10h.json`）；戰士及法師重跑過一次，逐字相同。
+- V24 原版的「三職業掛機十小時」使用先前同一腳本、同一種子的數據（`08-growth-*-auto-10h.json`）；戰士及法師重跑過一次，逐字相同。
+- 標準定稿之後，入場、多人攻城、伺服器遇錯、測試日期四項有改動。V24 原版只重跑這四項，其餘沿用同一日較早的完整執行；試行版則全部重跑。
+- 測試日期一項要讀 `tests/field-kings.cjs` 的固定日期，試行版是在會變紅的日子（香港 12 月 29 日）執行。
 
 ## 腳本一覽
 
@@ -174,6 +181,8 @@ V24 原版的「三職業掛機十小時」使用先前同一腳本、同一種�
 | [`63-promise.cjs`](63-promise.cjs) | 寫明「必出神裝」的來源，實際得多少件 | — | [02](../02_VERSION_AUDIT.md)、[03](../03_BUG_REPORT.md)、[06](../06_EQUIPMENT_AND_ECONOMY.md) |
 | [`64-drop-plan.cjs`](64-drop-plan.cjs) | 新掉落表試算，只改記憶體 | `<小時> <種子數> <方案> …` | [03](../03_BUG_REPORT.md)、[06](../06_EQUIPMENT_AND_ECONOMY.md) |
 | [`66-dust-share.cjs`](66-dust-share.cjs) | 赤魂有多少來自裝備自動回收 | — | [03](../03_BUG_REPORT.md)、[06](../06_EQUIPMENT_AND_ECONOMY.md) |
+| [`76-elite-move.cjs`](76-elite-move.cjs) | 精英關現況；另在記憶體試算「精英一交手先出一招」 | `[種子數] [霸體受傷比例x氣血倍數,…]` | [04](../04_GAMEPLAY_REVIEW.md)、[05](../05_COMBAT_AND_PVP.md)、[11](../11_ROAD_TO_V30.md) |
+| [`77-low-health.cjs`](77-low-health.cjs) | 親手玩十分鐘，氣血低過一半的時間佔幾多；另拿走自動回血作對照 | `[分鐘]` | [04](../04_GAMEPLAY_REVIEW.md) |
 | [`73-idle-gold.cjs`](73-idle-gold.cjs) | 自然存檔掛機的金幣收入及贖金，用來定護鏢獎金及贖金 | `[分鐘]` | [03](../03_BUG_REPORT.md)、[05](../05_COMBAT_AND_PVP.md) |
 
 ### 成長與耐玩
@@ -251,7 +260,7 @@ V24 原版的「三職業掛機十小時」使用先前同一腳本、同一種�
 | [`b14-atlas.cjs`](browser/b14-atlas.cjs) | 世界地圖、深入、築城、洗練選單截圖 | — | [08](../08_MOBILE_AND_PERFORMANCE.md) |
 | [`b15-hud-map.cjs`](browser/b15-hud-map.cjs) | 搖桿離邊距離、按鈕座標 | — | [08](../08_MOBILE_AND_PERFORMANCE.md) |
 | [`b16-upgrade-copy.cjs`](browser/b16-upgrade-copy.cjs) | 升級前自動備份五項規則 | — | [11](../11_ROAD_TO_V30.md) |
-| [`b17-first-look.cjs`](browser/b17-first-look.cjs) | 慢網絡：選角畫面關閉後多久見到主角 | `<Mbps> <職業>` | [08](../08_MOBILE_AND_PERFORMANCE.md)、[11](../11_ROAD_TO_V30.md) |
+| [`b17-first-look.cjs`](browser/b17-first-look.cjs) | 慢網絡：由按下「進入江湖」到見到主角要多久 | `<Mbps> <職業>` | [08](../08_MOBILE_AND_PERFORMANCE.md)、[11](../11_ROAD_TO_V30.md) |
 | [`b18-response.cjs`](browser/b18-response.cjs) | 由碰到螢幕到出招、扣血、走動要多少毫秒（只限 Chromium） | `[版本目錄] [職業] [次數]` | [05](../05_COMBAT_AND_PVP.md)、[08](../08_MOBILE_AND_PERFORMANCE.md) |
 | [`b19-frame-rate.cjs`](browser/b19-frame-rate.cjs) | 兩個版本輪流量野外、開紅、攻城幀率 | `<舊版目錄> <新版目錄> [輪數] [秒]` | [08](../08_MOBILE_AND_PERFORMANCE.md) |
 | [`b20-long-idle.cjs`](browser/b20-long-idle.cjs) | 真實時間連續掛機，逐分鐘記錄記憶體及幀率（只限 Chromium） | `[版本目錄] [分鐘] [職業]` | [08](../08_MOBILE_AND_PERFORMANCE.md) |
@@ -263,6 +272,7 @@ V24 原版的「三職業掛機十小時」使用先前同一腳本、同一種�
 
 ## 參考修補檔
 
+- [00-24.1-23.patch](trial-patches/00-24.1-23.patch)
 - [01-24.1-1.patch](trial-patches/01-24.1-1.patch)
 - [02-24.1-6.patch](trial-patches/02-24.1-6.patch)
 - [03-24.1-7.patch](trial-patches/03-24.1-7.patch)
