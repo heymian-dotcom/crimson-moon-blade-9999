@@ -70,6 +70,8 @@ function identify(s,g){
 // The transport envelope stays at v2 so V18 can reopen an exported save.
 // Items can appear twice (library + outfit) but only represent one object.
 function upgradeSave(s){
+ // Legacy envelopes never had future sets. Don't rewrite a corrupt V18 save.
+ if(!s.schema&&s.equipped.some(g=>g&&g.set>=setCount))throw Error('未知舊裝備 · 請匯出原檔')
  const steps=[
   ()=>{s.gearSeq=0},
   ()=>{s.unfamiliar??=[]}
@@ -80,7 +82,7 @@ function upgradeSave(s){
  for(const kit of [s,...Object.values(s.loadouts||{})]){
   if(!kit)continue
   const known=new Map()
-  for(const g of [...kit.equipped,...Object.values(kit.library),...kit.bag,...(kit.recycled?.items||[])]){
+  for(const g of [...kit.equipped,...Object.values(kit.library),...kit.bag]){
    if(!g)continue
    const signature=[g.job,g.set,g.slot,g.power,g.rank,g.grade,g.mod,g.sigil].join('/')
    if(!g.uid&&known.has(signature))g.uid=known.get(signature)
@@ -561,6 +563,7 @@ class Adventure{
  this.max=Math.round([12500,9650,10500][s.job]*mix*(1+extra.hp)*(1+.08*mods[2]+(bonus>=2?.1:0)))
  this.speed=3.55*(1+extra.move+this.q.bless[2]*.2+mods[0]*.05)
  this.vamp=(.004+extra.drain+this.q.bless[1]*.03+mods[1]*.004)*(this.expedition ? .25 : 1)
+ if(typeof Relics!=='undefined')Relics.sync(this)
  this.rating=Math.round(9999*this.atk+this.max*.32)
  this.scale=1+this.tier*.096
  }
@@ -984,12 +987,13 @@ class Adventure{
  if(i===4&&this.divine.empowered===4)this.cds[i]*=.5
  if(i===0&&this.divine.empowered===5)this.cds[i]*=.65
  if(!i&&this.auto)this.cds[i]=Math.max(.01,this.cds[i]-(this.overrun||0)-.035)
+ if(this.bonuses)Relics.cast(this,i)
  if(i!==0||m)this.train(i)
  let mult=this.factor(i),stage=this.artLevel(i)
  if(i===2||i===3)mult*=this.divine.skillBonus
  if(manual&&(i===1||i===4)){
   this.dodge=i===4
-  this.parryUntil=this.clock+(this.acc||0)+(i===1?.30:.24)
+  this.parryUntil=this.clock+(this.acc||0)+(i===1?.30:.24)+(this.bonuses?.[17]||0)/10
   if(this.dodge&&this.clock<this.nextDodge)this.parryUntil=-1
  }
  if(i===4){
@@ -1075,6 +1079,7 @@ class Adventure{
  const instant=!j&&i===0&&e===m&&!e.elite
  const execute=this.divine.empowered===0&&e.life<e.max*.4?1.45:1
  let d=Math.round(damage*this.atk*mult*edge*bonus*execute*(i===0&&m&&e!==m?.62:1))
+ if(this.bonuses)d=Relics.strike(this,e,d,crit,i)
  if(instant)d=this.s.first?Math.max(9999,Math.ceil(e.life)):Math.max(d,Math.ceil(e.life))
  if(edge>1&&e===front&&e.player&&e.side===-1&&e.life<=e.max*.18)d=Math.max(d,Math.ceil(e.life))
  if(link===5&&e.stopped>0)d=Math.round(d*2.2)
@@ -1144,7 +1149,7 @@ class Adventure{
  this.social.record(m,d)
  m.life-=d;m.flash=.11;m.alert=8
  if(!ally){
- this.hp=Math.min(this.max,this.hp+d*this.vamp)
+ this.hp=Math.min(this.max,this.hp+d*this.vamp*(1+(this.bonuses?.[15]||0)))
  this.emit('damage',{m,d,crit,instant})
  }
  if(m.life>0)return
@@ -1161,7 +1166,7 @@ class Adventure{
  kill(m){
  let {s,q}=this
  encounter(s,m,true)
- s.k++;s.jobKills++;if(m.boss)s.boss++
+ s.k++;s.jobKills++;if(m.boss){s.boss++;if(this.bonuses)Relics.victory(this,m.artifact)}
  if(this.social.clan>=0){
  if(m.boss||m.elite||s.k%15===0)this.social.data.marks[this.social.clan]+=m.boss?15:m.elite?2:1
  }
@@ -1211,6 +1216,7 @@ class Adventure{
  s.gold+=o.gold;s.jade+=o.jade;s.xp+=o.xp
  this.gainLevels()
  if(!g)return
+ if(this.bonuses&&!g.affix&&g.grade>=3&&!g.uid)Relics.roll(s,g,!!this.auto)
  identify(s,g)
  rememberGear(s,g)
  s.drops++;let id=itemId(g),old=s.equipped[g.slot]
@@ -1339,6 +1345,7 @@ class Adventure{
  if(this.invul>0||this.wait>0||this.stun>0)return
  let taken=Math.round(d*(1-this.traits.guard)*(this.guard>0?.12:1)*(this.s.pet===6?.84:1))
  taken=this.divine.absorb(taken)
+ if(this.bonuses)taken=Relics.defend(this,m,taken)
  this.hp-=taken;this.rest=3
  this.emit('hurt',taken)
  if(this.hp<=0&&this.s.relic===2&&this.s.seconds-this.s.revivedAt>120){
@@ -1614,6 +1621,7 @@ class Adventure{
   }
  }
  stagger(m,amount){
+  if(this.bonuses)amount*=1+this.bonuses[4]
   if(!m||m.dead||m.player||m.structure||!m.elite||m.broken>this.clock)return
   const world=m.overlord&&this.contest
   const max=m.balance??=world?420*(1+.12*(1+world.fighters.length)):m.boss?260:100

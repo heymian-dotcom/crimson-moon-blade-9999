@@ -627,6 +627,14 @@ class Painter{
   }
  }
  this.dress(x,y,u,t,g.s.job,g.costume,g.form,pose,g.face,!!g.s.equipped[4],g.s.equipped[0]?g.stars[0]+g.s.forge[0]:0,g.stun?.32:1)
+ if(g.attuned?.length){
+  for(let i=0;i<g.attuned.length;i++){
+   const id=g.attuned[i],level=g.s.journey.artifacts[id],angle=t*(2+i)+id
+   const color=['#ff445d','#ffbe4a','#ffe4a1','#ff603a','#32efff','#9cbaff','#6affcc','#b480ff','#ff3275'][Relics.family(id)]
+   this.flare(x+Math.cos(angle)*u,y-.75*u+Math.sin(angle)*v,u*(.16+.04*level),color)
+   if(level>=3)this.ellipse(x,y,u*1.32,v*.88,color+'20',color+'aa',2)
+  }
+ }
  this.barrier(x,y,u,t)
  names.push(()=>{const ny=y-u*(1.96+g.form*.035)
  const clan=g.social.clan,crowned=clan!==-1&&clan===g.social.data.owner

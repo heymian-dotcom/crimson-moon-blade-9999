@@ -525,7 +525,7 @@ class FieldHunt{
    const value=gap*2.4+dist(p,origin)*.35+Math.cos(a-angle)*.93
    if(value>best){spot=p;best=value}
   }
-  this.drops.push({...spot,from:posePoint(origin),id:idx,age:0,g:item,owner,lock,pk,returned,claimed:false})
+  this.drops.push({...spot,from:posePoint(origin),id:idx,age:0,g:identify(this.g.s,item),owner,lock,pk,returned,claimed:false})
  }
  fell(killer){
   const {g,F,boss:m}=this
@@ -551,6 +551,7 @@ class FieldHunt{
    g.s.boss++;g.s.k++;g.s.jobKills++
    if(F.clan>=0)F.data.marks[F.clan]+=15
    this.record.kills++
+   if(g.bonuses)Relics.victory(g)
    if(this.expedition)rewardOutland(this)
    else this.record.wins[g.s.n]=(this.record.wins[g.s.n]||0)+1
    // Only a real kill in the matching, unfinished map may resolve the gate.
