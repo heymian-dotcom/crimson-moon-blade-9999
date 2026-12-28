@@ -5,13 +5,15 @@
 // MOON_ROOT 可指向其他版本；COMMIT=e830d08 由 git 讀舊版本。戰力比＝角色攻擊 ÷ 該圖標準攻擊；用換地圖的方法得出不同戰力比，角色本身不改。
 // 每格輪流用戰力比最接近目標的三張野外圖，街頭及決鬥對手每場不同，避免只代表一張圖或一個對手。
 // 校準試算（只在記憶體，不改遊戲）：DMG=1.5 敵人對玩家的傷害倍率、LIFE=1.2 敵人（攻城連城門）氣血倍率；FOES=好手 只跑一種對手；LEVELS=2 只跑霸業。
+// 修補後的版本可以用 BAL 改常數（只在記憶體）：BAL='{"DuelBalance":{"life":4.2},"SiegeBalance":{"guard":[2,3,4]}}'。
 const fs=require('fs'),path=require('path'),{load,save,avg}=require('./lib.cjs'),{manual}=require('./bot.cjs')
 const [,,part='street',J=0,count=30,names='1h,2h,4.5h']=process.argv,job=+J,N=+count,jobs=['戰士','法師','道士'],now=Date.UTC(2026,11,28,4,0)
 const nat=path.join(__dirname,'data/natural'),read=n=>fs.readFileSync(path.join(nat,job+'-'+n+'.json'),'utf8')
-const targets=(process.env.RATIOS||'.6,.8,1,1.4').split(',').map(Number),DMG=+(process.env.DMG||1),LIFE=+(process.env.LIFE||1),commit=process.env.COMMIT||undefined
+const targets=(process.env.RATIOS||'.6,.8,1,1.4').split(',').map(Number),DMG=+(process.env.DMG||1),LIFE=+(process.env.LIFE||1),commit=process.env.COMMIT||undefined,bal=JSON.parse(process.env.BAL||'{}')
+const patch=Object.keys(bal).length?src=>{for(const [k,v] of Object.entries(bal)){const at=src.search(new RegExp('^const '+k+'=','m')),end=src.indexOf('\n',at);if(at<0)throw Error('沒有 '+k);src=src.slice(0,end)+'\nObject.assign('+k+','+JSON.stringify(v)+')'+src.slice(end)}return src}:undefined
 const strip={研習:s=>{s.studies[s.job]=s.studies[s.job].map(()=>0);s.autoGrow.study=false},熟練:s=>{s.practice=s.practice.map(()=>0)},神器:s=>{s.journey.artifacts={};s.journey.bound=[]},詞綴:s=>{for(const e of s.equipped)if(e)delete e.affix},自動換裝:s=>{s.wear=false},鍛造:s=>{s.forge=s.forge.map(()=>0);s.autoGrow.forge=false}}
 function make(name,seed,map,off=[]){
- const E=load({commit,seed,now}),s=JSON.parse(read(name));for(const k of off)strip[k](s)
+ const E=load({commit,seed,now,patch}),s=JSON.parse(read(name));for(const k of off)strip[k](s)
  for(let i=0;i<36;i++){const q=s.quests['f'+i]??=E.newQuest();q.wins||=1;q.done=true}
  s.raid=s.hard=false;if(map!=null)s.n=map
  const g=new E.Adventure(s);g.cancel();if(map!=null&&s.n!==map)g.enter(map,false,false)

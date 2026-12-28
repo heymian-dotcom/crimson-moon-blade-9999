@@ -16,23 +16,25 @@ mkdirSync(join(dir,'shots'),{recursive:true})
 const env={...process.env,MOON_ROOT:root,MOON_OUT:dir,MOON_SHOTS:join(dir,'shots')};for(const k of ['TAG','FIX_STALL','WEBKIT'])delete env[k]
 if(!env.NODE_PATH)try{env.NODE_PATH=execFileSync('npm',['root','-g'],{encoding:'utf8',shell:process.platform==='win32'}).trim()}catch{}
 
-const jobs=[0,1,2],name=['戰士','法師','道士'],P=s=>parseFloat(s),D=quick?12:40,A=quick?4:16,base=f=>JSON.parse(readFileSync(join(here,'data',f),'utf8'))
+const jobs=[0,1,2],name=['戰士','法師','道士'],P=s=>parseFloat(s),base=f=>JSON.parse(readFileSync(join(here,'data',f),'utf8'))
 const J=f=>JSON.parse(readFileSync(join(dir,f),'utf8')),like=re=>J(readdirSync(dir).filter(f=>re.test(f))[0]??'沒有輸出檔')
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,passed=rows=>({got:`${rows.filter(r=>r.合格==='合格').length}／${rows.length} 行合格${rows.some(r=>r.合格!=='合格')?'，不合格：'+rows.filter(r=>r.合格!=='合格').map(r=>r.規則||r.情況||r.項目||[r.模式,r.招式].join('')).join('、'):''}`,ok:rows.every(r=>r.合格==='合格')})
-const duel=(who,style)=>jobs.map(j=>J(`06-pk-matrix-${j}.json`).find(r=>r.場景==='決鬥・'+who&&r.打法===style)),cells=(rows,k)=>rows.map(r=>P(r[k])),siege=(j,kit,diff,style)=>P(J(`12-siege-${j}-${kit}.json`).find(r=>r.難度===diff&&r.打法===style).勝率)
-const S=(...a)=>a.join(' '),pk=jobs.map(j=>S('06-pk-matrix.cjs',j,D)),wars=jobs.flatMap(j=>[S('12-siege.cjs',quick?2:6,j,0),S('12-siege.cjs',A,j,2)])
+// 決鬥、攻城、守城一律用自然玩出來的存檔量（data/natural）。砌出來的角色沒有套裝、研習、神器，比真人弱，不可用來調難度。
+const S=(...a)=>a.join(' '),nat='68-natural-fights.cjs',duels=jobs.map(j=>S(nat,'duel',j,quick?9:27,'30m,1h,2h,4.5h')),zero=jobs.map(j=>S('12-siege.cjs',quick?2:6,j,0)),attack=jobs.map(j=>S(nat,'siege',j,quick?3:9,'1h,2h,4.5h')),hold=jobs.map(j=>S(nat,'defend',j,quick?3:9,'1h,2h,4.5h'))
+// 三職業各自的平均勝率；[lo,hi) 是戰力比範圍：0.77–0.9、0.9–1.1、1.1–2
+const real=(part,who,style,lo,hi)=>jobs.map(j=>Math.round(mean(J(`68-natural-${part}-${j}.json`).filter(x=>(x.對手||x.難度)===who&&x.戰力比>=lo&&x.戰力比<hi).map(x=>P(x[style])).filter(Number.isFinite)))),low=[.77,.9],same=[.9,1.1],high=[1.1,2],show=v=>v.join('／')+'%'
 // 每項：任務、檢查、要執行的腳本、標準、判斷
 const plan=[
  [1,'達標尾王門口掛機三百秒',['15-afk-stall.cjs'],'重新入圖 ≤20 次，擊殺 ≥150',()=>{const r=J('15-afk-stall.json').逐版本.filter(x=>x.版本.startsWith('目前程式'));return {got:r.map(x=>`入圖 ${x.重新入圖次數}、擊殺 ${x.擊殺}`).join('；'),ok:r.length>0&&r.every(x=>x.重新入圖次數<=20&&x.擊殺>=150)}}],
  [1,'三職業掛機十小時',jobs.map(j=>S('08-growth.cjs',j,'auto',quick?5:10)),'每段每分鐘擊殺都多於 20',()=>{const r=jobs.map(j=>Math.min(...J(`08-growth-${j}-auto-${quick?5:10}h.json`).rows.slice(1).map(x=>x['擊殺/分'])));return {got:'最低 '+r.join('／'),ok:r.every(x=>x>20)}}],
  [2,'新角色十分鐘只做決鬥',['07-duel-farm.cjs'],'神裝加至尊 ≤1 件',()=>{const r=J('07-duel-farm.json').filter(x=>x.做法==='只做決鬥');return {got:r.map(x=>`${x.職業} ${x.神裝掉落+x.至尊掉落} 件`).join('、'),ok:r.every(x=>x.神裝掉落+x.至尊掉落<=1)}}],
- [2,'決鬥好手，亂撳',pk,'×0.8 ≤15%、×1 為 35 至 65%、×1.4 ≥90%',()=>{const r=duel('好手','亂撳');return {got:['×0.8','×1','×1.4'].map(k=>k+' '+cells(r,k).join('／')).join('；'),ok:cells(r,'×0.8').every(v=>v<=15)&&cells(r,'×1').every(v=>v>=35&&v<=65)&&cells(r,'×1.4').every(v=>v>=90)}}],
- [2,'決鬥好手，識格擋閃避',pk,'×1 ≥90%',()=>{const v=cells(duel('好手','識格擋閃避'),'×1');return {got:v.join('／'),ok:v.every(x=>x>=90)}}],
- [2,'決鬥霸主',pk,'亂撳 ×1 ≤15%；識玩 ×1.4 ≥90%',()=>{const a=cells(duel('霸主','亂撳'),'×1'),b=cells(duel('霸主','識格擋閃避'),'×1.4');return {got:`亂撳 ${a.join('／')}；識玩 ${b.join('／')}`,ok:a.every(x=>x<=15)&&b.every(x=>x>=90)}}],
- [3,'Lv.1 空手攻城',wars,'九種組合全部 0%（不可報名）',()=>{const r=jobs.flatMap(j=>J(`12-siege-${j}-0.json`)).map(x=>P(x.勝率)||0);return {got:`最高 ${Math.max(...r)}%`,ok:Math.max(...r)===0}}],
- [3,'合乎標準角色，霸業攻城',wars,'全自動 ≤15%；亂撳三職業平均 30 至 60%；識玩 ≥85%',()=>{const [a,b,c]=['全自動','亂撳','識玩'].map(s=>jobs.map(j=>siege(j,2,'霸業',s)));return {got:`全自動 ${a.join('／')}；亂撳 ${b.join('／')}；識玩 ${c.join('／')}`,ok:a.every(x=>x<=15)&&mean(b)>=30&&mean(b)<=60&&c.every(x=>x>=85)}}],
- [3,'合乎標準角色，血戰攻城',wars,'亂撳三職業平均 ≥70%；識玩 ≥90%',()=>{const [b,c]=['亂撳','識玩'].map(s=>jobs.map(j=>siege(j,2,'血戰',s)));return {got:`亂撳 ${b.join('／')}；識玩 ${c.join('／')}`,ok:mean(b)>=70&&c.every(x=>x>=90)}}],
- [3,'合乎標準角色，霸業全自動守城',['33-defend-weak.cjs'],'≤50%，Lv.1 不可報名',()=>{const r=J('33-defend.json'),a=P(r.find(x=>x.角色.startsWith('合乎')&&x.難度==='霸業').勝率)||0,b=Math.max(...r.filter(x=>x.角色.startsWith('Lv.1')).map(x=>P(x.勝率)||0));return {got:`${a}%；Lv.1 ${b}%`,ok:a<=50&&b===0}}],
+ [2,'決鬥好手，亂按（自然存檔）',duels,'戰力比 0.8：三職業平均 ≤15%；同級：各 35 至 65%；1.4：各 ≥90%',()=>{const [a,b,c]=[low,same,high].map(r=>real('duel','好手','亂按',...r));return {got:`0.8：${show(a)}，平均 ${mean(a).toFixed(0)}%；同級 ${show(b)}；1.4：${show(c)}`,ok:mean(a)<=15&&b.every(v=>v>=35&&v<=65)&&c.every(v=>v>=90)}}],
+ [2,'決鬥好手，識格擋閃避（自然存檔）',duels,'同級 ≥90%',()=>{const v=real('duel','好手','識玩',...same);return {got:show(v),ok:v.every(x=>x>=90)}}],
+ [2,'決鬥霸主（自然存檔）',duels,'亂按同級 ≤15%；識玩 1.4 倍 ≥90%',()=>{const a=real('duel','霸主','亂按',...same),b=real('duel','霸主','識玩',...high);return {got:`亂按 ${show(a)}；識玩 ${show(b)}`,ok:a.every(x=>x<=15)&&b.every(x=>x>=90)}}],
+ [3,'Lv.1 空手攻城',zero,'九種組合全部 0%（不可報名）',()=>{const r=jobs.flatMap(j=>J(`12-siege-${j}-0.json`)).map(x=>P(x.勝率)||0);return {got:`最高 ${Math.max(...r)}%`,ok:Math.max(...r)===0}}],
+ [3,'同級，霸業攻城（自然存檔）',attack,'全自動各 ≤15%；亂按三職業平均 30 至 60%；識玩各 ≥85%',()=>{const [a,b,c]=['全自動','亂撳','識玩'].map(k=>real('siege','霸業',k,...same));return {got:`全自動 ${show(a)}；亂按 ${show(b)}，平均 ${mean(b).toFixed(0)}%；識玩 ${show(c)}`,ok:a.every(x=>x<=15)&&mean(b)>=30&&mean(b)<=60&&c.every(x=>x>=85)}}],
+ [3,'同級，血戰攻城（自然存檔）',attack,'亂按三職業平均 ≥70%；識玩各 ≥90%',()=>{const [b,c]=['亂撳','識玩'].map(k=>real('siege','血戰',k,...same));return {got:`亂按 ${show(b)}，平均 ${mean(b).toFixed(0)}%；識玩 ${show(c)}`,ok:mean(b)>=70&&c.every(x=>x>=90)}}],
+ [3,'同級，霸業全自動守城（自然存檔）',[...hold,'33-defend-weak.cjs'],'各 ≤50%；Lv.1 不可報名',()=>{const a=real('defend','霸業','全自動',...same),b=Math.max(...J('33-defend.json').filter(x=>x.角色.startsWith('Lv.1')).map(x=>P(x.勝率)||0));return {got:`${show(a)}；Lv.1 ${b}%`,ok:a.every(x=>x<=50)&&b===0}}],
  [3,'同一角色一日連打十場',['46-siege-farm.cjs 10 0'],'每種難度至尊 ≤9 件',()=>{const r=J('46-siege-farm-0.json'),m=Math.max(...r.map(x=>x.至尊));return {got:`最多 ${m} 件`,ok:m<=9}}],
  [4,'深入、護鏢、宣戰九條規則',['47-delve-rules.cjs'],'全部合格',()=>passed(J('47-delve-rules.json'))],
  [4,'新戰士三十分鐘深入',['09-delve.cjs'],'神器 ≤3 件',()=>{const r=Object.entries(J('09-delve.json')).find(([k])=>k.startsWith('全新戰士'))[1];return {got:`打贏 ${r.打贏層數} 層，神器 ${r.神器數} 件`,ok:r.神器數<=3}}],
@@ -50,6 +52,8 @@ const plan=[
  [17,'多人攻城：沒有對手沒有獎',['25-mp-siege.mjs'],'20 對 0、20 對 1 不派獎；對帳差異 0；一萬次登入登出零倒退',()=>{const d=J('25-mp-siege.json'),r=d.拖延.filter(x=>x.攻方<=1),clean=d.攻城.every(x=>x.對帳差異===0)&&d.萬次斷線.資料倒退===0&&d.萬次斷線.對帳差異===0;return {got:r.map(x=>`20 對 ${x.攻方}：${x.結果}`).join('；'),ok:r.length===2&&r.every(x=>!/奪城$/.test(x.結果)||/無人奪城|不派獎/.test(x.結果))&&clean}}],
  [18,'伺服器遇錯不停機',['38-tick-guard.mjs'],'兩種情況其他玩家都不受影響',()=>{const r=J('38-tick-guard.json');return {got:r.map(x=>x.結果).join('；'),ok:r.every(x=>x.結果.includes('其他玩家不受影響'))}}],
  [19,'多人資料定時備份',['48-mp-backups.mjs'],'最少 3 份，全部可以開啟',()=>{const r=J('48-mp-backups.json');return {got:`${r.備份份數} 份`,ok:r.備份份數>=3&&r.全部可以開啟}}],
+ [22,'野外開紅十分鐘爆裝（自然存檔）',['67-player-types.cjs pk'],'Lv.40 前不可開紅；戰力比 0.8 至 1.4：每小時神裝 ≤100；1.6 以上：神裝 0；至尊 ≤50（內有一次性追債 24 件）',()=>{const r=J('67-player-pk.json'),young=r.filter(x=>x.玩了==='10 分鐘'),mid=r.filter(x=>x.玩了!=='10 分鐘'&&x.戰力比<=1.4),strong=r.filter(x=>x.戰力比>1.6),top=(l,k)=>Math.max(0,...l.map(x=>x[k]));return {got:`Lv.40 前擊倒 ${top(young,'每小時殺人')}；神裝最多 ${top(mid,'每小時爆神裝')}，戰力比高時 ${top(strong,'每小時爆神裝')}；至尊最多 ${top(r,'每小時爆至尊')}`,ok:top(young,'每小時殺人')===0&&top(mid,'每小時爆神裝')<=100&&top(strong,'每小時爆神裝')===0&&top(r,'每小時爆至尊')<=50}}],
+ [22,'同一批對手連續開紅兩小時',['67-player-types.cjs pk --min=120 --names=1h --tag=2h'],'每小時神裝 ≤12、至尊 ≤5',()=>{const r=J('67-player-pk-2h.json'),a=Math.max(...r.map(x=>x.每小時爆神裝)),b=Math.max(...r.map(x=>x.每小時爆至尊));return {got:`神裝 ${a}、至尊 ${b}`,ok:a<=12&&b<=5}}],
  [20,'自動測試',[],'CI 有 WebKit；有 `tests/accept/v24.1.cjs`',()=>{const ci=readFileSync(join(root,'.github/workflows/test.yml'),'utf8'),a=/webkit/i.test(ci),b=existsSync(join(root,'tests/accept/v24.1.cjs'));return {got:`CI ${a?'有':'沒有'} WebKit；${b?'有':'沒有'}測試檔`,ok:a&&b}}]
 ].filter(p=>!only.length||only.includes(p[0]))
 // 沒有自動驗收，要另外核對

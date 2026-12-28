@@ -20,20 +20,20 @@
   },
   {
    "name": "V18.2",
-   "items": 12,
+   "items": 13,
    "count": {
     "ok": 0,
-    "part": 7,
+    "part": 6,
     "proto": 2,
-    "none": 0,
-    "bug": 3,
+    "none": 1,
+    "bug": 4,
     "na": 0
    },
-   "build": 39.6,
-   "design": 31.3,
-   "test": 27.1,
-   "play": 41.7,
-   "run": 54.2,
+   "build": 34.6,
+   "design": 26.9,
+   "test": 23.1,
+   "play": 38.5,
+   "run": 48.1,
    "days": 19.4
   },
   {
@@ -254,18 +254,18 @@
   }
  ],
  "total": {
-  "build": 44.9,
-  "design": 44.3,
-  "test": 33.3,
-  "play": 47.8,
-  "run": 50.9
- },
- "single": {
   "build": 44.5,
   "design": 44,
-  "test": 26.7,
-  "play": 48,
-  "run": 56.2
+  "test": 33,
+  "play": 47.6,
+  "run": 50.4
+ },
+ "single": {
+  "build": 44,
+  "design": 43.6,
+  "test": 26.3,
+  "play": 47.7,
+  "run": 55.6
  },
  "online": {
   "build": 45.8,
@@ -275,20 +275,20 @@
   "run": 37.6
  },
  "pooled": {
-  "items": 187,
+  "items": 188,
   "count": {
    "ok": 47,
-   "part": 51,
+   "part": 50,
    "proto": 44,
-   "none": 26,
-   "bug": 15,
+   "none": 27,
+   "bug": 16,
    "na": 4
   },
-  "build": 46.7,
-  "design": 46,
-  "test": 34.5,
-  "play": 49.1,
-  "run": 53.1,
+  "build": 46.3,
+  "design": 45.6,
+  "test": 34.2,
+  "play": 48.8,
+  "run": 52.7,
   "days": 478
  }
 }

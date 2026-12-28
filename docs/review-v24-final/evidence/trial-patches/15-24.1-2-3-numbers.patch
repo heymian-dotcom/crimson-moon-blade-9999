@@ -1,0 +1,16 @@
+diff --git a/clans.js b/clans.js
+index ed87e51..54e2a48 100644
+--- a/clans.js
++++ b/clans.js
+@@ -11,9 +11,9 @@ const WarriorNames='孤城客 紅袖夜行 斬風 刀下留情 小魚仙 秋水
+ const RingFoes=[0,4,8,13,16,20]
+ const RivalArts=['裂地衝鋒','十字天火','噬魂陣']
+ // 決鬥平衡表：對手氣血倍率、傷害倍率（戰士、法師、道士）、各職業標準氣血。
+-const DuelBalance={life:3,force:[1.5,1.5,1.8],health:[13750,10615,11550]}
++const DuelBalance={life:4.2,force:[1.8,1.8,2.16],health:[13750,10615,11550]}
+ // 攻城平衡表：三個數依次是奪城、血戰、霸業。以後調校只改這裏。
+-const SiegeBalance={foe:[1,1.8,1.15],guard:[2,2.9,2.2],harm:[2,2.9,2.2],first:[[3,0],[3,1],[0,6]],later:[[0,0],[1,0],[0,1]],extra:3}
++const SiegeBalance={foe:[1,2.52,1.78],guard:[2,3.5,3],harm:[2,3.5,3],first:[[3,0],[3,1],[0,6]],later:[[0,0],[1,0],[0,1]],extra:3}
+ const SiegeNames=['奪城','血戰','霸業']
+ const RivalLevels=['新秀','好手','精銳','高手','名將','霸主']
+ const RivalThreat=[1,1.05,1.15,1.24,1.37,1.54]

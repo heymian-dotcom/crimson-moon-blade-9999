@@ -1,5 +1,5 @@
 {
- "total": 53,
+ "total": 54,
  "days": 56.7,
  "byLevel": {
   "P0": {
@@ -8,14 +8,14 @@
    "days": 6
   },
   "P1": {
-   "count": 12,
-   "single": 6,
-   "days": 21
+   "count": 13,
+   "single": 7,
+   "days": 22
   },
   "P2": {
    "count": 32,
    "single": 25,
-   "days": 28.4
+   "days": 27.4
   },
   "P3": {
    "count": 6,

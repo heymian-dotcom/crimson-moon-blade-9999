@@ -1,15 +1,15 @@
 'use strict'
 // 四類玩家的時間點實測（程式玩家，用正式引擎加速執行，不是真人）。
-// 用法：node 67-player-types.cjs pk [版本 commit]      喜歡 PK：自然存檔各開紅十分鐘，數每小時勝負、爆裝、失裝；MIN=120 改為連續兩小時，JOB=0 只跑一個職業
+// 用法：node 67-player-types.cjs pk [版本 commit]      喜歡 PK：自然存檔各開紅十分鐘，數每小時勝負、爆裝、失裝；--min=120 改為連續兩小時，--job=0 只跑一個職業，--names=1h 只跑一個存檔，--tag=2h 另存檔名
 //       node 67-player-types.cjs old <職業>            高戰力老玩家：在 V18.0 玩一日（親手兩小時、掛機二十二小時），再升級到 V24 親手玩三小時
 //       node 67-player-types.cjs collect               喜歡收藏：十個時間點已有幾多格神裝、至尊、神器（讀現有數據及自然存檔）
 const fs=require('fs'),path=require('path'),{load,save}=require('./lib.cjs'),{manual}=require('./bot.cjs')
-const [,,part='pk',arg]=process.argv,jobs=['戰士','法師','道士'],nat=path.join(__dirname,'data/natural')
+const opt=n=>process.argv.find(a=>a.startsWith('--'+n+'='))?.split('=')[1]??process.env[n.toUpperCase()],[,,part='pk',arg]=process.argv.filter(a=>!a.startsWith('--')),jobs=['戰士','法師','道士'],nat=path.join(__dirname,'data/natural')
 const read=n=>fs.readFileSync(path.join(nat,n+'.json'),'utf8')
 let clock=Date.UTC(2026,11,28,4,0)
 
 if(part==='pk'){
- const MIN=+(process.env.MIN||10),only=process.env.JOB?[+process.env.JOB]:[0,1,2],names=(process.env.NAMES||'10m,30m,1h,2h,4.5h,10h').split(','),commit=arg||undefined,rows=[],BotBrain=(E,g)=>1+.17*g.tier
+ const MIN=+(opt('min')||10),only=opt('job')?[+opt('job')]:[0,1,2],names=(opt('names')||'10m,30m,1h,2h,4.5h,10h').split(','),commit=arg||undefined,rows=[],BotBrain=(E,g)=>1+.17*g.tier
  function act(E,g,f,skilled,tells){
   const reach=g.s.job?g.job.range-.2:2.25,tell=tells.find(t=>t&&t.lanes.some(l=>E.pathDistance(g.hero,l.a,l.b)<=l.r+.2))
   if(skilled&&tell&&tell.left<.26){if(!g.cds[1])g.manualSkill(1);else if(!g.cds[4])g.manualSkill(4)}
@@ -55,7 +55,7 @@ if(part==='pk'){
   const row={職業:jobs[job],玩了:name.replace('m',' 分鐘').replace('h',' 小時'),打法:skilled?'識玩':'亂按',等級:all[0].level,地圖:all[0].map,戰力比:all[0].ratio,第一場勝率:Math.round(100*first/30)+'%',每小時戰鬥:per('fights'),勝率:end?Math.round(100*sum('won')/end)+'%':'—',每小時殺人:per('kills'),每小時爆神裝:per('g4'),每小時爆至尊:per('g5'),每小時失裝:per('gone'),十分鐘戰力變化:Math.round(100*(all.reduce((a,x)=>a+x.power1/x.power0,0)/all.length-1))+'%'}
   rows.push(row);console.log(Object.values(row).join(' | '))
  }
- save('67-player-pk'+(commit?'-'+commit:'')+(process.env.TAG?'-'+process.env.TAG:'')+'.json',rows)
+ save('67-player-pk'+(commit?'-'+commit:'')+(opt('tag')?'-'+opt('tag'):'')+'.json',rows)
 }
 
 if(part==='old'){
