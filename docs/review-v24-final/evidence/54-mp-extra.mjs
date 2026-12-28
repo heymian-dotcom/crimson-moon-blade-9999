@@ -52,13 +52,14 @@ for(const n of [1,3,6,20]){const S=await open(),cs=[];for(let i=0;i<n;i++)cs.pus
 console.table(out.世界首領)
 // 三　雙方攻城，打到有結果或二十五分鐘到
 out.雙方攻城=[]
-for(const [a,b,plan] of [[10,10,'雙方都死守王座'],[14,6,'人多欺人少'],[10,10,'敗方不再回場']]){const S=await open(),cs=[];for(let i=0;i<a+b;i++)cs.push(Object.assign(await S.enter('兵'+S.all.length+'號'+a,i%3),{side:i<a?0:1}));for(const c of cs)S.veteran(c,30)
+for(const [a,b,plan] of [[10,10,'雙方都死守王座'],[14,6,'人多欺人少'],[10,10,'敗方不再回場'],[10,10,'雙方都不上王座']]){const S=await open(),cs=[];for(let i=0;i<a+b;i++)cs.push(Object.assign(await S.enter('兵'+S.all.length+'號'+a,i%3),{side:i<a?0:1}));for(const c of cs)S.veteran(c,30)
  cs[0].send('guild',{name:'赤盟'});cs[a].send('guild',{name:'黑盟'});await S.step();const g=[S.w.users.get(cs[0].id).clan,S.w.users.get(cs[a].id).clan]
  for(const c of cs)if(c!==cs[0]&&c!==cs[a])c.send('guild',{guild:g[c.side]});await S.step();clock+=6000;await S.step();for(const c of cs)c.send('siege');await S.step() // 先推進一步，登入庇護才會完結
  const t0=clock,out60=new Set;let shares=[0,0,0],breaks=0,last=0
  while(clock-t0<1505000&&!S.db.one('SELECT count(*) n FROM crowns').n){
   if(S.w.tickNo%4===0)for(const [i,c] of cs.entries()){const me=c.frame?.players.find(p=>p.id===c.id);if(!me)continue
-   if(!me.red){if(plan==='敗方不再回場'){out60.add(c.id);continue}c.send('siege');continue}
+   if(!me.red){if(plan==='敗方不再回場'){out60.add(c.id);continue}if(clock-t0<1499000)c.send('siege');continue} // 時間到之後不再報名，否則會即時開新一場
+   if(plan==='雙方都不上王座')continue // 留在入場位置，必定打滿二十五分鐘，用來驗證時間到的收場
    const foe=c.frame.players.filter(p=>p.clan&&p.clan!==me.clan&&p.red&&p.hp>0).sort((x,y)=>near(x,me)-near(y,me))[0],spot={x:16+(i%5-2)*.6,y:11+(i%4-1.5)*.6};S.walk(c,spot,.5);const king=c.frame.mobs.find(m=>m.boss)
    // 首領轟王座時舉起格擋；有敵人在旁先打敵人，否則打首領
    if(king?.wind&&king.wind<6&&near(king.target,me)<3.3)c.send('guard')
