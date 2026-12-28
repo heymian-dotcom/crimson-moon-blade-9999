@@ -2,7 +2,7 @@
 // 在 V24 上執行，大部分應該不合格；V24.1 完成後應該全部合格。標準寫在每項的 want，不可為了通過而改。
 // 用法：MOON_ROOT=<遊戲目錄> node verify-24.1.mjs [--quick] [--only=2,3] [--jobs=3] [--no-browser]
 //   --quick       場數減少，約三分之一時間。勝率只供參考，交貨前要跑完整一次
-//   --only=2,3    只驗收 24.1-2 及 24.1-3
+//   --only=2,3    只驗收 24.1-2 及 24.1-3。24.1-5 併入 24.1-4；24.1-23 另用 62-test-clock.cjs 6
 //   --no-browser  略過瀏覽器項目，會標示「未執行」，不算合格
 // 結果寫到 MOON_OUT（預設是系統暫存資料夾），不會蓋過覆核的原始數據。需要完整 git 歷史（15、01、18、14 會讀舊版本）。
 import {spawn,execFileSync} from 'node:child_process'
@@ -12,6 +12,8 @@ import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 const here=dirname(fileURLToPath(import.meta.url)),args=process.argv.slice(2),flag=n=>args.includes('--'+n),opt=(n,d)=>args.find(a=>a.startsWith('--'+n+'='))?.split('=')[1]??d
 const root=resolve(process.env.MOON_ROOT||join(here,'../../..')),dir=resolve(process.env.MOON_OUT||join(tmpdir(),'moon-verify')),quick=flag('quick'),only=opt('only','').split(',').filter(Boolean).map(Number)
+// 24.1-5（護鏢、宣戰）的規則與 24.1-4 在同一個腳本量
+if(only.includes(5)&&!only.includes(4))only.push(4)
 mkdirSync(join(dir,'shots'),{recursive:true})
 const env={...process.env,MOON_ROOT:root,MOON_OUT:dir,MOON_SHOTS:join(dir,'shots')};for(const k of ['TAG','FIX_STALL','WEBKIT'])delete env[k]
 if(!env.NODE_PATH)try{env.NODE_PATH=execFileSync('npm',['root','-g'],{encoding:'utf8',shell:process.platform==='win32'}).trim()}catch{}
@@ -60,6 +62,8 @@ const plan=[
 // 沒有自動驗收，要另外核對
 const manual=[[13,'處決','三職業各錄一段：有慢鏡、有各自動作、設定可以縮短；野外、爭王都有'],[14,'時鐘','`npm test` 內要有接觸時刻及蓄力冷卻的測試'],[21,'iPhone 真機','由擁有者按 08 第 6 節錄影']].filter(p=>!only.length||only.includes(p[0]))
 
+// 編號打錯時一定要報錯，不可以當作通過
+if(!plan.length&&!manual.length){console.error('沒有符合的檢查：--only='+only.join(',')+'。24.1-23 用 62-test-clock.cjs 6 另外驗收');process.exit(2)}
 const run=cmd=>new Promise(done=>{const [file,...rest]=cmd.split(' '),t0=Date.now(),p=spawn(process.execPath,[join(here,file),...rest],{env,cwd:here});let err='',tail='';p.stdout.on('data',b=>tail=(tail+b).slice(-2000));p.stderr.on('data',b=>err=(err+b).slice(-3000))
  const kill=setTimeout(()=>p.kill('SIGKILL'),40*60e3);p.on('close',code=>{clearTimeout(kill);const s=((Date.now()-t0)/1000).toFixed(0);console.log(`${code?'✗':'✓'} ${cmd}　${s} 秒`);if(code)writeFileSync(join(dir,'error-'+file.replace(/\W+/g,'-')+'.txt'),tail+'\n'+err);done([cmd,code])})})
 const cmds=[...new Set(plan.flatMap(p=>p[2]))],state=new Map,browser=c=>c.startsWith('browser/'),skip=flag('no-browser')

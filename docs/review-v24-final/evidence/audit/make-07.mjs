@@ -17,7 +17,7 @@ const natural=D('56-boss-natural.json').rows,own=natural.filter(x=>x.角色.incl
 if(sum('識玩','完成')!==162||sum('亂按','完成')!==29)throw Error('異境統計不符')
 // 深入規則：V24 與試行版同一套測試（47），再加 09 的長時間結果
 const ruleA=D('47-delve-rules.json'),ruleB=D('trial/47-delve-rules.json'),delveB=D('trial/09-delve.json'),freshRun=Object.keys(delve)[0]
-const tryRows=[...ruleA.slice(0,6).map(r=>`| ${r.規則}：${r.情況} | ${r.結果} | ${ruleB.find(x=>x.規則===r.規則).結果} |`),`| ${freshRun}，${delve[freshRun].分鐘} 分鐘 | ${delve[freshRun].打贏層數} 層，${delve[freshRun].神器數} 種神器，神鑄石 ${delve[freshRun].剩餘神鑄石} | ${delveB[freshRun].打贏層數} 層，${delveB[freshRun].神器數} 種神器，神鑄石 ${delveB[freshRun].剩餘神鑄石} |`].join('\n')
+const tryRows=[...ruleA.slice(0,6).map(r=>{const b=ruleB.find(x=>x.規則===r.規則),n=t=>t.match(/^暫存 (\d+) 件/)?.[1],label=n(r.情況)&&n(r.情況)!==n(b.情況)?r.情況.replace(/^暫存 \d+ 件/,`有暫存戰利品（V24 ${n(r.情況)} 件、試行版 ${n(b.情況)} 件）`):r.情況;return `| ${r.規則}：${label} | ${r.結果} | ${b.結果} |`}),`| ${freshRun}，${delve[freshRun].分鐘} 分鐘 | ${delve[freshRun].打贏層數} 層，${delve[freshRun].神器數} 種神器，神鑄石 ${delve[freshRun].剩餘神鑄石} | ${delveB[freshRun].打贏層數} 層，${delveB[freshRun].神器數} 種神器，神鑄石 ${delveB[freshRun].剩餘神鑄石} |`].join('\n')
 let o=`# 首領與世界
 
 > 覆核日期：2026-12-28。遊戲程式：\`2dcc379\`（V24）。
