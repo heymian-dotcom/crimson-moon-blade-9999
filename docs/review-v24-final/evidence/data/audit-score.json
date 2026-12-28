@@ -78,16 +78,16 @@
    "count": {
     "ok": 3,
     "part": 5,
-    "proto": 7,
-    "none": 4,
+    "proto": 8,
+    "none": 3,
     "bug": 1,
     "na": 0
    },
-   "build": 37.5,
-   "design": 35,
-   "test": 21.3,
+   "build": 38.8,
+   "design": 36.3,
+   "test": 22.5,
    "play": 45,
-   "run": 50,
+   "run": 52.5,
    "days": 58.7
   },
   {
@@ -254,18 +254,18 @@
   }
  ],
  "total": {
-  "build": 44.5,
+  "build": 44.6,
   "design": 44,
-  "test": 33,
+  "test": 33.1,
   "play": 47.6,
-  "run": 50.4
+  "run": 50.6
  },
  "single": {
-  "build": 44,
-  "design": 43.6,
-  "test": 26.3,
+  "build": 44.1,
+  "design": 43.7,
+  "test": 26.4,
   "play": 47.7,
-  "run": 55.6
+  "run": 55.8
  },
  "online": {
   "build": 45.8,
@@ -279,16 +279,16 @@
   "count": {
    "ok": 47,
    "part": 50,
-   "proto": 44,
-   "none": 27,
+   "proto": 45,
+   "none": 26,
    "bug": 16,
    "na": 4
   },
-  "build": 46.3,
-  "design": 45.6,
-  "test": 34.2,
+  "build": 46.4,
+  "design": 45.7,
+  "test": 34.3,
   "play": 48.8,
-  "run": 52.7,
+  "run": 52.9,
   "days": 478
  }
 }

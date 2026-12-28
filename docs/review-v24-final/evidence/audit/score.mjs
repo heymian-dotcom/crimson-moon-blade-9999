@@ -1,4 +1,4 @@
-// 由逐項資料計算五種完成度。node score.mjs 會列印並寫入 data/audit-score.json
+// 由逐項資料計算五種完成度。node score.mjs 會列印。每次載入都會重寫 data/audit-score.json，令 01 及 02 數字一致
 import {writeFileSync} from 'node:fs'
 import {v18} from './items-v18.mjs'
 import {v19} from './items-v19.mjs'
@@ -40,5 +40,5 @@ if(process.argv[1].endsWith('score.mjs')){
   if(r[1]!=='ok'&&r.length!==10)console.log('欄位不足',name,r[0],r.length)
   if(r[1]==='ok'&&r.length!==7)console.log('✅ 欄位不符',name,r[0],r.length)
  }
- writeFileSync(new URL('../data/audit-score.json',import.meta.url),JSON.stringify({table,total,single,online,pooled},(k,v)=>typeof v==='number'?+v.toFixed(1):v,1))
 }
+writeFileSync(new URL('../data/audit-score.json',import.meta.url),JSON.stringify({table,total,single,online,pooled},(k,v)=>typeof v==='number'?+v.toFixed(1):v,1))

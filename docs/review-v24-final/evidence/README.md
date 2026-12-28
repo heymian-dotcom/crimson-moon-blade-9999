@@ -8,7 +8,7 @@
 
 | 位置 | 內容 |
 | --- | --- |
-| `*.cjs`、`*.mjs` | 74 個引擎及伺服器測試 |
+| `*.cjs`、`*.mjs` | 75 個引擎及伺服器測試 |
 | `browser/` | 23 個真瀏覽器測試 |
 | [`verify-24.1.mjs`](verify-24.1.mjs) | V24.1 一句指令驗收 |
 | `data/` | V24 實測結果（JSON） |
@@ -212,6 +212,7 @@ V24 原版的「三職業掛機十小時」使用先前同一腳本、同一種�
 | [`62-test-clock.cjs`](62-test-clock.cjs) | 倉庫自己的測試會不會隨日期變紅 | `[日數] [半小時格數] [檔案]` | [02](../02_VERSION_AUDIT.md)、[03](../03_BUG_REPORT.md) |
 | [`65-engine-same.cjs`](65-engine-same.cjs) | V19.0 引擎整理前後，同一種子的結果是否相同 | `[掛機分鐘] [PK 場數] [攻城場數]` | [02](../02_VERSION_AUDIT.md) |
 | [`74-changes-json.mjs`](74-changes-json.mjs) | 開發者改動清單與提交歷史逐版比較 | — | [02](../02_VERSION_AUDIT.md) |
+| [`75-chain-damage.cjs`](75-chain-damage.cjs) | 九條職業連鎖：連着放與隔開放的總傷害，六個種子平均 | `<版本標籤>` | [05](../05_COMBAT_AND_PVP.md)、[03](../03_BUG_REPORT.md) |
 
 ### 多人
 

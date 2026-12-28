@@ -10,6 +10,8 @@ const {host}=await import(pathToFileURL(ROOT+'/server/start.mjs')),{Operations,s
 const dir=mkdtempSync(join(tmpdir(),'moon-audit-')),file=dir+'/world.db',out=[],pause=ms=>new Promise(r=>setTimeout(r,ms))
 const ok=(name,pass,note='')=>{out.push({功能:name,結果:pass===null?'—':pass?'通過':'不符',說明:String(note)});console.log((pass===null?'·':pass?'✓':'✗')+' '+name+(note!==''?'　'+note:''))}
 let app,origin,offset=0,pump
+// 由伺服器自己的檢查規則產生一個符合格式的樣本，本檔不寫出格式
+const sample=r=>r.replace(/\\d/g,'[0-9]').replace(/\[([^\]])[^\]]*\](?:\{(\d+)(?:,\d*)?\}|[+*?])?/g,(_,c,n)=>c.repeat(n?+n:1)).replace(/[()]/g,'')
 async function start(){app=host({code:'audit',file,live:false});origin=await app.ready;app.world.time=Date.now()+offset;pump=setInterval(()=>app.world.tick(Date.now()+offset),50)}
 async function stop(){clearInterval(pump);await app.stop()}
 async function enter(login,head={origin}){
@@ -88,7 +90,7 @@ for(const q of [a,b]){hero(q).shield=0;await kills(q,30)}
 {const top=app.db.all('SELECT * FROM season');ok('排行榜及賽季',top.length>0,'只有擊殺積分首十名，28 日一季；沒有結算獎勵、段位、歷屆');app.db.schedule('festival','雙倍節',app.world.time-1000,app.world.time+60000);app.db.letter(a.id,'歡迎回來',app.world.time);await pause(1200);a.send('refresh');await pause(120);const g=a.last('bag');ok('活動排程、公告、郵件',g.events.length===1&&g.letters.length===1&&a.notes().includes('雙倍節'),'活動只有「公告」「斬妖加 1 銀票」兩種；郵件只有文字，不可附物品');const st=app.db.status();ok('監控',st.heartbeat!=null,'只有人數、步數、最大延遲；沒有警報、紀錄檔、圖表')}
 // 傳承
 // 測試碼按伺服器現有檢查規則在執行時產生，不寫在這裏
-{const rule=readFileSync(ROOT+'/server/ops.mjs','utf8').match(/\/\^([^-]+)-/)[1];a.send('inherit',{receipt:[rule,2,8].join('-')});await pause(100);ok('舊玩家傳承碼不可偽造',!a.last('bag').cosmetic,'伺服器只檢查文字格式，沒有簽名；不是由遊戲發出的碼也會接受')}
+{const rule=readFileSync(ROOT+'/server/ops.mjs','utf8').match(/\/\^(.+?)\$\//)[1];a.send('inherit',{receipt:sample(rule)});await pause(100);ok('舊玩家傳承碼不可偽造',!a.last('bag').cosmetic,'伺服器只檢查文字格式，沒有簽名；不是由遊戲發出的碼也會接受')}
 // 刪除
 {const id=c.id;c.send('delete',{confirm:'丙俠客'});await pause(150);const left=['heroes','items','purses','members','rivalry','messages','heritage'].map(t=>app.db.one(`SELECT count(*) n FROM ${t} WHERE ${t==='items'?'owner':t==='messages'?'to_id':'id'}=?`,id).n);ok('帳號刪除',left.every(n=>n===0),'各表餘下紀錄 '+left.join('/'));ok('刪除後帳目',app.db.difference()===0,'差異 '+app.db.difference())}
 // 備份及還原
