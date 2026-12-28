@@ -60,7 +60,7 @@ function bossNeed(n,d,h,kind=n%6===5?'king':'stage'){
 }
 const canSweep=(kit,need)=>kit.slots>=need.slots&&kit.power>=need.power&&kit.resolve>=need.resolve&&(!need.base||kit.base>=need.base)
 const canSweepGate=(kit,gate)=>canSweep(kit,bossNeed(gate.n,gate.d,gate.h))
-const cost=l=>80+l*16
+const cost=l=>Math.round(80+l*16+.009*l**3.5)
 const itemId=g=>g.set*6+g.slot
 const sameEquipment=(a,b)=>!!a&&!!b&&['set','slot','power','rank','grade','mod','sigil'].every(k=>a[k]===b[k])
 // An item leaves the save only by being sold for gold, and a locked item never does.
@@ -388,8 +388,39 @@ class DivineLoadout{
  }
 }
 
+const chapterCaps=[40,65,90,120,150,180]
+function startJourney(s,legacy=false){
+ if(s.journey)return s.journey
+ let chapter=0
+ if(legacy){
+  while(chapter<6&&(s.level>chapterCaps[chapter]||s.quests['f'+(chapter*6+5)]?.wins))chapter++
+  for(const kit of Object.values(s.growth||{}))kit.inherited=kit.highest||0
+ }
+ return s.journey={chapter,seals:[],dust:legacy?500:0,stones:0,voucher:legacy,legend:legacy,executed:false,moon:0}
+}
+function offlineCredit(seconds){return Math.floor(Math.min(28800,seconds)+Math.min(14400,Math.max(0,seconds-28800))*.4)}
 class Adventure{
+ get levelCap(){return chapterCaps[this.s.journey?.chapter]??Infinity}
+ get needsSeal(){return !!this.s.journey&&!this.s.raid&&this.s.n%6===5&&this.s.journey.chapter<=this.region}
+ gainLevels(){
+  const s=this.s,start=s.level
+  while(s.level<this.levelCap&&s.xp>=cost(s.level)){s.xp-=cost(s.level);s.level++}
+  if(s.level!==start){this.rerate();this.hp=this.max;this.emit('level',s.level)}
+ }
+ breakthrough(region){
+  const j=this.s.journey
+  if(!j)return
+  if(region!=null){j.seals[region]=true;j.stones++}
+  const before=j.chapter
+  while(j.chapter<6&&j.seals[j.chapter]){
+   if(j.chapter===1&&!j.executed)break
+   if(typeof Relics!=='undefined'&&!Relics.canPass(j))break
+   j.chapter++
+  }
+  if(before!==j.chapter){this.gainLevels();this.rerate();this.emit('message','突破成功 · 儲備經驗已釋放')}
+ }
  constructor(state,notify=()=>{}){
+ if(state.chosen&&state.time)startJourney(state,true)
  this.s=state;this.emit=notify;this.clock=0;this.lastHit=-100;this.serial=0
  state.job??=0;state.chosen??=false;state.loadouts??={};state.jobKills??=state.k
  discardMismatchedUndo(state)
@@ -402,7 +433,7 @@ class Adventure{
  quest(n=this.s.n,d=this.s.raid,h=this.s.hard){return this.s.quests[qKey(n,d,h)]??newQuest()}
  get kingReady(){return awaitsKing(this.s.n,this.s.raid,this.s.hard,this.q)}
  get gateRank(){return throneRank(this.s.raid,this.s.hard)}
- get sweepBoss(){return canSweep(this.kit,this.bossRule)}
+ get sweepBoss(){return !this.needsSeal&&canSweep(this.kit,this.bossRule)}
  get sweepWild(){return canSweep(this.kit,this.wildRule)}
  get waitingBoss(){return this.type===8&&!this.q.done&&!this.sweepBoss}
  get idleMode(){return this.auto===2&&this.waitForGear?1:this.auto}
@@ -679,7 +710,7 @@ class Adventure{
  changeJob(id){
  const s=this.s
  if(!Jobs[id]||this.social?.street?.battle||this.social?.war||this.social?.duel||this.contest)return
- s.chosen=true
+ startJourney(s);s.chosen=true
  if(s.job===id)return
  for(let o of this.pickups)this.collect(o)
  this.pickups=[];s.pendingDrops=[]
@@ -922,7 +953,7 @@ class Adventure{
  this.cds[i]=this.job.cd[i]*(1-(i===4?Math.min(.6,this.traits.dash):i?this.traits.haste:0))
  if(i===4&&this.divine.empowered===4)this.cds[i]*=.5
  if(i===0&&this.divine.empowered===5)this.cds[i]*=.65
- if(!i&&this.auto)this.cds[i]=Math.max(.01,this.cds[i]-(this.overrun||0)-.05)
+ if(!i&&this.auto)this.cds[i]=Math.max(.01,this.cds[i]-(this.overrun||0)-.035)
  if(i!==0||m)this.train(i)
  let mult=this.factor(i),stage=this.artLevel(i)
  if(i===2||i===3)mult*=this.divine.skillBonus
@@ -1023,6 +1054,7 @@ class Adventure{
   if(i===3&&e.broken>this.clock&&!e.player&&!e.structure&&e.life<=e.max*(e.boss?.18:.25)){
    d=Math.max(d,Math.ceil(e.life*3));this.invul=Math.max(this.invul,.6)
    this.hp=Math.min(this.max,this.hp+.12*this.max);this.rage=Math.min(100,this.rage+30)
+   if(this.s.journey){this.s.journey.executed=true;this.breakthrough()}
    this.emit('finishMove',e)
   }
  }
@@ -1129,11 +1161,11 @@ class Adventure{
  drop(m,rarity=0){
  let s=this.s
  let chance=rnd(),g=null
- if(rarity||chance<.50||s.jobKills===1){
- let roll=rnd(),grade=roll<.02?5:roll<.17?4:roll<.35?3:roll<.60?2:roll<.85?1:0
- if(rarity===2||s.jobKills===1)grade=Math.max(4,grade)
- else if(rarity===1)grade=Math.max(3,grade)
- if(++s.pity>=8)grade=Math.max(4,grade)
+ const idle=!!this.auto;if(rarity||chance<(idle?.09:.14)||s.jobKills===1){
+ let roll=rnd(),grade=idle?(roll<.003?4:roll<.06?3:roll<.29?2:roll<.64?1:0):(roll<.004?5:roll<.034?4:roll<.14?3:roll<.38?2:roll<.70?1:0)
+ if(s.jobKills===1)grade=4;else if(rarity===2)grade=Math.max(rnd()<(idle?.03:.30)?4:3,grade)
+ else if(rarity===1)grade=Math.max(rnd()<(idle?.008:.10)?4:2,grade)
+ if(++s.pity>=(idle?150:60))grade=Math.max(4,grade)
  if(grade>=4)s.pity=0
  let set=Math.floor(s.n/6),slot=rand(6)
  if(rarity===2){let unowned=[0,1,2,3,4,5].filter(i=>!s.library[set*6+i]);if(unowned.length)slot=choose(unowned)}
@@ -1147,12 +1179,12 @@ class Adventure{
  if(o.claimed)return
  let s=this.s,g=o.g
  s.gold+=o.gold;s.jade+=o.jade;s.xp+=o.xp
- if(s.xp>=cost(s.level)){s.xp-=cost(s.level);s.level++;this.rerate();this.hp=this.max;this.emit('level',s.level)}
+ this.gainLevels()
  if(!g)return
  rememberGear(s,g)
  s.drops++;let id=itemId(g),old=s.equipped[g.slot]
  let soul=this.growth.soul,prev=this.stars[g.slot],before=this.resolve
- soul[g.slot]+=g.grade+1
+ soul[g.slot]+=[1,1,2,4,9,20][g.grade]
  const next=soulRank(soul[g.slot]),up=next>prev
  const previous=s.library[id]
  const better=!previous||previous.power<g.power,wear=s.wear&&(!old||old.power<g.power)
@@ -1164,8 +1196,10 @@ class Adventure{
  this.rerate();this.emit('loot',{g,wear:true,increase:this.resolve-before})
  }else{
  this.rerate()
- if(!s.wear||o.pk||o.trophy)stash(s,g)
- else{s.gold+=g.power;s.jade+=g.grade>=3?2:0}
+ if(!s.wear||o.pk||o.trophy||g.grade===5)stash(s,g)
+ else{s.gold+=g.power;s.jade+=g.grade>=3?2:0
+  if(s.journey)s.journey.dust+=[1,1,2,4,9,20][g.grade]
+ }
  if(g.grade>=4)this.emit('loot',{g,wear:false,stored:!s.wear||o.pk||o.trophy})
  }
  if(up)this.emit('star',{slot:g.slot,n:next})

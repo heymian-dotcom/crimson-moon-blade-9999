@@ -176,7 +176,7 @@ class FieldHunt{
   if(strike)this.attackBoss()
   this.log(w.active?guildTag(g.s,w.leader)+' 已經開打 · '+t.name+' 餘 '+w.pct+'%':t.name+' 現身 · '+g.title)
  }
- get canAuto(){return !this.expedition&&!this.pk&&canSweep(this.g.kit,this.rule)}
+ get canAuto(){return !(this.gate&&this.g.needsSeal)&&!this.expedition&&!this.pk&&canSweep(this.g.kit,this.rule)}
  get standing(){return !this.g.stun||this.allies.some(v=>!v.dead)}
  get factions(){
   const groups=new Map()
@@ -556,6 +556,7 @@ class FieldHunt{
    // Only a real kill in the matching, unfinished map may resolve the gate.
    // Record it now, before the loot rush, so a refresh cannot double-pay.
    if(this.gate&&g.kingReady&&(this.canAuto||this.personal>=m.max*.16)){
+    if(!g.auto)g.breakthrough(g.region)
     g.q.count=1;g.q.wins++;g.q.done=true
     if(g.s.raid&&g.s.relic===-1)g.s.relic=g.region
     g.s.gold+=5000+100*g.tier;g.s.jade+=60

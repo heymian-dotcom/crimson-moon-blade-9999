@@ -605,6 +605,7 @@ function settleCrown(world,battle){
  if(battle.perfect)items.push(crownDrop(world,region,rank,true))
  if(mode==='gate'){
   world.cancel()
+  world.breakthrough(region)
   world.q.count=1
   world.finish()
  }

@@ -112,14 +112,14 @@ const skillRank=n=>1+[20,100,400,1200].filter(t=>n>=t).length
 // A form comes from the six pieces currently worn. Cosmetic overrides only affect the costume.
 const Regalia=[
  {name:'初行',need:0,hue:'#f6c87e',edge:'#ed9047',shine:'#fff4ca'},
- {name:'赤狼',need:240,hue:'#ff7735',edge:'#c3270d',shine:'#ffef90'},
- {name:'霜蓮',need:540,hue:'#64eaff',edge:'#1970ea',shine:'#ecffff'},
- {name:'夜羽',need:1060,hue:'#da8aff',edge:'#7625e3',shine:'#ffedff'},
- {name:'炎龍',need:1820,hue:'#ffb62e',edge:'#ed3700',shine:'#fff9ad'},
- {name:'碧霄',need:3000,hue:'#54ffbf',edge:'#008e78',shine:'#ecffac'},
- {name:'獄煞',need:5000,hue:'#ff5353',edge:'#ae0641',shine:'#ffecab'},
- {name:'星穹',need:8200,hue:'#88aaff',edge:'#442eff',shine:'#ffccff'},
- {name:'天帝',need:12900,hue:'#ffdf67',edge:'#ff782b',shine:'#ffffef'}
+ {name:'赤狼',need:1200,hue:'#ff7735',edge:'#c3270d',shine:'#ffef90'},
+ {name:'霜蓮',need:4000,hue:'#64eaff',edge:'#1970ea',shine:'#ecffff'},
+ {name:'夜羽',need:8000,hue:'#da8aff',edge:'#7625e3',shine:'#ffedff'},
+ {name:'炎龍',need:12000,hue:'#ffb62e',edge:'#ed3700',shine:'#fff9ad'},
+ {name:'碧霄',need:20000,hue:'#54ffbf',edge:'#008e78',shine:'#ecffac'},
+ {name:'獄煞',need:30000,hue:'#ff5353',edge:'#ae0641',shine:'#ffecab'},
+ {name:'星穹',need:45000,hue:'#88aaff',edge:'#442eff',shine:'#ffccff'},
+ {name:'天帝',need:65000,hue:'#ffdf67',edge:'#ff782b',shine:'#ffffef'}
 ]
 const QiNames=['初式','聚氣','破境','化神','無雙']
 const BeastTitles=['赤焰幼獅','碧玉靈狼','霜角麒麟','紫電翼獅','鎏金龍獸']
@@ -151,7 +151,8 @@ function gearState(s,items=s.equipped){
  total+=stars[i];forge+=s.forge[i]
  resolve+=item.power+stars[i]*22+s.forge[i]*40
  })
- return {resolve,total,stars,forge,form:formOf(resolve)}
+ const limit=s.journey?Math.min(8,2+s.journey.chapter):8
+ return {resolve,total,stars,forge,form:Math.max(growth.inherited||0,Math.min(formOf(resolve),limit))}
 }
 const cleaveLanes=level=>[1,3,3,5,7][level]
 const cleaveReach=level=>5.6+level*.28
