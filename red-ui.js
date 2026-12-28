@@ -78,7 +78,7 @@ function redHud(){
   const arrivals=b.waves.filter(o=>o.side<0).length
   el('chapter',guildTag(S,G.social.clan)+'　對　'+guildTag(S,b.rival))
   el('task',b.retreat?'撤離倒數 '+b.retreat.toFixed(1)+' 秒':'我方 '+(1+allies.length)+'　敵方 '+enemies.length+(arrivals?' +'+arrivals:'')+'　'+b.kills+' 斬')
-  el('subtitle',b.called?'同門參戰 · 撳集火圍攻':'撳下方「召援」叫兄弟')
+  el('subtitle',b.called?(G.social.clan<0?'義軍':'同門')+'參戰 · 撳集火圍攻':'撳下方「召援」叫兄弟')
  }
 }
 function streetEvent(k,z){

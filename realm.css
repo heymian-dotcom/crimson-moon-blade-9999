@@ -136,7 +136,7 @@ svg{width:61%;stroke:var(--gold);fill:none;stroke-width:1.9;stroke-linejoin:roun
 @media(max-height:685px) and (orientation:portrait){
 #mission small{display:none}
 #focus{top:calc(var(--top) + 10.4em)}
-#feed div:first-child:not(:last-child){display:none}
+#feed div:last-child:not(:first-child){display:none}
 #joystick{width:7.6em;bottom:calc(var(--bottom) + 5.15em)}
 #auto{bottom:calc(var(--bottom) + 14.65em)}
 #feed{bottom:calc(var(--bottom) + 18.2em)}
@@ -151,10 +151,10 @@ svg{width:61%;stroke:var(--gold);fill:none;stroke-width:1.9;stroke-linejoin:roun
 #auto{bottom:calc(var(--bottom) + 9.6em);left:var(--side)}
 #controls{font-size:1.22vw}
 #feed{bottom:calc(var(--bottom) + 1em);left:24%;max-width:23vw}
-#feed div:first-child:not(:last-child){display:none}
+#feed div:last-child:not(:first-child){display:none}
 #shortcuts{gap:.69em}
 #shortcuts i{width:3em}
-#feed{bottom:calc(var(--bottom) + 5.5em);left:22%}
+#feed{bottom:calc(var(--bottom) + 5.5em);left:max(22%,calc(var(--side) + 15.5em))}
 #focus{top:calc(var(--top) + 4px)}
 }
 @media(min-aspect-ratio:11/10) and (max-aspect-ratio:14/10){

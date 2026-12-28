@@ -36,6 +36,21 @@
 #play.showdown #redDoor,#play.inFieldHunt #redDoor,.redBattle :is(#dailyDoor,#kingDoor,#fieldDoor,#guildCall,#cloudDoor){display:none!important}
 .redBattle #mission{border-color:#f04d2d;background:linear-gradient(90deg,#5a0e17eb,#220e15b8 72%,transparent)}
 .redBattle #task{color:#ffecaf}
+/* A drop may be announced and logged in the same frame. Give the notice
+   exclusive space until it expires, then show the recent log again. */
+#toast:not(:empty)+#feed{display:none}
+#play:not(.showdown) #toast{white-space:normal;width:max-content;max-width:min(44vw,32em);background:#140c13dd;border-block:1px solid #c88d4369;padding:.38em .65em;line-height:1.5}
+@media(max-aspect-ratio:11/10){
+ #play:not(.showdown) #toast,#feed{max-width:52vw}
+ #play:not(.showdown) #toast{left:var(--side);bottom:calc(var(--bottom) + 19.5em);transform:none;font-size:min(3.2vw,1.94vh);text-align:left}
+ #feed div{padding-right:.36em}
+}
+@media(max-height:685px) and (orientation:portrait){
+ #play:not(.showdown) #toast{bottom:calc(var(--bottom) + 18.2em)}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #play:not(.showdown) #toast{bottom:calc(var(--bottom) + 5.65em);max-width:40vw}
+}
 #panel .streetIntro .panorama{height:clamp(78px,13vh,132px)}
 #panel .streetIntro .rival img{width:28%;height:clamp(68px,12vh,108px);object-fit:contain}
 #panel .streetIntro .rival{margin-bottom:.5em}
