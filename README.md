@@ -1,5 +1,13 @@
 # 赤月斬魂 · V24
 
+**開發分支，未發佈。** 下面兩個正式網址仍運行 V18.0。要試本分支，請在本機使用 Node 24，先執行 `npm ci`。
+
+- 單機執行 `node docs/review-v17/evidence/browser/server.cjs`，開 [本機單機版](http://127.0.0.1:8123/)。選角後由「神裝 → 江湖誌」試每日一刀、神器與野外首領。
+- 多人原型另開終端執行 `npm run world`，再開 [本機多人版](http://127.0.0.1:8310/)。用終端顯示的臨時測試碼，兩個獨立瀏覽器設定檔各自建立角色。單機進度與訪客角色分開。
+- [覆核指引及尚欠項目](docs/REVIEW_V24.md)　·　[逐版清單](docs/review-v24/changes.json)
+
+## 現有正式版連結
+
 **Netlify**　[進入遊戲](https://crimson-moon-blade-9999.netlify.app/?v=24)　·　[跨裝置存檔](https://crimson-moon-blade-9999.netlify.app/?v=24#save)　·　[怪獸圖鑑](https://crimson-moon-blade-9999.netlify.app/?v=24#bestiary)　·　[裝備圖鑑](https://crimson-moon-blade-9999.netlify.app/?v=24#codex)　·　[自動升級](https://crimson-moon-blade-9999.netlify.app/?v=24#growth)　·　[今日三王](https://crimson-moon-blade-9999.netlify.app/?v=24#daily)
 
 **GitHub Pages**　[進入遊戲](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24)　·　[跨裝置存檔](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24#save)　·　[怪獸圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24#bestiary)　·　[裝備圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24#codex)　·　[自動升級](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24#growth)　·　[今日三王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24#daily)
