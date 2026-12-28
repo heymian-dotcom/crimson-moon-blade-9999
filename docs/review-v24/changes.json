@@ -344,7 +344,7 @@
   },
   {
     "version": "24",
-    "commit": "142bd308b270290709246b5c8cc8bee1c2c736a9",
+    "commit": "2dcc37968b9c18f42f0d8b2444c03a8728a9e30d",
     "previous": "bb739a7b8286bfeaa001d6a970bad8e0ddb64602",
     "tag": null,
     "published": null,
@@ -353,9 +353,16 @@
       "admin/world.mjs",
       "app.webmanifest",
       "arena.html",
+      "docs/HANDOFF.md",
       "docs/RELEASE_LOG.md",
+      "docs/REVIEW_V24.md",
       "docs/ROAD_TO_V24.md",
+      "docs/review-v17/evidence/accept-v18.0.cjs",
       "docs/review-v17/evidence/browser/lib.cjs",
+      "docs/review-v24/changes.json",
+      "docs/review-v24/journey.png",
+      "docs/review-v24/relic.png",
+      "docs/review-v24/world.png",
       "drill.js",
       "field.js",
       "idle.js",
@@ -375,6 +382,7 @@
       "tests/net/frontier.mjs",
       "tests/net/ops.mjs",
       "tools/bench/room.mjs",
+      "tools/bench/saves-v24.cjs",
       "tools/frame-rate.cjs"
     ]
   }
