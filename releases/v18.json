@@ -1,6 +1,6 @@
 {
   "release": "V18",
-  "source": "4d90bf57219436e66ccf560f79fce47001a13b7c",
+  "source": "0f0bfdef2ad3ae54e49c39ea752f3b605f9e3c27",
   "sha256": {
     "index.html": "aebcfb6535faa3b914fbd08ac044cf427cfee8ea8856e16982c0a663c8875457",
     "arena.html": "d11fc2d2f40b40c10af164b654b1e6d5475e0986c5bf4bd4d6e0a74c0f192156",
@@ -26,7 +26,7 @@
     "battle-screen.js": "242107f5f3514d8c83d8b782442e3756dfec71a06d661349404d4814d307b3b0",
     "lands.js": "7802dbd87fc5bae1bc8115ef796525faf496dde3a3ce403306ba2b9b75dacb13",
     "clans.js": "2d8e3dc387ca602a0609141105a7a42cf0ced015edac873ea00adef75b01f28e",
-    "field.js": "20dd50c176c111949c9396a64ea6da928a2e331106e753f5f53c6e48215bb12d",
+    "field.js": "b8fe3ecc15c0e43254ca03aecf15132f2ee80ea6caec57a579c7ff7aa2183cee",
     "hunt.js": "eae3de36c324da67b11fa0c55b8ee6937377dcf943977e61b23d5b9bbfdf008e",
     "scenery.js": "94b42de30922636222ffe4a1bce92376072e266ce0a7aa551d5684c369433291",
     "paint.js": "b6a175407beef322e9c1e784fbb27f57db3f57290def372e5424659ecfa6da97",
@@ -46,7 +46,7 @@
     "outland-ui.js": "dce747697a5452cccaff8b4cf994da4ea1fa2a60cef199373c603c77a590527e",
     "guide.js": "e51211a29e85fc09dda10c6e325e41a05707b468c3eda0beaf1091632a021ba3",
     "vendor/qrcode.js": "0f3bdb3b178329a5b51bec1fdf56191d86840f0f965d201eb92062cd7f599f10",
-    "archive.js": "841cbccfb83a78fa805fa9f58f37de33798f083d542ec0d7f059578bf99f4a58",
+    "archive.js": "a52205a94279c291fdd08b02fb299685117e1712454bbe630765184ca7ad19ea",
     "save-desk.js": "ec5fd152c23a7261eeaee0f57ca9a5b9ff56749f0c6af13701278eb669c236cc",
     "divine-fx.js": "d19cb6f2bd8a60c84a9a4f222c2ace6823c5f099d2b2c95c13e384a86abc5297",
     "armory.js": "670d4e70a9f02f3d3cc6042c26da9618133892da623cf66329d7787aae1b100c",

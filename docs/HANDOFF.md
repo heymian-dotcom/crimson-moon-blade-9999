@@ -172,7 +172,9 @@ git fetch --unshallow || true
 
 ## 7. 交給擁有者試玩
 
-**本次交接紀錄**　[測試版本 `4d90bf5`](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/4d90bf57219436e66ccf560f79fce47001a13b7c) 已在全新複本通過 115／115 和 49／49，[工作分支自動測試](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52231279321) 亦通過。預覽伺服器的 52 個檔案與 [V18 清單](../releases/v18.json) 相符。
+**V18.0 轉職相容性修正**　[測試版本 `0f0bfde`](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/0f0bfdef2ad3ae54e49c39ea752f3b605f9e3c27) 通過 116／116 和 49／49。用 V17 程式轉職再回到 V18，已在 Chromium 確認檔案匯出及模擬雲端上傳、下載正常，金幣不變。[V18 清單](../releases/v18.json) 的 52 個雜湊已核對。
+
+**首次交接紀錄**　[測試版本 `4d90bf5`](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/4d90bf57219436e66ccf560f79fce47001a13b7c) 已在全新複本通過 115／115 和 49／49，[工作分支自動測試](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52231279321) 亦通過。預覽伺服器的 52 個檔案與 [V18 清單](../releases/v18.json) 相符。
 
 - Chromium 模擬確認 V17 三職業測試角色匯入後存檔原文一致。iPhone 15 和 SE 的直、橫屏尺寸均能打開搬檔入口。八小時離線結算完成。
 - 三個種子共 12,834 步，`errs`、`caught`、`bad` 皆空，存檔有效。兩次出現影片請求取消（`ERR_ABORTED`），另開三職試招確認影片能播放。
