@@ -38,4 +38,7 @@ test('fast map selection waits for recovery, never bypasses red or a pending hit
  p.red=true;w.command(p,{kind:'travel',map:2});assert.equal(p.map,1)
  p.red=false;p.pending.push({due:w.time+150,d:35});w.command(p,{kind:'travel',map:3})
  assert.equal(p.map,1)
+ for(let i=0;i<3;i++)w.tick(w.time+50)
+ assert.equal(p.map,1);assert.equal(p.hp,465)
+ w.tick(w.time+50);assert.equal(p.map,3)
 })

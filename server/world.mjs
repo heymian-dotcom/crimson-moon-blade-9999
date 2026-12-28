@@ -113,7 +113,10 @@ export class World{
     const x=p.x+p.dx*.23,y=p.y+p.dy*.23
     if(valid(x,y)){p.x=x;p.y=y}
    }
-   if(p.nextMap!=null&&!p.cd){
+   if(p.nextMap!=null&&(now>p.travelUntil||p.red)){
+    p.nextMap=null;this.message(p,'戰鬥中 · 傳送取消')
+   }
+   if(p.nextMap!=null&&!p.cd&&!p.pending.length){
     const map=p.nextMap;p.nextMap=null
     this.command(p,{kind:'travel',map})
    }
@@ -122,7 +125,7 @@ export class World{
     const hit=p.pending.shift()
     if(!p.guard&&this.flags.combat)p.hp-=hit.d
    }
-   if(p.hp<=0){p.x=5;p.y=6;p.hp=p.max;p.guard=60;p.pending=[];p.until=0;this.message(p,'力竭回營 · 庇護三秒')}
+   if(p.hp<=0){p.nextMap=null;p.x=5;p.y=6;p.hp=p.max;p.guard=60;p.pending=[];p.until=0;this.message(p,'力竭回營 · 庇護三秒')}
    if(this.tickNo%100===0)this.persist(p)
   }
   for(const [index,players] of groups.entries()){

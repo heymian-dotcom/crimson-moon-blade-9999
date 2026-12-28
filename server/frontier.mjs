@@ -100,8 +100,12 @@ export class Frontier extends World{
  }
  extraCommand(p,a,t){
   if(a.kind==='travel'&&Number.isInteger(a.map)&&maps[a.map]&&p.hp>0){
-   if(p.red||p.pending.length)return this.message(p,'先脫離戰鬥及收刀')
-   if(p.cd){p.nextMap=a.map;this.message(p,'收招後傳送');return}
+   if(p.red)return this.message(p,'先收刀再傳送')
+   if(p.cd||p.pending.length){
+    p.nextMap=a.map;p.travelUntil=this.time+1500
+    this.message(p,'收招及結算傷害後傳送');return
+   }
+   p.nextMap=null
    for(const m of this.areas[p.map].monsters)m.shares?.delete(p.id)
    p.map=a.map;p.x=5;p.y=6;p.until=0;this.persist(p)
   }else if(a.kind==='red'){
