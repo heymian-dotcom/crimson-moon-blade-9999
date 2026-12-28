@@ -126,7 +126,8 @@ class Fellowship{
   this.s.equipped[gear.slot]=null
   const copy=this.s.library[index]
   if(sameEquipment(copy,gear))delete this.s.library[index]
-  this.data.loot.push({job:this.s.job,id:v.id,gear,fee:BotBrain.ransom(gear,this.g.tier)})
+  this.data.loot.push({job:this.s.job,id:v.id,gear,fee:this.data.firstLoss?BotBrain.ransom(gear,this.g.tier):500})
+  this.data.firstLoss=true
   this.g.rerate()
   return gear
  }
