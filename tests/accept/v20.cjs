@@ -23,3 +23,8 @@ test('failed extraction loses only unbanked loot; banking is idempotent',()=>{
  Realm.extract(g,true);assert.equal(JSON.stringify(g.s.equipped),before);assert(!j.artifacts)
  j.depth={loot:[1]};assert(Realm.extract(g));assert(!Realm.extract(g));assert.equal(j.artifacts[1],0)
 })
+for(const fort of [1,2])test('built fort '+fort+' has a walkable route to the throne after breach',()=>{
+ const g=hero(),f=g.social;f.join(0);f.data.fort=fort;assert(f.siege())
+ const w=f.war;f.takeDown(w.gate,true)
+ assert(g.land.path(g.hero,w.throne).length>0)
+})

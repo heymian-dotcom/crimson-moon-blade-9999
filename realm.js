@@ -1,7 +1,7 @@
 'use strict'
 const legendNames=["無首將軍・關朔", "鏡中人", "連弩攻城樓", "霜嗥狼群", "墨淵冰鯨", "時霜鐘魂", "判官・墨無赦", "擺渡骨舟", "無面戲班", "吞舟沙鯊", "煉獄鑄師", "雙生日蝕", "夢蝶夫人", "千藤公主", "狐市莊家", "天罰量尺", "天機棋聖", "墜星巨神", "赤月吞日", "屠城魔將・斷罪", "黃泉獵頭人", "無名劍客", "貪食寶箱・饕餮", "影盟主"]
 const Realm={
- limit:16,
+ limit:24,
  events:['血月','首領攻城','商隊過境','天降隕鐵','走失靈獸','雙旗對峙','瘟疫商人','地裂'],
  weather:['晴','雷雨','霜雪','沙塵'],
  state(s,n=s.n,now=Date.now()){
@@ -42,6 +42,29 @@ const Realm={
   }else g.emit('message','深入失敗 · 只失去未撤離戰利品')
   return true
  },
+ contract(g,kind){
+  const f=g.social.clan,r=this.state(g.s)
+  if(f<0||g.s.raid||g.social.war||g.social.duel||g.contest||g.stun||g.social.street?.battle||r.contract)return false
+  r.contract={kind,need:kind==='war'?12:6,clan:f,ends:g.s.seconds+120}
+  g.realm=r
+  const marker=g.land.free.find(p=>dist(g.hero,p)>4&&dist(g.hero,p)<6)||g.land.gate
+  for(let i=0;i<3;i++){
+   const foe=g.spawn(marker,1,i)
+   foe.name=kind==='war'?'敵會哨兵':'劫鏢刀客';foe.alert=8;foe.summon=true
+  }
+  g.cancel();return true
+ },
+ finishContract(g,r){
+  const t=r.contract
+  if(!t||g.s.seconds>=t.ends){delete r.contract;return}
+  if(g.auto||g.social.clan!==t.clan||--t.need>0)return
+  if(t.kind==='war'){
+   r.flags[t.clan]=Math.min(100,r.flags[t.clan]+35)
+   if(r.rival!=null)r.flags[r.rival]=Math.max(0,(r.flags[r.rival]||0)-20)
+  }else{r.wealth=Math.min(100,r.wealth+15);g.s.gold+=2000+r.wealth*30}
+  g.social.data.renown+=15;delete r.contract
+  g.emit('message',t.kind==='war'?'佔領度增加 35':'護鏢成功 · 金幣入帳')
+ },
  crime(g,v,lost){
   const j=g.s.journey
   if(!j)return
@@ -57,6 +80,8 @@ const Realm={
   if(!g.s.journey||g.s.raid||g.expedition||g.social.war||g.social.duel)return
   const r=g.realm=this.state(g.s,g.s.n,now)
   g.worldEvent=r.event
+  if(r.contract&&r.contract.ends<=g.s.seconds)delete r.contract
+  if(r.event===5&&r.flags[g.social.clan]>=60&&g.hp<g.max*.25&&r.rescue!==r.period){r.rescue=r.period;g.hp+=g.max*.25;g.emit("message","領地守軍救援")}
   if(r.mist>=60&&g.moreAt!==r.period){g.moreAt=r.period;g.spawn(g.land.free[r.period%g.land.free.length],1)}
   if(!g.s.journey.depth&&r.last!==r.period&&!g.legend&&!g.auto&&!g.contest&&!g.social.street?.battle&&g.s.k>9){
    const free=g.land.free.filter(p=>dist(p,g.home)>7)
@@ -106,6 +131,7 @@ const Realm={
  won(g,m){
   const r=g.realm
   if(!r)return
+  if(r.contract)this.finishContract(g,r)
   r.mist=Math.max(0,r.mist-(m.boss?30:1))
   if(m.legend==null)return
   if(m.depth&&g.s.journey.depth){

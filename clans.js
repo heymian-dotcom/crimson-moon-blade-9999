@@ -512,6 +512,13 @@ class Fellowship{
  for(let i=-1;i<=1;i++)block(x+i,y)
  }
  }
+ // Construction only affects the wings. Keep the central corridor and gate clear.
+ if(D.fort){
+  for(let y=10;y<=24;y+=4)for(const sign of [-1,1]){
+   const x=c+sign*(D.fort===1?5:7)
+   block(x,y);decor(x,y,D.fort===1?1:5,2.6)
+  }
+ }
  decor(c,4,2,8.5)
  for(let x=c-3;x<=c+3;x++)block(x,4)
  decor(c-6,37,3,3.4);decor(c+6,37,3,3.4)
@@ -525,6 +532,8 @@ class Fellowship{
  g.land=L;g.title='赤沙城';g.hero={...L.start};g.home={...L.start};g.hp=g.max;g.invul=3;g.rage=100
  g.guard=0;g.stun=0;g.blizzard=0;g.cds.fill(0);g.nodes=[];g.mobs=[];g.pickups=[];g.zones=[];g.wild=null;g.target=null;g.escort=null;g.braziers=[];g.resetClass()
  let hp=Math.round((defend?2150000:2970000)*BotBrain.budget(g)*(defend?1:1+difficulty*.45))
+ if(defend&&D.fort===1)hp=Math.round(hp*1.25)
+ if(D.fort===2)w.boost=15
  w.gate={x:c,y:28,uid:999,life:hp,max:hp,name:'赤沙城門',elite:3,structure:true,dead:0,flash:0}
  if(!defend)g.mobs.push(w.gate);g.leader=null
  const team=D.team,allies=[...team]
