@@ -2,7 +2,7 @@
 
 這份文件寫給負責寫程式的 AI 代理（Codex）。下一次開工，由第 3 節的進度表接手。
 
-**現在的任務**：完成 V18.0「止血」，然後停下，交給擁有者試玩。
+**目前進度**　V18.0「止血」已交給擁有者試玩，見[草稿 PR #2](https://github.com/heymian-dotcom/crimson-moon-blade-9999/pull/2)。請停在這一版，等擁有者說「發佈」才做第 9 項。
 
 擁有者可以直接複製這段給 Codex：
 
@@ -64,7 +64,7 @@
 | 5 | README 加 V18 一節 | 用玩家看得懂的句子寫，跟 V17 一節的格式 | ✅ |
 | 6 | `releases/v18.json` | 清單內每個雜湊與檔案一致 | ✅ |
 | 7 | GitHub Actions 自動測試 | 推上分支後自動執行並通過 | ✅ |
-| 8 | 交給擁有者試玩 | 第 7 節 | ⬜ |
+| 8 | 交給擁有者試玩 | 第 7 節 | ✅ |
 | 9 | 發佈 | 擁有者說「發佈」之後，按第 8 節 | ⬜ |
 
 **第 2 項**　`tests/campaign.cjs` 是長程平衡模擬，不屬於日常測試，不要放入 `npm test`。Playwright 不要加入 `package.json`，否則 Netlify 每次部署都要安裝它。
@@ -98,7 +98,7 @@ node --test tests/{attacks,battle-screen,challenge,equipment,field-kings,guide,o
 node docs/review-v17/evidence/accept-v18.0.cjs
 ```
 
-預期結果：103 項測試全部通過；驗收腳本約一分鐘後顯示「通過 49／49」。同一個腳本在 V17 只通過 9 項。
+V18.0 加入 12 項測試後，`npm test` 應通過 115 項，`npm run accept` 應顯示「通過 49／49」。同一個腳本在 V17 只通過 9 項。
 
 驗收腳本要有 Playwright 及 Chromium 才會執行瀏覽器檢查。沒有的話，那部分標示「—」，結果不算通過，進度表第 1 項亦不可打勾。
 
@@ -170,6 +170,13 @@ git fetch --unshallow || true
 ---
 
 ## 7. 交給擁有者試玩
+
+**本次交接紀錄**　[測試版本 `4d90bf5`](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/4d90bf57219436e66ccf560f79fce47001a13b7c) 已在全新複本通過 115／115 和 49／49，[工作分支自動測試](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52231279321) 亦通過。預覽伺服器的 52 個檔案與 [V18 清單](../releases/v18.json) 相符。
+
+- Chromium 模擬確認 V17 三職業測試角色匯入後存檔原文一致。iPhone 15 和 SE 的直、橫屏尺寸均能打開搬檔入口。八小時離線結算完成。
+- 三個種子共 12,834 步，`errs`、`caught`、`bad` 皆空，存檔有效。兩次出現影片請求取消（`ERR_ABORTED`），另開三職試招確認影片能播放。
+- 參考修補檔以外，撤銷紀錄跟隨各職業行囊，自動升級會預留五分鐘退款。滿袋提示亦涵蓋普通掉落。空白或無效的原始檔會顯示救援頁，試刀場不讀取這些存檔。
+- 下表七項仍待 iPhone 真機試玩。雲端只測過記憶體儲存，未發佈或在正式站測試。
 
 1. 由工作分支開一個以 `main` 為目標的 draft PR，不要合併。如果 Netlify 開啟了 Deploy Preview，PR 會出現預覽網址。這個站有沒有開啟，未能確認。
 2. 預覽網址沒有正式站的進度，雲端存檔亦會失敗，因為端點只接受兩個正式網址。請擁有者在正式站「存檔」匯出檔案，再到預覽網址匯入。
