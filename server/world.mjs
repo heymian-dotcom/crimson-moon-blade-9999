@@ -85,7 +85,7 @@ export class World{
   const reach=skill?5:p.job===0?2.7:4.5
   if(this.duel?.(p,other,reach,skill))return
   const area=this.areas[p.map]
-  const targets=area.monsters.filter(m=>!m.dead&&distance(m,p)<reach).sort((a,b)=>distance(a,p)-distance(b,p))
+  const targets=area.monsters.filter(m=>!m.dead&&(!m.boss||this.flags.boss)&&distance(m,p)<reach).sort((a,b)=>distance(a,p)-distance(b,p))
   if(!targets.length)return
   p.cd=skill?11:6
   if(skill)p.ability=65
@@ -126,7 +126,7 @@ export class World{
    const area=this.areas[index]
    for(const [k,m] of area.monsters.entries()){
     if(m.dead){if(!--m.dead){m.hp=m.max;m.cd=12}continue}
-    if(!this.flags.combat)continue
+    if(!this.flags.combat||m.boss&&!this.flags.boss)continue
     if(m.wind){
      if(!--m.wind){
       for(const p of players)if(distance(p,m.target)<(m.boss?3.3:1.6)&&!p.guard)p.pending.push({due:now+150,d:m.boss?180:38})
@@ -151,7 +151,7 @@ export class World{
    if(this.tickNo%2)continue
    const frame={kind:'frame',map:index,tick:this.tickNo,
     players:players.map(p=>({id:p.id,name:p.name,job:p.job,x:round(p.x),y:round(p.y),hp:p.hp,guard:p.guard,ack:p.ack,cd:p.ability,...this.publicHero?.(p)})),
-    mobs:area.monsters.filter(m=>!m.dead).map(m=>({id:m.id,x:round(m.x),y:round(m.y),hp:m.hp,max:m.max,boss:m.boss,wind:m.wind,target:m.wind?m.target:undefined})),loot:area.loot}
+    mobs:area.monsters.filter(m=>!m.dead&&(!m.boss||this.flags.boss)).map(m=>({id:m.id,x:round(m.x),y:round(m.y),hp:m.hp,max:m.max,boss:m.boss,wind:m.wind,target:m.wind?m.target:undefined})),loot:area.loot}
    const payload=JSON.stringify(frame)
    for(const p of players)p.send(payload)
   }

@@ -90,6 +90,9 @@ function panel(){
  for(const fn of controls)fn()
  for(const p of frame.players)if(p.id!==id){
   line(p.name+'　'+p.hp+' 氣血').className='group'
+  if(bag.friends?.includes(p.id))line('已關注','small')
+  else action('關注','friend',{id:p.id})
+  action('邀請','invite',{id:p.id});action('接受組隊','accept',{id:p.id})
   button('選取',()=>{selected=p.id;$('modal').close();note('目標 · '+p.name)})
   action('封鎖','block',{id:p.id});action('舉報','report',{id:p.id})
  }
@@ -167,3 +170,17 @@ canvas.onpointerdown=e=>{
  if(t)note('目標 · '+t.name)
 }
 requestAnimationFrame(render)
+controls.push(()=>{
+ line('熱度 '+bag.heat+'　斬將 '+bag.slain+'　'+(me.party?'隊伍 #'+me.party:'獨行'))
+ action(me.red?'收刀':'開紅','red');if(me.party)action('離隊','leave')
+ button('傳送',()=>{
+  dialog('選擇野外地圖')
+  line('第一張為庇護區。每圖東方有一隻世界首領，擊殺後 60 秒重生。')
+  maps.forEach((name,map)=>action(name,'travel',{map}))
+ })
+ button('行囊',()=>{
+  dialog('裝備帳本')
+  line('自動穿上未寄賣的最強一件，列出首 24 件。每三隻怪掉靈兵，首領掉神兵。')
+  for(const v of bag.items)line('#'+v.id+'　'+(v.rank>1?'神兵':'靈兵')+' · 攻擊 +'+v.power+(v.listed?' · 寄賣中':''))
+ })
+})

@@ -5,8 +5,7 @@ import {randomUUID} from 'node:crypto'
 import {homedir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from 'ws'
-import {Store} from './store.mjs'
-import {World} from './world.mjs'
+import {FrontierStore as Store,Frontier as World} from './frontier.mjs'
 export const home=process.env.WORLD_HOME||homedir()+'/.moon-world'
 export function host({file=':memory:',code=randomUUID(),port=0,live=true}={}){
  const db=new Store(file),world=new World(db)
