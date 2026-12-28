@@ -1,0 +1,78 @@
+diff --git a/package-lock.json b/package-lock.json
+index f64790b..021ec26 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -10,7 +10,7 @@
+         "ws": "^8.23.4"
+       },
+       "engines": {
+-        "node": ">=22.12"
++        "node": ">=22.16"
+       }
+     },
+     "node_modules/@envelop/instrumentation": {
+diff --git a/package.json b/package.json
+index e275eb2..0cc895a 100644
+--- a/package.json
++++ b/package.json
+@@ -10,7 +10,7 @@
+     "conservation": "node tools/bench/settle.mjs"
+   },
+   "engines": {
+-    "node": ">=22.12"
++    "node": ">=22.16"
+   },
+   "dependencies": {
+     "@netlify/blobs": "11.1.15",
+diff --git a/tests/field-kings.cjs b/tests/field-kings.cjs
+index e89a856..d9c14a9 100644
+--- a/tests/field-kings.cjs
++++ b/tests/field-kings.cjs
+@@ -6,8 +6,11 @@ const src=['lands','clans','field','challenge','world-kings','guild-rally','fiel
+ const math=Object.create(Math)
+ let seed=337
+ math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32)
+-const {Adventure,FieldHunt,saveBase,newQuest,stockRoamer,walkToRoamer,tryFieldStrike,KingIds,fieldSignature,dist,kingMap,qKey,point,itemId,lordOffset,lordSample,guildTag}=new Function('Math',src+
+- '\nreturn {Adventure,FieldHunt,saveBase,newQuest,stockRoamer,walkToRoamer,tryFieldStrike,KingIds,fieldSignature,dist,kingMap,qKey,point,itemId,lordOffset,lordSample,guildTag}')(math)
++// 珍獸種類每日輪換（香港時間）。固定日期，測試結果才不會隨執行當日改變。
++const day=Date.UTC(2026,11,28,4)
++class FixedDate extends Date{constructor(...a){a.length?super(...a):super(day)}static now(){return day}}
++const {Adventure,FieldHunt,saveBase,newQuest,stockRoamer,walkToRoamer,tryFieldStrike,KingIds,fieldSignature,dist,kingMap,qKey,point,itemId,lordOffset,lordSample,guildTag}=new Function('Math','Date',src+
++ '\nreturn {Adventure,FieldHunt,saveBase,newQuest,stockRoamer,walkToRoamer,tryFieldStrike,KingIds,fieldSignature,dist,kingMap,qKey,point,itemId,lordOffset,lordSample,guildTag}')(math,FixedDate)
+ function character(n=0,job=0,gate=-1,strong=false){
+  const s=saveBase()
+  Object.assign(s,{chosen:true,n,job,raid:gate>0,hard:gate===2})
+diff --git a/tools/frame-rate.cjs b/tools/frame-rate.cjs
+index e0feb22..ae808d4 100644
+--- a/tools/frame-rate.cjs
++++ b/tools/frame-rate.cjs
+@@ -1,8 +1,9 @@
+ // Serve the baseline checkout and the candidate on separate loopback ports.
+-// node tools/frame-rate.cjs 3120 3121 [rounds] [seconds]
++// Lv.40 with the first chapter cleared: street fights and sieges need both.
++// node tools/frame-rate.cjs 3120 3121 [rounds] [seconds] [lowest ratio]
+ const {chromium}=require('playwright')
+ const assert=require('node:assert/strict')
+-const [oldPort,newPort,rounds=3,seconds=6]=process.argv.slice(2).map(Number)
++const [oldPort,newPort,rounds=3,seconds=6,limit=.97]=process.argv.slice(2).map(Number)
+ async function sample(browser,port,mode,seed){
+  const p=await browser.newPage({viewport:{width:393,height:659},deviceScaleFactor:2,isMobile:true,hasTouch:true})
+  try{
+@@ -12,7 +13,7 @@ async function sample(browser,port,mode,seed){
+   await p.goto('http://127.0.0.1:'+port+'/')
+   await p.waitForFunction(()=>{try{return ready}catch{return false}})
+   await p.evaluate(mode=>{
+-   action('enterRole');S.muted=true;G.invul=1e6;S.hasSeenForms=true
++   action('enterRole');S.level=40;if(S.journey)S.journey.chapter=Math.max(1,S.journey.chapter);S.muted=true;G.invul=1e6;S.hasSeenForms=true
+    if(mode==='field')toggleAuto(1)
+    if(mode==='red'){
+     const r=G.social.street;r.arm()
+@@ -56,7 +57,7 @@ async function sample(browser,port,mode,seed){
+    const mean=a=>a.reduce((s,f)=>s+f,0)/a.length
+    const before=mean(samples[oldPort]),after=mean(samples[newPort])
+    console.log(mode,before.toFixed(2),'→',after.toFixed(2),((after/before-1)*100).toFixed(1)+'%')
+-   if(after<before*.9)process.exitCode=1
++   if(after<before*limit)process.exitCode=1
+   }
+  }finally{await browser.close()}
+ })().catch(e=>{console.error(e);process.exitCode=1})
