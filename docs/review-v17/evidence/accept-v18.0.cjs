@@ -297,7 +297,12 @@ async function outside(){
  if(chromium){
   browser=await chromium.launch(!process.env.WEBKIT&&process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{}).catch(()=>null)
  }
- if(browser)for(const [name,go] of Object.entries(groups).filter(([name])=>!only||name===only))jobs.push(go().catch(e=>check('腳本',name+' 未能完成',false,String(e.message).split('\n')[0])))
+ if(browser)for(const [name,go] of Object.entries(groups).filter(([name])=>!only||name===only)){
+  const job=go().catch(e=>check('腳本',name+' 未能完成',false,String(e.message).split('\n')[0]))
+  // WebKit throttles background canvases. Keep each timed group in the foreground.
+  if(process.env.WEBKIT)await job
+  else jobs.push(job)
+ }
  else check('瀏覽器',(chromium?'開不到 Chromium':'未安裝 Playwright')+'，瀏覽器檢查全部沒有執行',null,'npm install --no-save playwright && npx playwright install --with-deps chromium')
  await Promise.all(jobs);await browser?.close();server.close()
  results.sort((a,b)=>a.id.localeCompare(b.id,'en'))
