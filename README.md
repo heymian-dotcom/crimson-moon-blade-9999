@@ -6,6 +6,18 @@
 
 [60 秒 Boss 試刀](https://crimson-moon-blade-9999.netlify.app/?v=18&drill=1)　·　[連斬擂台](https://crimson-moon-blade-9999.netlify.app/?v=18#pk)
 
+## V18 存檔救援、掛機收益同裝備上鎖
+
+[Netlify 存檔中心](https://crimson-moon-blade-9999.netlify.app/?v=18#save)　·　[GitHub Pages 存檔中心](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=18#save)
+
+- **保住角色**　Safari 可能會清走好耐冇開嘅遊戲進度。首次通關或者領掛機收穫時，見到提示就可以建立雲端存檔。由主畫面圖示開遊戲見到揀職業畫面，撳上面「由 Safari 搬進度過來」，用讀檔碼接返角色。
+- **鎖機照計**　開咗掛機，睇緊神裝、圖鑑或者升級都可以鎖機。離開一分鐘或以上，返嚟撳「結算戰利品」。如果仲喺存檔、切換職業或者神壇祝福畫面，揀完先結算。開紅同手動戰鬥期間唔計。
+- **換裝**　自己換裝、換上全套或者撳「一鍵最強」，除低嗰件喺寶庫搵唔到就會返行囊，滿袋都唔會即刻賣。贖回更強嘅失裝，原本寶庫嗰件有戰技就會留喺身上或者放入行囊。
+- **上鎖**　想留低嘅裝備，喺「神裝」或者「神裝 → 背包」撳「上鎖」。滿袋再執裝，會回收未上鎖之中品階最低嗰件換金幣。同品階先揀冇戰技嘅，再揀戰力最低嘅。上鎖唔會防止 PK 跌裝。
+- **撤銷回收**　撳「回收裝備」先睇件數、最高品階同金幣，再揀包唔包括帶戰技嘅裝備。每個職業可以喺自己行囊撤銷最近一次回收，限時五分鐘。自動升級會留起要退返嘅金幣，自己用咗就要儲夠先撤銷到。
+- **存檔救援**　開唔到遊戲或者畫面連續出錯，見到救援頁就先撳「匯出原始存檔」，再試讀返雲端或者本機備份。還原之前嘅原檔會另外保存。今日建立新雲端存檔嘅名額用晒，可以先匯出檔案，聽日再試。已有嘅雲端檔仍然可以讀取同更新。
+- **攻城**　減輕光暈特效嘅繪圖負擔，等多人同時出招嗰陣順暢啲。
+
 ## V17 野外自由 PK 同神裝戰技
 
 [野外開紅](https://crimson-moon-blade-9999.netlify.app/?v=18#red)　·　[神裝試招](https://crimson-moon-blade-9999.netlify.app/?v=18#arts)　·　[GitHub Pages 開紅](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=18#red)　·　[GitHub Pages 試招](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=18#arts)
