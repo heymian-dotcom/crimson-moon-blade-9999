@@ -484,7 +484,7 @@ class Painter{
  let {c,g,w,h,u,v,font}=this,hero=g.hero,L=g.land,t=g.clock
  this.center(dt);c.save()
  if(this.shake>0){c.translate((rnd()-.5)*this.shake,(rnd()-.5)*this.shake);this.shake=Math.max(0,this.shake-40*dt)}
- this.ground();DivineFX.terrain(this);this.strikes.floor(dt);this.magic();this.paintFX(dt,true)
+ this.ground();if(g.realm)Realm.paint(this);DivineFX.terrain(this);this.strikes.floor(dt);this.magic();this.paintFX(dt,true)
  if(g.contest)fieldGround(this,g.contest)
  if(!g.social.war&&!g.social.duel&&(g.contest||g.roamer||g.campKing))guildGround(this)
  const list=[],names=[],war=g.social.war,duel=g.social.duel

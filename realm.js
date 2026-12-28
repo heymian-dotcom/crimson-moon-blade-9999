@@ -1,0 +1,99 @@
+'use strict'
+const legendNames=["無首將軍・關朔", "鏡中人", "連弩攻城樓", "霜嗥狼群", "墨淵冰鯨", "時霜鐘魂", "判官・墨無赦", "擺渡骨舟", "無面戲班", "吞舟沙鯊", "煉獄鑄師", "雙生日蝕", "夢蝶夫人", "千藤公主", "狐市莊家", "天罰量尺", "天機棋聖", "墜星巨神", "赤月吞日", "屠城魔將・斷罪", "黃泉獵頭人", "無名劍客", "貪食寶箱・饕餮", "影盟主"]
+const Realm={
+ limit:8,
+ events:['血月','首領攻城','商隊過境','天降隕鐵','走失靈獸','雙旗對峙','瘟疫商人','地裂'],
+ weather:['晴','雷雨','霜雪','沙塵'],
+ state(s,n=s.n,now=Date.now()){
+  const j=startJourney(s),table=j.maps??={}
+  const m=table[n]??={time:now,mist:12,wealth:50,heat:0,flags:[0,0,0,0],wins:0}
+  const hours=Math.floor((now-m.time)/3600000)
+  if(hours>0){
+   m.time+=hours*3600000;m.mist=Math.min(100,m.mist+4*hours);m.heat=Math.max(0,m.heat-15*hours)
+   m.flags=m.flags.map(v=>Math.max(0,v-hours))
+  }
+  const period=Math.floor(now/1800000)
+  m.period=period;m.event=m.mist===100?1:(period+3*n)%8
+  m.weather=(Math.floor(period/2)+n)%4
+  m.boss=(period+n*5)%this.limit
+  return m
+ },
+ init(g,now=Date.now()){
+  if(!g.s.journey||g.s.raid||g.expedition||g.social.war||g.social.duel)return
+  const r=g.realm=this.state(g.s,g.s.n,now)
+  g.worldEvent=r.event
+  if(r.mist>=60&&g.moreAt!==r.period){g.moreAt=r.period;g.spawn(g.land.free[r.period%g.land.free.length],1)}
+  if(r.last!==r.period&&!g.legend&&!g.auto&&!g.contest&&!g.social.street?.battle&&g.s.k>9){
+   const free=g.land.free.filter(p=>dist(p,g.home)>7)
+   if(free.length)this.summon(g,free[r.period%free.length])
+  }
+ },
+ summon(g,spot,id=g.realm.boss,level=1){
+  if(g.legend&&!g.legend.dead)return g.legend
+  const m=g.spawn(spot,2)
+  m.name=legendNames[id];m.legend=id;m.summon=true;m.pulse=3;m.wave=0;m.history=[]
+  m.max=m.life=Math.round(1500000*(1+.18*g.tier)*(1+level*.28))
+  const source=treasures.findIndex(a=>a&&m.name.startsWith(a.source))
+  m.artifact=source>0?source:1+id%Relics.limit
+  g.legend=m
+  return m
+ },
+ tick(g,m,dt){
+  if(g.auto||dist(g.hero,m)>10||m.broken>g.clock||m.dead)return
+  const stage=m.life/m.max<=.35?2:m.life/m.max<=.7?1:0
+  const h=g.hero,n=m.legend
+  m.pulse-=dt
+  if(m.pulse>0)return
+  m.pulse=5.2-stage*.7;m.wave++
+  const mark=m.history.shift()||{x:h.x,y:h.y}
+  m.history.push({x:h.x,y:h.y})
+  const zone=(p,rad=1.25,time=1.3)=>g.zone(p,rad,g.max*(.22+stage*.05),time,n%5,m)
+  const ray=(a,count=5)=>{for(let i=0;i<count;i++)zone({x:m.x+1.5*i*Math.cos(a),y:m.y+1.5*i*Math.sin(a)},1,.7+i*.14)}
+  const angle=aimAngle(m,h)
+  switch(n%8){
+   case 0:ray(angle,7);if(n===0)m.shieldUntil=g.clock+1.6;break
+   case 1:zone(mark,2);zone(h,1.6,2.4);break
+   case 2:for(const a of [-.65,0,.65])ray(angle+a);break
+   case 3:for(let k=0;k<2+stage;k++){
+    const wolf=g.spawn(g.land.closest({x:m.x+2*Math.cos(k*3),y:m.y+2*Math.sin(k*3)}))
+    wolf.summon=true;wolf.alert=10
+   }break
+   case 4:for(let k=0;k<7;k++)zone({x:h.x+Math.sin(k*.9)*2.5,y:h.y+Math.cos(k*.9)*2.5},1.25);break
+   case 5:if(m.wave%3===0&&g.land.pass(mark.x,mark.y))Object.assign(h,mark);zone(mark,2.1);break
+   case 6:zone(h,3.3,1.8);break
+   case 7:for(let i=-3;i<=3;i++)if(i!==stage-1)zone({x:h.x+i*1.65,y:h.y},1.15);break
+  }
+  if(n>=8)zone({x:h.x+Math.cos(angle)*2,y:h.y+Math.sin(angle)*2},1.6,1.7)
+  if(n>=16)ray(angle+Math.PI,4)
+  if(g.realm.weather===1)zone(h,1,2.1)
+  g.emit('message',m.name+' · '+['衝鋒','照影','散射','召援','冰環','時返','處決','裂地'][n%8]+' '+(stage+1))
+ },
+ won(g,m){
+  const r=g.realm
+  if(!r)return
+  r.mist=Math.max(0,r.mist-(m.boss?30:1))
+  if(m.legend==null)return
+  r.wins++;r.last=r.period;r.wealth=Math.min(100,r.wealth+6)
+  const f=g.social.clan
+  if(f>=0)r.flags[f]=Math.min(100,r.flags[f]+25)
+  const j=g.s.journey,log=j.kings??={}
+  log[m.legend]=(log[m.legend]||0)+1
+  g.legend=null
+ },
+ paint(p){
+  const {c,g,w,h}=p,r=g.realm
+  if(!r||g.social.war||g.contest)return
+  c.save();c.fillStyle=r.event===0?'#9c142933':['#ffde8e08','#13648826','#b0e5ff18','#aa67322a'][r.weather]
+  c.fillRect(0,0,w,h)
+  if(r.weather){
+   c.strokeStyle=['','#abe4ff88','#e4f9ff99','#edc96b66'][r.weather]
+   c.beginPath()
+   for(let i=0;i<50;i++){
+    const x=(i*359+g.clock*(r.weather===3?150:13))%w,y=(i*71+g.clock*(r.weather===1?370:49))%h
+    c.moveTo(x,y);c.lineTo(x+(r.weather===3?11:2),y+(r.weather===1?13:2))
+   }
+   c.stroke()
+  }
+  c.restore()
+ }
+}

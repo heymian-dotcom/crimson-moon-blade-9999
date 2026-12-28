@@ -469,7 +469,7 @@ class Adventure{
  get sweepWild(){return canSweep(this.kit,this.wildRule)}
  get waitingBoss(){return this.type===8&&!this.q.done&&!this.sweepBoss}
  get idleMode(){return this.auto===2&&this.waitForGear?1:this.auto}
- farmTarget(m){return !m.dead&&(m.overlord?!!this.contest?.canAuto:!m.boss||(m.wild?this.sweepWild:this.sweepBoss))}
+ farmTarget(m){return m.legend==null&&!m.dead&&(m.overlord?!!this.contest?.canAuto:!m.boss||(m.wild?this.sweepWild:this.sweepBoss))}
  open(n,d=false,h=false){
  if(n<0||n>=36)return false
  if(h)return !!this.quest(n,true,false).wins
@@ -479,6 +479,7 @@ class Adventure{
  if(this.contest||this.social?.street?.battle)return false
  const s=this.s;if(!this.open(n,d,h))return false
  if(this.pickups)for(let o of this.pickups)this.collect(o)
+ this.realm=null;this.legend=null;this.worldEvent=-1
  s.n=n;s.raid=d;s.hard=h
  if(!d)s.returnTo=n
  this.q=s.quests[qKey(n,d,h)]??=newQuest()
@@ -1123,6 +1124,10 @@ class Adventure{
   if(m.dead&&!ally)this.divine.kill()
   return
  }
+ if(m.legend!=null){
+  if(this.auto||this.clock>this.manualUntil)return
+  if(m.shieldUntil>this.clock&&!(m.broken>this.clock))d=Math.round(d*.25)
+ }
  if(m.boss&&!(m.wild?this.sweepWild:this.sweepBoss)){
   if(this.auto||this.clock>this.manualUntil||m.throne){
    if(!this.auto&&!ally&&this.clock>this.bossReminder){
@@ -1184,6 +1189,8 @@ class Adventure{
  }
  let amount=m.wild?6:m.boss?4+rand(2):m.elite?2:1
  for(let j=0;j<amount;j++)this.drop(m,m.rare?2:m.ghost?1:m.elite)
+ if(this.realm)Realm.won(this,m)
+ if(m.legend!=null)return
  if(m.wild){
  s.wild[m.id]=(s.wild[m.id]||0)+1;if(this.hunting)this.cancel()
  this.emit('message','越境首領伏誅 · 六件神裝！');return
@@ -1205,6 +1212,7 @@ class Adventure{
  let roll=rnd(),grade=idle?(roll<.003?4:roll<.06?3:roll<.29?2:roll<.64?1:0):(roll<.004?5:roll<.034?4:roll<.14?3:roll<.38?2:roll<.70?1:0)
  if(s.jobKills===1)grade=4;else if(rarity===2)grade=Math.max(rnd()<(idle?.03:.30)?4:3,grade)
  else if(rarity===1)grade=Math.max(rnd()<(idle?.008:.10)?4:2,grade)
+ if(this.worldEvent===0&&!idle&&rnd()<.08)grade=Math.min(5,grade+1)
  if(++s.pity>=(idle?150:60))grade=Math.max(4,grade)
  if(grade>=4)s.pity=0
  let set=Math.floor(s.n/6),slot=rand(6)
@@ -1494,6 +1502,7 @@ class Adventure{
  }
  if(d>12&&!m.quest)return
  if(!m.logged&&d<5.8&&L.clear(m,h))encounter(this.s,m)
+ if(m.legend!=null){if(this.auto)return;Realm.tick(this,m,dt)}
  if(this.auto&&m.boss&&!this.farmTarget(m)){m.moving=false;m.alert=0;return}
  if(m.stopped>0&&!m.assault){m.stopped-=dt;return}
  if(m.boss){
@@ -1688,6 +1697,7 @@ class Adventure{
  // Shared by touch play, auto-battle and the offline worker. Do not spend on
  // construction, in the wardrobe preview or when loading an inactive job.
  if((this.growWait=(this.growWait||0)-dt)<=0){
+  if(typeof Realm!=='undefined'&&this.s.journey)Realm.init(this)
   this.growWait=.65
   this.improve()
   const day=huntDay(Date.now())
