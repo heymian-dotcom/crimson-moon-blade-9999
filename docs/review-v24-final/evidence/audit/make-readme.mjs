@@ -105,7 +105,7 @@ const groups=[
  ['browser/b14-atlas.cjs','世界地圖、深入、築城、洗練選單截圖','','08'],
  ['browser/b15-hud-map.cjs','搖桿離邊距離、按鈕座標','','08'],
  ['browser/b16-upgrade-copy.cjs','升級前自動備份五項規則','','11'],
- ['browser/b17-first-look.cjs','慢網絡：選角畫面關閉後多久見到主角','<Mbps> <職業>','08、11'],
+ ['browser/b17-first-look.cjs','慢網絡：由按下「進入江湖」到見到主角要多久','<Mbps> <職業>','08、11'],
  ['browser/b18-response.cjs','由碰到螢幕到出招、扣血、走動要多少毫秒（只限 Chromium）','[版本目錄] [職業] [次數]','05、08'],
  ['browser/b19-frame-rate.cjs','兩個版本輪流量野外、開紅、攻城幀率','<舊版目錄> <新版目錄> [輪數] [秒]','08'],
  ['browser/b20-long-idle.cjs','真實時間連續掛機，逐分鐘記錄記憶體及幀率（只限 Chromium）','[版本目錄] [分鐘] [職業]','08'],
@@ -120,6 +120,7 @@ for(const f of [...listed,...tools])if(!actual.includes(f))throw Error('README �
 for(const g of groups)for(const r of g[1])if(r.length!==4||!r[3])throw Error('欄位不齊 '+r[0])
 if(new Set(listed).size!==listed.length)throw Error('重複列出')
 const logs=ls('logs');const log=n=>{const f=logs.find(x=>x.startsWith(n));if(!f)throw Error('沒有紀錄 '+n);return `[紀錄](logs/${f})`}
+const passed=n=>{const t=read('logs/'+logs.find(x=>x.startsWith(n+'-'))),k=x=>+t.match(new RegExp('^# '+x+' (\\d+)','m'))[1];if(k('fail')||k('pass')!==k('tests'))throw Error(n+' 有失敗');return `${k('pass')}／${k('tests')}`}
 const total=[...severe,...minor].length,files=[...new Set(ls('trial-patches').filter(f=>f.endsWith('.patch')).flatMap(f=>[...read('trial-patches/'+f).matchAll(/^diff --git a\/(\S+)/gm)].map(m=>m[1])))]
 const patches=ls('trial-patches').filter(f=>f.endsWith('.patch')).sort()
 const doc={'02':'02_VERSION_AUDIT','03':'03_BUG_REPORT','04':'04_GAMEPLAY_REVIEW','05':'05_COMBAT_AND_PVP','06':'06_EQUIPMENT_AND_ECONOMY','07':'07_BOSS_AND_WORLD','08':'08_MOBILE_AND_PERFORMANCE','09':'09_MULTIPLAYER_REVIEW','11':'11_ROAD_TO_V30'},cite=s=>s.split('、').map(k=>`[${k}](../${doc[k]}.md)`).join('、')
@@ -174,7 +175,7 @@ node docs/review-v24-final/evidence/15-afk-stall.cjs
 | \`MOON_OUT\` | 結果寫到哪裏。**不設定會蓋過覆核原始數據** |
 | \`MOON_SHOTS\` | 截圖寫到哪裏 |
 | \`WEBKIT=1\` | 改用 WebKit（b1、b2、b3、b5、b6、b10、b11、b16、b19、b21；b23 兩個引擎都用） |
-| \`FAKE_NOW\` | 固定起始日期（毫秒），配合 \`NODE_OPTIONS="-r <本目錄>/fake-clock.cjs"\`。**跑 \`npm test\` 或 \`verify-24.1.mjs\` 前建議設為 1798430400000**，否則每六日有三日會因珍獸輪換失敗一條，見 [V24-52](../03_BUG_REPORT.md#v24-52) |
+| \`FAKE_NOW\` | 固定起始日期（毫秒），配合 \`NODE_OPTIONS="-r <本目錄>/fake-clock.cjs"\`。**在 V24 原版跑 \`npm test\` 前建議設為 1798430400000**，否則每六日有三日會因珍獸輪換失敗一條，見 [V24-52](../03_BUG_REPORT.md#v24-52)。套用第 00 份修補之後不用再設。不可設成將來的日期，否則 \`npm run accept\` 的離線收益一條會假失敗，因為瀏覽器仍用真時間 |
 | \`TAG\` | 檔名加標記，比較舊版時用 |
 | \`FIX_STALL=1\` | 在記憶體修好死循環（08、43、44）。V24.1 修好之後，會報「找不到源碼片段」，屬正常，不用再設 |
 | \`LAG=1\` | 42 改用裝備落後的角色 |
@@ -190,8 +191,8 @@ node docs/review-v24-final/evidence/15-afk-stall.cjs
 | 指令 | V24 結果 | 套用修補檔之後 |
 | --- | --- | --- |
 | \`npm ci\` | 49 個套件，0 個漏洞　${log('01')} | — |
-| \`npm test\` | 216／216　${log('02')} | 216／216　${log('t02')} |
-| \`npm run net\` | 9／9　${log('03')} | 9／9　${log('t03')} |
+| \`npm test\` | 216／216　${log('02')} | ${passed('t02')}　${log('t02')} |
+| \`npm run net\` | 9／9　${log('03')} | ${passed('t03')}　${log('t03')} |
 | \`npm run conservation\` | 100,000 次，差異 0　${log('04')} | 差異 0　${log('t04')} |
 | \`node tools/bench/saves-v24.cjs\` | 14 個版本全部來回通過　${log('05')} | 相同　${log('t05')} |
 | \`node docs/review-v17/evidence/save-compat.cjs\` | 10 個歷史版本全部通過　${log('06')} | 相同　${log('t06')} |
@@ -201,7 +202,7 @@ node docs/review-v24-final/evidence/15-afk-stall.cjs
 | \`node tools/bench/room.mjs 40 1800\` | 通過。4,348,766,521 位元組，重連 10 次　${log('11')} | — |
 | \`node tools/bench/room.mjs 100 40\` | 通過。559,306,065 位元組，重連 25 次　${log('12')} | — |
 
-試行版七個舊測試檔的前提已按新規則更新，見 [12 第 4.2 節](../12_CODEX_HANDOFF.md#42-要跟規則更新的舊測試)。
+V24 一欄用固定日期執行。試行版一欄用真實時鐘，在香港 12 月 29 日執行，即未修正時會變紅的日子；多出的 ${parseInt(passed('t02'))-216} 條是第 08 及 14 份修補附的新測試。試行版另有七個舊測試檔的前提已按新規則更新，見 [12 第 4.2 節](../12_CODEX_HANDOFF.md#42-要跟規則更新的舊測試)。
 
 ### 全部通過，為甚麼仍有 ${total} 個問題
 
@@ -230,7 +231,10 @@ node docs/review-v24-final/evidence/15-afk-stall.cjs
 | 測試腳本問題 | 12、33 的 Lv.70 角色沒有設章節，加了資格後被拒 | 設為已突破兩章；被拒時寫「不可報名」 |
 | 測試腳本問題 | 48 把資料庫的暫存檔也當成備份 | 只檢查 \`.db\` |
 | 測試腳本問題 | 49 初版用錯六王試煉的步進函數 | 已改正 |
+| 測試腳本問題 | 幀率比較第一次執行，臨時網頁伺服器沒有把 \`.mjs\` 當成程式檔，頁面記錄了錯誤，工具即時停止 | 改用 \`python3 -m http.server\`，見 [12 第 5.3 節](../12_CODEX_HANDOFF.md#53-效能) |
 | **測試腳本問題**（開發者的） | \`npm test\` 內珍獸一條隨香港日期輪換，每六日有三日失敗 | [V24-52](../03_BUG_REPORT.md#v24-52)。本次用固定日期重跑，216／216 |
+| 測試腳本問題（開發者的） | \`package.json\` 寫 Node 22.12 可用，實際要 22.16 | [V24-55](../03_BUG_REPORT.md#v24-55) |
+| 測試腳本問題（開發者的） | \`tools/frame-rate.cjs\` 用第一級角色。V24.1 加了資格限制之後，會量不到攻城及開紅 | 第 00 份修補已改 |
 | 測試腳本問題（覆核者自己的） | 初期用「砌裝標準角色」校準難度，與真實玩家相差甚遠 | 難度結論全部改用自然存檔（68），舊數字已註明「砌裝角色」 |
 
 ## V24.1 驗收結果

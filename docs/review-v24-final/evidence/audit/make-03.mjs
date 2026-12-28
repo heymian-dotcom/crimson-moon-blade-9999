@@ -38,6 +38,7 @@ ${bugs.map(b=>`| [${b.id}](#${b.id.toLowerCase()}) | ${b.sev} | ${b.area} | ${b.
 ## 3. 逐項詳情
 
 腳本編號指 [evidence](evidence/README.md) 內的檔案，例如 \`15-afk-stall.cjs\`。
+多人版從未公開。因為倉庫是公開的，多人問題的重現方法只寫本機測試腳本，不列操作步驟。
 `
 for(const l of levels){
  out+=`\n### ${l}\n`

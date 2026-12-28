@@ -56,560 +56,560 @@ Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HO
 通過 49／49
 TAP version 13
 # Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
-# opening bytes 2020185
+# opening bytes 2026495
 # Subtest: initial transfer and playable controls on four viewports
 ok 1 - initial transfer and playable controls on four viewports
   ---
-  duration_ms: 4361.94876
+  duration_ms: 4398.674966
   type: 'test'
   ...
 # Subtest: fixed step reproduces a fight across refresh rates
 ok 2 - fixed step reproduces a fight across refresh rates
   ---
-  duration_ms: 752.569024
+  duration_ms: 657.067525
   type: 'test'
   ...
 # Subtest: impulse mass, wall impact and 10000 safe trajectories
 ok 3 - impulse mass, wall impact and 10000 safe trajectories
   ---
-  duration_ms: 68.406632
+  duration_ms: 56.584439
   type: 'test'
   ...
 # Subtest: timed block, perfect evade, automatic play and time carry
 ok 4 - timed block, perfect evade, automatic play and time carry
   ---
-  duration_ms: 18.14021
+  duration_ms: 26.004882
   type: 'test'
   ...
 # Subtest: interrupt, posture, charged blow and execution
 ok 5 - interrupt, posture, charged blow and execution
   ---
-  duration_ms: 4.312784
+  duration_ms: 4.427256
   type: 'test'
   ...
 # Subtest: combo 0 / 0
 ok 6 - combo 0 / 0
   ---
-  duration_ms: 3.835745
+  duration_ms: 3.065607
   type: 'test'
   ...
 # Subtest: combo 0 / 1
 ok 7 - combo 0 / 1
   ---
-  duration_ms: 7.4474
+  duration_ms: 2.574062
   type: 'test'
   ...
 # Subtest: combo 0 / 2
 ok 8 - combo 0 / 2
   ---
-  duration_ms: 4.380863
+  duration_ms: 2.550593
   type: 'test'
   ...
 # Subtest: combo 1 / 0
 ok 9 - combo 1 / 0
   ---
-  duration_ms: 4.272364
+  duration_ms: 5.378651
   type: 'test'
   ...
 # Subtest: combo 1 / 1
 ok 10 - combo 1 / 1
   ---
-  duration_ms: 5.278643
+  duration_ms: 2.827621
   type: 'test'
   ...
 # Subtest: combo 1 / 2
 ok 11 - combo 1 / 2
   ---
-  duration_ms: 20.465344
+  duration_ms: 2.601584
   type: 'test'
   ...
 # Subtest: combo 2 / 0
 ok 12 - combo 2 / 0
   ---
-  duration_ms: 10.822365
+  duration_ms: 2.490053
   type: 'test'
   ...
 # Subtest: combo 2 / 1
 ok 13 - combo 2 / 1
   ---
-  duration_ms: 4.98992
+  duration_ms: 2.338016
   type: 'test'
   ...
 # Subtest: combo 2 / 2
 ok 14 - combo 2 / 2
   ---
-  duration_ms: 7.598702
+  duration_ms: 6.810212
   type: 'test'
   ...
 # Subtest: hit stop bounded in rolling window
 ok 15 - hit stop bounded in rolling window
   ---
-  duration_ms: 11.961821
+  duration_ms: 3.541518
   type: 'test'
   ...
 # Subtest: charge takes a banked riposte exactly once and respects its own cooldown
 ok 16 - charge takes a banked riposte exactly once and respects its own cooldown
   ---
-  duration_ms: 6.477073
+  duration_ms: 3.61082
   type: 'test'
   ...
 # Subtest: main technique builds posture only once on cast, job 1
 ok 17 - main technique builds posture only once on cast, job 1
   ---
-  duration_ms: 5.285859
+  duration_ms: 12.337628
   type: 'test'
   ...
 # Subtest: main technique builds posture only once on cast, job 2
 ok 18 - main technique builds posture only once on cast, job 2
   ---
-  duration_ms: 9.418198
+  duration_ms: 3.357331
   type: 'test'
   ...
 # Subtest: PK pricing is stable, only one potion and one danger tell
 ok 19 - PK pricing is stable, only one potion and one danger tell
   ---
-  duration_ms: 79.387484
+  duration_ms: 69.592841
   type: 'test'
   ...
 # Subtest: siege opens in manual mode with a map budget
 ok 20 - siege opens in manual mode with a map budget
   ---
-  duration_ms: 8.705173
+  duration_ms: 19.690296
   type: 'test'
   ...
 # Subtest: chapter caps bank experience, breaking the gate pays once
 ok 21 - chapter caps bank experience, breaking the gate pays once
   ---
-  duration_ms: 14.666525
+  duration_ms: 16.383633
   type: 'test'
   ...
 # Subtest: idle drops exclude supreme, veteran gift cannot be claimed twice
 ok 22 - idle drops exclude supreme, veteran gift cannot be claimed twice
   ---
-  duration_ms: 28.091403
+  duration_ms: 31.982014
   type: 'test'
   ...
 # Subtest: 24 affix ranges, manual-only top tier, one shared roll for mirrors
 ok 23 - 24 affix ranges, manual-only top tier, one shared roll for mirrors
   ---
-  duration_ms: 6.370801
+  duration_ms: 7.253097
   type: 'test'
   ...
 # Subtest: manual pity, duplicates, resonance and unbinding
 ok 24 - manual pity, duplicates, resonance and unbinding
   ---
-  duration_ms: 5.679703
+  duration_ms: 5.13081
   type: 'test'
   ...
 # Subtest: 飲血狂刀 · activate, awaken, combat and reload
 ok 25 - 飲血狂刀 · activate, awaken, combat and reload
   ---
-  duration_ms: 10.819608
+  duration_ms: 11.847748
   type: 'test'
   ...
 # Subtest: 血獄修羅甲 · activate, awaken, combat and reload
 ok 26 - 血獄修羅甲 · activate, awaken, combat and reload
   ---
-  duration_ms: 14.479832
+  duration_ms: 8.9287
   type: 'test'
   ...
 # Subtest: 渴血指環 · activate, awaken, combat and reload
 ok 27 - 渴血指環 · activate, awaken, combat and reload
   ---
-  duration_ms: 6.797448
+  duration_ms: 7.931552
   type: 'test'
   ...
 # Subtest: 冥河之翼 · activate, awaken, combat and reload
 ok 28 - 冥河之翼 · activate, awaken, combat and reload
   ---
-  duration_ms: 14.550354
+  duration_ms: 8.45242
   type: 'test'
   ...
 # Subtest: 一刀九九九九 · activate, awaken, combat and reload
 ok 29 - 一刀九九九九 · activate, awaken, combat and reload
   ---
-  duration_ms: 8.412696
+  duration_ms: 13.682589
   type: 'test'
   ...
 # Subtest: 孤星冠 · activate, awaken, combat and reload
 ok 30 - 孤星冠 · activate, awaken, combat and reload
   ---
-  duration_ms: 14.010733
+  duration_ms: 11.819856
   type: 'test'
   ...
 # Subtest: 裂魄戒 · activate, awaken, combat and reload
 ok 31 - 裂魄戒 · activate, awaken, combat and reload
   ---
-  duration_ms: 7.560734
+  duration_ms: 3.661275
   type: 'test'
   ...
 # Subtest: 殘月佩 · activate, awaken, combat and reload
 ok 32 - 殘月佩 · activate, awaken, combat and reload
   ---
-  duration_ms: 7.188225
+  duration_ms: 4.480338
   type: 'test'
   ...
 # Subtest: 鎮嶽重刀 · activate, awaken, combat and reload
 ok 33 - 鎮嶽重刀 · activate, awaken, combat and reload
   ---
-  duration_ms: 9.412585
+  duration_ms: 2.859856
   type: 'test'
   ...
 # Subtest: 荊棘帝鎧 · activate, awaken, combat and reload
 ok 34 - 荊棘帝鎧 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.787802
+  duration_ms: 3.410353
   type: 'test'
   ...
 # Subtest: 不退之冠 · activate, awaken, combat and reload
 ok 35 - 不退之冠 · activate, awaken, combat and reload
   ---
-  duration_ms: 6.227336
+  duration_ms: 3.154457
   type: 'test'
   ...
 # Subtest: 回山佩 · activate, awaken, combat and reload
 ok 36 - 回山佩 · activate, awaken, combat and reload
   ---
-  duration_ms: 3.925704
+  duration_ms: 1.37847
   type: 'test'
   ...
 # Subtest: 燎原法杖 · activate, awaken, combat and reload
 ok 37 - 燎原法杖 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.771604
+  duration_ms: 1.634326
   type: 'test'
   ...
 # Subtest: 不滅火種 · activate, awaken, combat and reload
 ok 38 - 不滅火種 · activate, awaken, combat and reload
   ---
-  duration_ms: 2.143249
+  duration_ms: 3.27282
   type: 'test'
   ...
 # Subtest: 焚天法袍 · activate, awaken, combat and reload
 ok 39 - 焚天法袍 · activate, awaken, combat and reload
   ---
-  duration_ms: 4.082631
+  duration_ms: 1.03433
   type: 'test'
   ...
 # Subtest: 灰燼之翼 · activate, awaken, combat and reload
 ok 40 - 灰燼之翼 · activate, awaken, combat and reload
   ---
-  duration_ms: 2.018304
+  duration_ms: 1.649925
   type: 'test'
   ...
 # Subtest: 九霄雷杖 · activate, awaken, combat and reload
 ok 41 - 九霄雷杖 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.647389
+  duration_ms: 3.721071
   type: 'test'
   ...
 # Subtest: 導電魔戒 · activate, awaken, combat and reload
 ok 42 - 導電魔戒 · activate, awaken, combat and reload
   ---
-  duration_ms: 3.773641
+  duration_ms: 1.098536
   type: 'test'
   ...
 # Subtest: 雷池法冠 · activate, awaken, combat and reload
 ok 43 - 雷池法冠 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.109245
+  duration_ms: 1.243128
   type: 'test'
   ...
 # Subtest: 蓄雷靈鏈 · activate, awaken, combat and reload
 ok 44 - 蓄雷靈鏈 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.008867
+  duration_ms: 5.251065
   type: 'test'
   ...
 # Subtest: 玄冰鏡冠 · activate, awaken, combat and reload
 ok 45 - 玄冰鏡冠 · activate, awaken, combat and reload
   ---
-  duration_ms: 11.387857
+  duration_ms: 19.039136
   type: 'test'
   ...
 # Subtest: 絕對零度 · activate, awaken, combat and reload
 ok 46 - 絕對零度 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.052628
+  duration_ms: 1.566369
   type: 'test'
   ...
 # Subtest: 霜語之戒 · activate, awaken, combat and reload
 ok 47 - 霜語之戒 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.033689
+  duration_ms: 1.069676
   type: 'test'
   ...
 # Subtest: 百獸令 · activate, awaken, combat and reload
 ok 48 - 百獸令 · activate, awaken, combat and reload
   ---
-  duration_ms: 0.981762
+  duration_ms: 1.098432
   type: 'test'
   ...
 # Subtest: 獸魂道袍 · activate, awaken, combat and reload
 ok 49 - 獸魂道袍 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.258955
+  duration_ms: 1.718485
   type: 'test'
   ...
 # Subtest: 血脈靈戒 · activate, awaken, combat and reload
 ok 50 - 血脈靈戒 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.651357
+  duration_ms: 1.763023
   type: 'test'
   ...
 # Subtest: 雙生道符 · activate, awaken, combat and reload
 ok 51 - 雙生道符 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.694269
+  duration_ms: 3.903973
   type: 'test'
   ...
 # Subtest: 千蛛毒劍 · activate, awaken, combat and reload
 ok 52 - 千蛛毒劍 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.591967
+  duration_ms: 2.882431
   type: 'test'
   ...
 # Subtest: 瘟疫道冠 · activate, awaken, combat and reload
 ok 53 - 瘟疫道冠 · activate, awaken, combat and reload
   ---
-  duration_ms: 4.098435
+  duration_ms: 3.673167
   type: 'test'
   ...
 # Subtest: 化骨道袍 · activate, awaken, combat and reload
 ok 54 - 化骨道袍 · activate, awaken, combat and reload
   ---
-  duration_ms: 0.981853
+  duration_ms: 1.036779
   type: 'test'
   ...
 # Subtest: 鴆羽仙翼 · activate, awaken, combat and reload
 ok 55 - 鴆羽仙翼 · activate, awaken, combat and reload
   ---
-  duration_ms: 5.827906
+  duration_ms: 5.479643
   type: 'test'
   ...
 # Subtest: 赤月殘鐮 · activate, awaken, combat and reload
 ok 56 - 赤月殘鐮 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.590468
+  duration_ms: 1.858491
   type: 'test'
   ...
 # Subtest: 奪命鎖鏈 · activate, awaken, combat and reload
 ok 57 - 奪命鎖鏈 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.653456
+  duration_ms: 1.752729
   type: 'test'
   ...
 # Subtest: 無面鬼面 · activate, awaken, combat and reload
 ok 58 - 無面鬼面 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.974874
+  duration_ms: 4.499154
   type: 'test'
   ...
 # Subtest: 貪狼之戒 · activate, awaken, combat and reload
 ok 59 - 貪狼之戒 · activate, awaken, combat and reload
   ---
-  duration_ms: 7.342687
+  duration_ms: 12.359128
   type: 'test'
   ...
 # Subtest: 破界天工佩 · activate, awaken, combat and reload
 ok 60 - 破界天工佩 · activate, awaken, combat and reload
   ---
-  duration_ms: 1.269977
+  duration_ms: 0.970771
   type: 'test'
   ...
 # Subtest: shadow exports only a bounded combat summary and rejects other origins
 ok 61 - shadow exports only a bounded combat summary and rejects other origins
   ---
-  duration_ms: 45.737692
+  duration_ms: 38.416785
   type: 'test'
   ...
 # Subtest: v2 envelope survives migration, mirror copies share an id, unknown sets kept
 ok 62 - v2 envelope survives migration, mirror copies share an id, unknown sets kept
   ---
-  duration_ms: 21.259933
+  duration_ms: 33.264392
   type: 'test'
   ...
 # Subtest: typed local commands preserve target and bound diagonal movement
 ok 63 - typed local commands preserve target and bound diagonal movement
   ---
-  duration_ms: 3.583321
+  duration_ms: 3.300513
   type: 'test'
   ...
 # Subtest: one day catch-up on one map does not mutate neighbours
 ok 64 - one day catch-up on one map does not mutate neighbours
   ---
-  duration_ms: 1.616547
+  duration_ms: 1.691489
   type: 'test'
   ...
 # Subtest: outdoor legend 無首將軍・關朔 telegraphs and requires manual play
 ok 65 - outdoor legend 無首將軍・關朔 telegraphs and requires manual play
   ---
-  duration_ms: 6.404068
+  duration_ms: 6.386513
   type: 'test'
   ...
 # Subtest: outdoor legend 鏡中人 telegraphs and requires manual play
 ok 66 - outdoor legend 鏡中人 telegraphs and requires manual play
   ---
-  duration_ms: 4.964965
+  duration_ms: 3.517803
   type: 'test'
   ...
 # Subtest: outdoor legend 連弩攻城樓 telegraphs and requires manual play
 ok 67 - outdoor legend 連弩攻城樓 telegraphs and requires manual play
   ---
-  duration_ms: 3.308736
+  duration_ms: 2.957811
   type: 'test'
   ...
 # Subtest: outdoor legend 霜嗥狼群 telegraphs and requires manual play
 ok 68 - outdoor legend 霜嗥狼群 telegraphs and requires manual play
   ---
-  duration_ms: 5.235486
+  duration_ms: 4.859413
   type: 'test'
   ...
 # Subtest: outdoor legend 墨淵冰鯨 telegraphs and requires manual play
 ok 69 - outdoor legend 墨淵冰鯨 telegraphs and requires manual play
   ---
-  duration_ms: 6.283063
+  duration_ms: 4.123434
   type: 'test'
   ...
 # Subtest: outdoor legend 時霜鐘魂 telegraphs and requires manual play
 ok 70 - outdoor legend 時霜鐘魂 telegraphs and requires manual play
   ---
-  duration_ms: 4.421047
+  duration_ms: 6.626867
   type: 'test'
   ...
 # Subtest: outdoor legend 判官・墨無赦 telegraphs and requires manual play
 ok 71 - outdoor legend 判官・墨無赦 telegraphs and requires manual play
   ---
-  duration_ms: 3.943022
+  duration_ms: 4.191122
   type: 'test'
   ...
 # Subtest: outdoor legend 擺渡骨舟 telegraphs and requires manual play
 ok 72 - outdoor legend 擺渡骨舟 telegraphs and requires manual play
   ---
-  duration_ms: 7.908095
+  duration_ms: 2.366781
   type: 'test'
   ...
 # Subtest: outdoor legend 無面戲班 telegraphs and requires manual play
 ok 73 - outdoor legend 無面戲班 telegraphs and requires manual play
   ---
-  duration_ms: 4.183488
+  duration_ms: 3.109556
   type: 'test'
   ...
 # Subtest: outdoor legend 吞舟沙鯊 telegraphs and requires manual play
 ok 74 - outdoor legend 吞舟沙鯊 telegraphs and requires manual play
   ---
-  duration_ms: 1.626999
+  duration_ms: 2.304346
   type: 'test'
   ...
 # Subtest: outdoor legend 煉獄鑄師 telegraphs and requires manual play
 ok 75 - outdoor legend 煉獄鑄師 telegraphs and requires manual play
   ---
-  duration_ms: 1.045099
+  duration_ms: 3.734078
   type: 'test'
   ...
 # Subtest: outdoor legend 雙生日蝕 telegraphs and requires manual play
 ok 76 - outdoor legend 雙生日蝕 telegraphs and requires manual play
   ---
-  duration_ms: 2.04831
+  duration_ms: 1.818578
   type: 'test'
   ...
 # Subtest: outdoor legend 夢蝶夫人 telegraphs and requires manual play
 ok 77 - outdoor legend 夢蝶夫人 telegraphs and requires manual play
   ---
-  duration_ms: 0.621252
+  duration_ms: 2.803148
   type: 'test'
   ...
 # Subtest: outdoor legend 千藤公主 telegraphs and requires manual play
 ok 78 - outdoor legend 千藤公主 telegraphs and requires manual play
   ---
-  duration_ms: 2.501375
+  duration_ms: 0.634446
   type: 'test'
   ...
 # Subtest: outdoor legend 狐市莊家 telegraphs and requires manual play
 ok 79 - outdoor legend 狐市莊家 telegraphs and requires manual play
   ---
-  duration_ms: 0.81855
+  duration_ms: 0.548401
   type: 'test'
   ...
 # Subtest: outdoor legend 天罰量尺 telegraphs and requires manual play
 ok 80 - outdoor legend 天罰量尺 telegraphs and requires manual play
   ---
-  duration_ms: 0.731219
+  duration_ms: 1.796582
   type: 'test'
   ...
 # Subtest: outdoor legend 天機棋聖 telegraphs and requires manual play
 ok 81 - outdoor legend 天機棋聖 telegraphs and requires manual play
   ---
-  duration_ms: 3.386476
+  duration_ms: 0.642248
   type: 'test'
   ...
 # Subtest: outdoor legend 墜星巨神 telegraphs and requires manual play
 ok 82 - outdoor legend 墜星巨神 telegraphs and requires manual play
   ---
-  duration_ms: 0.583374
+  duration_ms: 0.553094
   type: 'test'
   ...
 # Subtest: outdoor legend 赤月吞日 telegraphs and requires manual play
 ok 83 - outdoor legend 赤月吞日 telegraphs and requires manual play
   ---
-  duration_ms: 0.705404
+  duration_ms: 2.648927
   type: 'test'
   ...
 # Subtest: outdoor legend 屠城魔將・斷罪 telegraphs and requires manual play
 ok 84 - outdoor legend 屠城魔將・斷罪 telegraphs and requires manual play
   ---
-  duration_ms: 0.925758
+  duration_ms: 0.658533
   type: 'test'
   ...
 # Subtest: outdoor legend 黃泉獵頭人 telegraphs and requires manual play
 ok 85 - outdoor legend 黃泉獵頭人 telegraphs and requires manual play
   ---
-  duration_ms: 1.063983
+  duration_ms: 0.588628
   type: 'test'
   ...
 # Subtest: outdoor legend 無名劍客 telegraphs and requires manual play
 ok 86 - outdoor legend 無名劍客 telegraphs and requires manual play
   ---
-  duration_ms: 1.034269
+  duration_ms: 1.006094
   type: 'test'
   ...
 # Subtest: outdoor legend 貪食寶箱・饕餮 telegraphs and requires manual play
 ok 87 - outdoor legend 貪食寶箱・饕餮 telegraphs and requires manual play
   ---
-  duration_ms: 1.004127
+  duration_ms: 1.846098
   type: 'test'
   ...
 # Subtest: outdoor legend 影盟主 telegraphs and requires manual play
 ok 88 - outdoor legend 影盟主 telegraphs and requires manual play
   ---
-  duration_ms: 2.838313
+  duration_ms: 0.911412
   type: 'test'
   ...
 # Subtest: failed extraction loses only unbanked loot; banking is idempotent
 ok 89 - failed extraction loses only unbanked loot; banking is idempotent
   ---
-  duration_ms: 2.028475
+  duration_ms: 3.720048
   type: 'test'
   ...
 # Subtest: built fort 1 has a walkable route to the throne after breach
 ok 90 - built fort 1 has a walkable route to the throne after breach
   ---
-  duration_ms: 5.909225
+  duration_ms: 5.440465
   type: 'test'
   ...
 # Subtest: built fort 2 has a walkable route to the throne after breach
 ok 91 - built fort 2 has a walkable route to the throne after breach
   ---
-  duration_ms: 6.495081
+  duration_ms: 11.508306
   type: 'test'
   ...
-# (node:15115) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:31867) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
 # Subtest: two mobile browsers can enter, chat, move and use guest controls
 ok 92 - two mobile browsers can enter, chat, move and use guest controls
   ---
-  duration_ms: 4067.95838
+  duration_ms: 9898.19338
   type: 'test'
   ...
 1..92
@@ -620,5 +620,5 @@ ok 92 - two mobile browsers can enter, chat, move and use guest controls
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 5178.839194
+# duration_ms 10992.113447
 exit=0

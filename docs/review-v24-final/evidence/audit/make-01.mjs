@@ -1,6 +1,7 @@
 // 產生 01_EXECUTIVE_SUMMARY.md 及 FINAL_REVIEW_V24.md。數字取自 data/ 及 11 的總表，不是人手填寫。
 import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
 import {first} from './road-a.mjs'
+import {friend,hundred,near} from './mp-days.mjs'
 const D=n=>JSON.parse(readFileSync(new URL('../data/'+n,import.meta.url),'utf8')),A=D('audit-score.json'),B=D('bug-count.json'),G=D('score-25.json'),N=D('features.json'),V0=D('verify-24.1.json').總計,V1=D('trial/verify-24.1.json').總計,C=D('35-cost-model.json').rows
 const pc=n=>Math.round(n)+'%',ver=k=>A.table.find(t=>t.name===k),usd=n=>{const r=C.find(x=>x.高峰在線===n);return [r.改造後每月USD,r.改造後每月HKD].map(x=>x.toLocaleString('en-US'))}
 const road=readFileSync(new URL('../../11_ROAD_TO_V30.md',import.meta.url),'utf8'),R=v=>{const m=road.match(new RegExp(`\\| \\[${v.replace('.','\\.')}\\]\\(#[^)]+\\) \\| ([^|]+) \\| \\*\\*([\\d.]+)\\*\\* \\| ([^|]+) \\| ([^|]+) \\| ([^|]+) \\| ([^|]+) \\| ([^|]+) \\|`));if(!m)throw Error('11 沒有 '+v);return {name:m[1].trim(),must:+m[2],should:m[3].trim(),later:m[4].trim(),total:m[5].trim(),art:m[6].trim(),feel:m[7].trim()}}
@@ -36,7 +37,7 @@ ${common}
 | 有多少問題？ | **${B.total} 個**：P0 ${L.P0.count}、P1 ${L.P1.count}、P2 ${L.P2.count}、P3 ${L.P3.count}。修復約 ${B.days} 人日 | [03](03_BUG_REPORT.md) |
 | 好不好玩？ | 25 項平均 **${G.平均}**／10。爽感 ${G.爽感}，遊戲性 ${G.遊戲性} | [04](04_GAMEPLAY_REVIEW.md) |
 | 可以玩多久？ | 有新鮮感約 3.7 至 4.3 小時；108 關手動全清：戰士 12.1 小時，法師、道士推算 14 至 15 小時；每日玩四十分鐘加一晚掛機，第 ${G.通關日[0]} 日全清 | [04 第 2 節](04_GAMEPLAY_REVIEW.md#2-由第一分鐘到第三十日) |
-| 多人版去到哪裏？ | 技術原型。朋友服約 65 人日，一百人公測約 205 人日 | [09](09_MULTIPLAYER_REVIEW.md) |
+| 多人版去到哪裏？ | 技術原型。朋友服約 ${near(friend)} 人日，一百人公測約 ${near(hundred)} 人日 | [09](09_MULTIPLAYER_REVIEW.md) |
 
 百分比由程式按公開準則計算，逐項資料可以改分重算。四個分數（設計、測試、可玩、營運）有主觀成分，計分方法見 [02 第 2 節](02_VERSION_AUDIT.md#2-計分方法)。
 
@@ -157,8 +158,8 @@ const answers=[
 ['邊十個功能最值得先改善？',improve.join('、').replaceAll('及','同'),'04'],
 ['邊十個新玩法最值得先開發？',top,'10'],
 ['多人版係 MMORPG 定原型？','技術原型。同單機係兩個唔同嘅遊戲，內容同步估計約一成','09'],
-['距離可以同朋友玩幾遠？',`多人部分約 65 人日。連埋 V24.1，最快路線約 ${routeB} 人日`,'09'],
-['距離一百人仲欠乜？','約 205 人日：減流量 96%、正式資料庫、分流、攻城獨立進程、帳號恢復、處分工具、定時備份、私隱政策、連續十四日零事故','09'],
+['距離可以同朋友玩幾遠？',`多人部分約 ${near(friend)} 人日。連埋 V24.1，最快路線約 ${routeB} 人日`,'09'],
+['距離一百人仲欠乜？',`約 ${near(hundred)} 人日：減流量 96%、正式資料庫、分流、攻城獨立進程、帳號恢復、處分工具、定時備份、私隱政策、連續十四日零事故`,'09'],
 ['每月營運幾多錢？',`估算，未計人手：10 人 US$${usd(10)[0]}、50 人 US$${usd(50)[0]}、100 人 US$${usd(100)[0]}（約 HK$${usd(100)[1]}）、1,000 人 US$${usd(1000)[0]}`,'09'],
 ['最大五個技術問題？','掛機死循環；測試驗唔出失效；引擎未模組化；多人角色及服務冇保障；傳輸量太大','01'],
 ['最大五個設計問題？','五條近乎必勝或者冇風險嘅捷徑；成長太快；24 首領得八套招式；神器唔改變玩法；世界同仇人冇後果','01'],
