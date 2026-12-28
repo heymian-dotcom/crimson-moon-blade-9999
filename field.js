@@ -10,6 +10,14 @@ function saveBase(old={}){
  equipped:Array(6).fill(null),forge:[0,0,0,0,0,0],pet:6,skin:old.look??-1,muted:!!old.mute,library:{},quests:{},drops:0,
  first:true,mode:0,cast:0,stats:{},pity:0,legacy:old.wins||0,seen:{},wear:true,bag:[],returnTo:0,rank:0}
 }
+// V17 can switch jobs without moving V18's temporary recycling undo.
+function discardMismatchedUndo(s){
+ const check=(kit,job)=>{
+  if(kit?.recycled?.job!==undefined&&kit.recycled.job!==job)delete kit.recycled
+ }
+ check(s,s.job)
+ for(const job of [0,1,2])check(s.loadouts?.[job],job)
+}
 const qKey=(n,d,h)=> (d?h?'h':'d':'f')+n
 const newQuest=()=>({step:0,count:0,sub:0,bless:[0,0,0],wins:0,done:false,found:[]})
 // Each chapter has a field, dungeon and nightmare throne. Underpowered heroes
@@ -383,6 +391,7 @@ class Adventure{
  constructor(state,notify=()=>{}){
  this.s=state;this.emit=notify;this.clock=0;this.lastHit=-100;this.serial=0
  state.job??=0;state.chosen??=false;state.loadouts??={};state.jobKills??=state.k
+ discardMismatchedUndo(state)
  state.practice??=[0,0,0,0,0];state.autoSkills??=[true,true,true,true,false]
  catalogGear(state);growthPlan(state)
  state.wild??={};recoverBestiary(state);state.relic??=-1;state.revivedAt??=-200

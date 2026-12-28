@@ -109,6 +109,7 @@ const HeroArchive=(()=>{
    need(typeof s.raid==='boolean'&&typeof s.hard==='boolean'&&Number.isFinite(s.seconds))
    need(['gold','jade','k','boss','drops','xp'].every(k=>int(s[k]))&&(!s.hard||s.raid))
    inspect(s)
+   discardMismatchedUndo(s)
    kit(s,s.job)
    if(s.artFocus!==undefined)need(mapOf(s.artFocus,i=>i===-1||int(i,5)))
    if(s.autoArt!==undefined)need(typeof s.autoArt==='boolean')

@@ -98,7 +98,7 @@ node --test tests/{attacks,battle-screen,challenge,equipment,field-kings,guide,o
 node docs/review-v17/evidence/accept-v18.0.cjs
 ```
 
-V18.0 加入 12 項測試後，`npm test` 應通過 115 項，`npm run accept` 應顯示「通過 49／49」。同一個腳本在 V17 只通過 9 項。
+V18.0 加入 13 項測試後，`npm test` 應通過 116 項，`npm run accept` 應顯示「通過 49／49」。同一個腳本在 V17 只通過 9 項。
 
 驗收腳本要有 Playwright 及 Chromium 才會執行瀏覽器檢查。沒有的話，那部分標示「—」，結果不算通過，進度表第 1 項亦不可打勾。
 
@@ -160,6 +160,7 @@ git fetch --unshallow || true
 - **只有上鎖的裝備可以永不賣掉。** 不可把至尊或帶戰技的裝備預設當作上鎖。開紅掉落全部帶戰技，十分鐘就拾到約 290 件（`review-v17/evidence/pk-bag.cjs`）。若全部保留，背包會無限增大，幾小時後存檔就超出雲端上限。
 - **讀檔後，同一件裝備在身上、背包、寶庫是不同物件。** 比較用 `sameEquipment()`，不要用 `===`。改 `lock` 這類欄位，要像 `toggleLock()` 一樣改齊所有副本。
 - **每個職業各有自己的裝備、行囊及寶庫。** 轉職業時由 `changeJob()` 整套換走。任何要隔一段時間才歸還裝備的功能，都要記住是哪個職業，否則會放進另一個職業的行囊。
+- **V17 轉職不會跟着切換 V18 的回收紀錄。** 再用 V18 開啟時，讀檔及備份驗證會清走職業不符的撤銷紀錄。職業相符的紀錄仍要核對裝備和退款金額。
 
 **畫面**
 

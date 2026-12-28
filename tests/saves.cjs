@@ -209,9 +209,35 @@ test('locked and recycled gear round trips with the right job and valid refund',
  assert.equal(await HeroArchive.unpack(await HeroArchive.pack(raw)),raw)
  for(const change of [
   v=>v.bag[0].lock='yes',v=>v.loadouts[0].recycled.gold++,
-  v=>v.loadouts[0].recycled.job=1,v=>v.loadouts[0].recycled.items[0].slot=6
+  v=>v.loadouts[0].recycled.items[0].slot=6
  ]){
   const bad=JSON.parse(raw);change(bad)
   assert.throws(()=>HeroArchive.validate(JSON.stringify(bad)),/invalid/)
  }
+})
+test('wrong-job undo records never block backups or follow the hero through another job change',async()=>{
+ const s=character(),time=Date.now()
+ const item=s.loadouts[0].equipped[0],undo={time,job:0,items:[item],gold:item.power}
+ s.recycled=undo
+ s.loadouts[0].recycled=undo
+ s.loadouts[1].recycled=undo
+ const raw=JSON.stringify(s),expected=JSON.parse(raw)
+ delete expected.recycled
+ delete expected.loadouts[1].recycled
+ assert.deepEqual(HeroArchive.validate(raw),expected)
+ const file=await HeroArchive.pack(raw)
+ const g=new Adventure(JSON.parse(await HeroArchive.unpack(file)))
+ assert.equal(g.s.recycled,undefined)
+ assert.equal(g.s.loadouts[1].recycled,undefined)
+ assert.deepEqual(g.s.loadouts[0].recycled,undo)
+ assert.equal(g.s.gold,s.gold)
+ const {browser}=await service(),client=browser(origin),code=client.newCode()
+ const saved=JSON.stringify(g.s)
+ client.validate(saved)
+ await client.upload(code,null,saved)
+ const restored=new Adventure(client.validate((await client.download(code)).raw))
+ restored.changeJob(1)
+ assert.equal(restored.s.recycled,undefined)
+ restored.changeJob(0)
+ assert.deepEqual(restored.s.recycled,undo)
 })
