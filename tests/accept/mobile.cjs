@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict')
 test('initial transfer and playable controls on four viewports',async t=>{
  const {chromium,webkit}=require('playwright')
- const app=require('child_process').spawn(process.execPath,['docs/review-v17/evidence/browser/server.cjs'],{env:{...process.env,PORT:18492}})
+ const app=require('child_process').spawn(process.execPath,['docs/review-v17/evidence/browser/server.cjs'],{env:{...process.env,PORT:process.env.WEBKIT?18493:18492}})
  t.after(()=>app.kill())
  await require('events').once(app.stdout,'data')
  const browser=await (process.env.WEBKIT?webkit:chromium).launch(process.env.WEBKIT?{}:{executablePath:process.env.CHROMIUM})
@@ -9,7 +9,7 @@ test('initial transfer and playable controls on four viewports',async t=>{
  const p=await browser.newPage({viewport:{width:375,height:667},isMobile:true,hasTouch:true})
  const requests=[]
  p.on('response',r=>requests.push(r.body().then(b=>b.length).catch(()=>0)))
- await p.goto('http://127.0.0.1:18492/')
+ await p.goto('http://127.0.0.1:'+(process.env.WEBKIT?18493:18492)+'/')
  await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&menu==='classes')
  await p.waitForTimeout(600)
  const bytes=(await Promise.all(requests)).reduce((x,y)=>x+y,0)

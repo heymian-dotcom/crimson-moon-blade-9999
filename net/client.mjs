@@ -108,7 +108,8 @@ function asset(file){
  const img=images.get(file)
  return img.naturalWidth?img:null
 }
-const X=x=>w/2+(x-me.px)*u,Y=y=>h/2+(y-me.py)*u*.76
+let camX=0,camY=0
+const X=x=>w/2+(x-camX)*u,Y=y=>h/2+(y-camY)*u*.76
 function ring(c,x,y,r,color,line=2){
  c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.lineWidth=line;c.strokeStyle=color;c.stroke()
 }
@@ -118,6 +119,37 @@ function label(text,x,y,color='#fff2cd'){
 function sprite(file,x,y,size){
  const a=asset(file)
  if(a)ctx.drawImage(a,x-size/2,y-size*.83,size,size*a.height/a.width)
+}
+function scenery(now){
+ const theme=frame.map%6
+ const tree=[4,18,9,22,24,5][theme],shrine=[0,19,14,21,8,17][theme]
+ const tile=asset('a/t'+[1,0,3,6,2,4][theme]),stones=asset('a/t0')
+ if(tile)for(let x=-4;x<=32;x+=4)for(let y=-4;y<=22;y+=4){
+  if(X(x)>w||Y(y)>h||X(x+4)<0||Y(y+4)<0)continue
+  ctx.drawImage(tile,X(x),Y(y),u*4+1,u*3.04+1)
+ }
+ const path=new Path2D()
+ path.moveTo(X(2),Y(3));path.bezierCurveTo(X(10),Y(10),X(18),Y(3),X(23),Y(12))
+ path.lineTo(X(23),Y(15));path.bezierCurveTo(X(17),Y(5),X(10),Y(13),X(1),Y(5))
+ ctx.save();ctx.clip(path);ctx.globalAlpha=.46
+ if(stones)for(let i=0;i<=24;i+=4)for(let j=0;j<=15;j+=4)ctx.drawImage(stones,X(i),Y(j),u*4+1,u*3.04+1)
+ ctx.restore()
+ const shade=ctx.createRadialGradient(w*.45,h*.46,30,w*.5,h*.5,Math.max(w,h)*.66)
+ shade.addColorStop(0,'#00293212');shade.addColorStop(1,'#081117b0');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h)
+ function prop(n,x,y,size){
+  const px=X(x),py=Y(y)
+  if(px<-size*u||px>w+size*u||py<0||py>h+size*u)return
+  ctx.globalAlpha=Math.hypot(x-me.x,y-me.y)<1.7?.35:1
+  sprite('a/a'+n,px,py,u*size);ctx.globalAlpha=1
+ }
+ for(let x=0;x<34;x+=2.25){prop(tree,x,1.4,3.4);prop(tree,x,23,3.4)}
+ for(let y=2;y<23;y+=2){prop(tree,.25,y,3.4);prop(tree,31.8,y,3.4)}
+ prop(shrine,4,4,4.4);prop(23,2.8,5.1,1.2);prop(23,5.3,5.1,1.2)
+ prop(tree,2,9,3.6);prop(tree,11,4,4.6);prop(7,9.5,10.8,2.1);prop(6,20,9,2.5)
+ prop(15,16,10,3.4);prop(25,28,17,2.8);prop(tree,14,18,4.3);prop(10,23,5,1.9)
+ if(frame.map===maps.length-1){ring(ctx,X(16),Y(11),u*3,'#ffb439b0',3);label('赤月王座',X(16),Y(11),'#ffdf89')}
+ ctx.fillStyle=['#ffd07199','#e9fbffab','#bb77f4ab','#ff865a99','#ffe6feaa','#7fe0ffa6'][theme]
+ for(let i=0;i<30;i++)ctx.fillRect((i*197+now*.012)%w,(h+i*371+now*.017)%h,2,2)
 }
 function render(now){
  requestAnimationFrame(render)
@@ -131,9 +163,10 @@ function render(now){
  me.px+=dx*dt*4.6+(me.x+t*dx*4.6-me.px)*.18
  me.py+=dy*dt*4.6+(me.y+t*dy*4.6-me.py)*.18
  ctx.fillStyle='#171917';ctx.fillRect(0,0,w,h)
- const tile=asset('a/t'+[1,0,3,6,2,4][frame.map%6])
- if(tile)for(let x=0;x<32;x+=4)for(let y=0;y<22;y+=4)ctx.drawImage(tile,X(x),Y(y),u*4+1,u*3.04+1)
- ctx.fillStyle='#0e161942';ctx.fillRect(0,0,w,h)
+ const marginX=Math.min(16,w/2/u),marginY=Math.min(11,h/2/u/.76)
+ camX=Math.max(marginX,Math.min(32-marginX,me.px))
+ camY=Math.max(marginY,Math.min(22-marginY,me.py))
+ scenery(now)
  for(const o of frame.loot){ring(ctx,X(o.x),Y(o.y),8,'#f8bc3e',5);label('金',X(o.x),Y(o.y)+4)}
  for(const m of frame.mobs)if(m.wind){
   const x=X(m.target.x),y=Y(m.target.y),r=(m.boss?3.3:1.6)*u
@@ -147,7 +180,7 @@ function render(now){
   ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(x,y,size*.34,size*.105,0,0,7);ctx.fill()
   if(a.guard||a===me||player&&a.id===selected)ring(ctx,x,y-size*.28,size*.5,a.guard?'#98efff':a===me?'#ffe68799':'#ff5441')
   sprite(player?'hero'+(a.job*3+Math.min(2,a.rank||0)):a.boss?'b'+frame.map:'a/m'+((a.id%3+frame.map*3)%36),x,y+Math.sin(now*.006+a.id)*1.6,size)
-  if(player||a.boss)label(a.name||'赤月領主',x,y-size*.9-8,a.red?'#ff6f55':a===me?'#ffdc7c':'#d3edff')
+  if(player||a.boss)label((a.heritage!=null?'元老 · ':'')+(a.name||'赤月領主'),x,y-size*.9-8,a.red?'#ff6f55':a===me?'#ffdc7c':'#d3edff')
   ctx.fillStyle='#291514';ctx.fillRect(x-22,y-size*.9,44,4);ctx.fillStyle=player?'#60e9b9':'#f54936';ctx.fillRect(x-22,y-size*.9,44*a.hp/(a.max||500),4)
  }
  effects=effects.filter(a=>now-a.born<480)
@@ -155,6 +188,21 @@ function render(now){
   const x=X(a.x),y=Y(a.y),q=(now-a.born)/480
   ctx.globalAlpha=1-q;ctx.lineWidth=6;ctx.beginPath()
   ctx.arc(x,y-u*.45,u*(.35+q)*(a.fx==='skill'?2:1),q*4,q*4+(a.fx==='hit'?2.9:6.28))
+  if(a.fx==='skill'||a.fx==='impact'){
+   const size=u*(a.fx==='skill'?2.7:1.9)*(1-q*.45)
+   const source=frame.players.find(v=>v.id===a.id)
+   const from=source?X(source.x):x-size*.6
+   const fromY=source?Y(source.y):y-size*1.7
+   ctx.save();ctx.globalCompositeOperation='lighter'
+   ctx.fillStyle=a.fx==='skill'?'#ffa534':'#ef462d'
+   for(let i=0;i<12;i++){
+    const angle=i*2.3999
+    ctx.fillRect(x+Math.cos(angle)*q*size,y-u*.35+Math.sin(angle)*q*size*.75,5*(1-q),8)
+   }
+   ctx.beginPath();ctx.moveTo(from,fromY-u*.55);ctx.quadraticCurveTo(x+size*.3,y-size*.9,x,y-u*.45)
+   ctx.strokeStyle='#ffc558';ctx.lineWidth=13*(1-q);ctx.stroke();ctx.lineWidth=4;ctx.strokeStyle='#ffffdc';ctx.stroke();ctx.restore()
+   ctx.beginPath();ctx.arc(x,y-u*.4,size*q,0,Math.PI*2)
+  }
   ctx.strokeStyle=a.fx==='impact'?'#f64523':a.fx==='guard'?'#80e8ff':'#ffca62';ctx.stroke()
   if(a.d)label('-'+a.d,x,y-u*(1+q),'#ffdc6f')
  }
@@ -216,5 +264,21 @@ controls.push(()=>{
    action((own?'撤單':'買入')+' #'+o.item+' · '+o.price,own?'withdraw':'buy',{order:o.id})
   }
   button('更新掛單',()=>{send('refresh');$('modal').close()})
+ })
+})
+controls.push(()=>{
+ button('公告與郵件',()=>{
+  dialog('江湖驛站')
+  for(const e of bag.events)line(e.title+(e.kind==='festival'?' · 斬妖加送銀票':''))
+  if(!bag.events.length)line('暫無活動')
+  line('信箱 · 最近 20 封').className='group'
+  for(const m of bag.letters)line(new Date(m.sent).toLocaleDateString()+'　'+m.text)
+  if(!bag.letters.length)line('未收到新信')
+  button('更新',()=>{send('refresh');$('modal').close()})
+  if(!bag.cosmetic){
+   line('開服六十日內，可輸入單機江湖誌提供的紀念碼。只領名銜，不移轉戰力。').className='group'
+   const r=line('','input');r.placeholder='單機紀念碼'
+   button('傳承一次',()=>{send('inherit',{receipt:r.value.trim()});$('modal').close()})
+  }else line('已領元老名銜')
  })
 })

@@ -96,3 +96,11 @@ function oneBlade(){
  }
  draw()
 }
+journeyTabs.push({key:'inheritance',name:'開荒紀念 · 單機傳承',action(k){
+ if(k!=='inheritance')return false
+ const receipt='MOON24-'+S.job+'-'+Math.min(8,G.form)
+ open('開荒紀念','<p>傳承只提供本機測試世界的元老名銜。紀念碼只記錄職業及外觀階段，唔包含角色名、金幣、裝備或存檔密碼。</p><h2>'+receipt+'</h2>'+
+ '<small>由你決定是否在本機測試版的「江湖 → 公告與郵件」輸入。原角色會留在此處。</small>'+
+ (location.hostname==='127.0.0.1'?'<a class="wide" href="http://127.0.0.1:8310/" target="_blank" rel="noopener">本機測試世界</a>':'')+button('journey','返回江湖誌'))
+ return true
+}})

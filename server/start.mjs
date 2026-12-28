@@ -1,11 +1,11 @@
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
-import {mkdirSync} from 'node:fs'
+import {mkdirSync,existsSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {homedir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from 'ws'
-import {MarketStore as Store,Season as World} from './market.mjs'
+import {Operations as Store,LiveWorld as World,snapshot} from './ops.mjs'
 export const home=process.env.WORLD_HOME||homedir()+'/.moon-world'
 export function host({file=':memory:',code=randomUUID(),port=0,live=true}={}){
  const db=new Store(file),world=new World(db)
@@ -14,7 +14,7 @@ export function host({file=':memory:',code=randomUUID(),port=0,live=true}={}){
  const server=createServer(async(req,res)=>{
   const path=req.url.split('?')[0]
   const file=path==='/'?'/net/index.html':path
-  if(!/^\/(net\/(index\.html|client\.mjs|world\.css)|(?:hero|crest|b|a\/[mntg])\d+\.webp|bg\.webp)$/.test(file)||'http://'+req.headers.host!==origin){
+  if(!/^\/(net\/(index\.html|client\.mjs|world\.css)|(?:hero|crest|b|a\/[amntg])\d+\.webp|bg\.webp)$/.test(file)||'http://'+req.headers.host!==origin){
    res.writeHead(404);res.end();return
   }
   try{
@@ -62,6 +62,7 @@ export function host({file=':memory:',code=randomUUID(),port=0,live=true}={}){
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  mkdirSync(home,{recursive:true,mode:0o700})
+ if(existsSync(home+'/world.db'))await snapshot(home+'/world.db',home+'/snapshots/'+Date.now()+'.db')
  const code=process.env.WORLD_CODE||randomUUID().slice(0,8)
  const app=host({code,file:home+'/world.db',port:Number(process.env.PORT||8310)})
  console.log('本機測試　'+await app.ready+'　測試碼 '+code)
