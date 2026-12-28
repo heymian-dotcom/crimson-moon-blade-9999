@@ -11,7 +11,20 @@ const [,,J=0,mode='auto',H=1,seedArg=1]=process.argv,job=+J,hours=+H,jobs=['戰�
 const fix=src=>{const a='(!awaitsKing(n,d,h,q)||canSweep(this.kit,bossNeed(n,d,h)))',b='pending.find(gate=>canSweepGate(this.kit,gate))',c='waitingKings(this.s).some(gate=>canSweepGate(this.kit,gate))'
  for(const x of [a,b,c])if(src.split(x).length!==2)throw Error('修復實驗找不到源碼片段')
  return src.replace(a,'(!awaitsKing(n,d,h,q)||(d||!s.journey||s.journey.chapter>Math.floor(n/6))&&canSweep(this.kit,bossNeed(n,d,h)))').replace(b,'pending.find(gate=>(gate.d||!s.journey||s.journey.chapter>gate.region)&&canSweepGate(this.kit,gate))').replace(c,'waitingKings(this.s).some(gate=>(gate.d||!this.s.journey||this.s.journey.chapter>gate.region)&&canSweepGate(this.kit,gate))')}
-let clock=Date.UTC(2026,11,28,0,0);const E=load({seed:900+job*7+ +seedArg*101,now:()=>clock,patch:process.env.FIX_STALL?fix:null})
+// PLAN=a,b,c[,named|all[:起始:遞增]][,sure]：在記憶體試算新掉落表。a、b、c 是手動時稀有度 2、稀有度 1、普通怪的神裝率。
+//  all＝神器按首領分開保底（預設 8% 起，每次 +4%，第 15 次必得），全部首領都計；named＝同一規則，但地圖頭目不計，只計越境首領及十二首領
+//  sure＝手動打贏越境首領或十二首領，第一件必定是神裝或以上，其餘按上面機率
+const plan=process.env.PLAN?.split(','),table=src=>{const [a,b,c,mode2='',sure]=plan,[rule,base=8,step=4]=mode2.split(':')
+ const swap=(x,y)=>{if(src.split(x).length!==2)throw Error('掉落試算找不到源碼片段：'+x);src=src.replace(x,()=>y)}
+ swap('(idle?.03:.30)','(idle?.03:'+a+')');swap('(idle?.008:.10)','(idle?.008:'+b+')');swap('(roll<.004?5:roll<.034?4:','(roll<.004?5:roll<'+(.004+ +c)+'?4:')
+ if(rule){swap('Relics.victory(this,m.artifact)',"Relics.victory(this,m.artifact,m.legend!=null?'L'+m.legend:m.wild?'W'+m.id:"+(rule==='named'?'null':"'M'+m.id")+')')
+  swap('victory(g,id){','victory(g,id,key=\'K\'){\n  if(key===null)return')
+  swap('if(++j.pity>=6||rnd()<.18){','const tries=j.tries??={},n=tries[key]=(tries[key]||0)+1\n  if(n>=15||rnd()<'+((base-step)/100)+'+'+step/100+'*n){tries[key]=0;')}
+ if(sure){swap('for(let j=0;j<amount;j++)this.drop(m,m.rare?2:m.ghost?1:m.elite)','for(let j=0;j<amount;j++){this.sure=!j&&(m.wild||m.legend!=null);this.drop(m,m.rare?2:m.ghost?1:m.elite)}this.sure=false')
+  swap('(idle?.03:'+a+')','(idle?.03:this.sure?1:'+a+')')}
+ return src}
+const patches=[process.env.FIX_STALL?fix:null,plan?table:null].filter(Boolean)
+let clock=Date.UTC(2026,11,28,0,0);const E=load({seed:900+job*7+ +seedArg*101,now:()=>clock,patch:patches.length?src=>patches.reduce((s,f)=>f(s),src):null})
 const s={...E.saveBase(),chosen:true,job},g=new E.Adventure(s);E.startJourney(s)
 const {dist}=E,marks=[1/60,1/6,.5,1,2,3,4,6,8,10,16,24].filter(h=>h<=hours+1e-9),first={},rows=[]
 let w,deaths=0,kings=0,kingTry=0;const grade=[0,0,0,0,0,0]
@@ -61,4 +74,4 @@ while(i<marks.length){
 console.log('#',jobs[job],mode,hours+' 小時','用時',((Date.now()-start)/1000).toFixed(0)+' 秒','全部掉落（精良→至尊）',grade.join('/'),'尾王',kings,'氣絕',deaths)
 console.log('首次（分鐘）',JSON.stringify(first))
 for(const r of rows)console.log(Object.values(r).join(' | '))
-save(`08-growth-${job}-${mode}-${hours}h${process.env.FIX_STALL?'-fixed':''}.json`,{職業:jobs[job],mode,hours,seed:+seedArg,全部掉落:grade,首次分鐘:first,rows})
+save(`08-growth-${job}-${mode}-${hours}h${process.env.FIX_STALL?'-fixed':''}${plan?'-plan-'+plan.join('-').replaceAll(':','_'):''}${+seedArg>1?'-s'+seedArg:''}.json`,{職業:jobs[job],mode,hours,seed:+seedArg,掉落試算:plan||'無，用目前程式',全部掉落:grade,首次分鐘:first,rows})
