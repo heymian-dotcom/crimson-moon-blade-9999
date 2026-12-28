@@ -352,7 +352,7 @@ RELICS[3]={ name:'渴血指環', slot:3, tag:'blood',
 
 | 檔案 | 改動 |
 | --- | --- |
-| `field.js` | `drop()`、`collect()`、`compute()`、`skill()`、`hit()` 加掛鉤；換裝統一走 `swapIn()` |
+| `field.js` | `drop()`、`collect()`、`compute()`、`skill()`、`hit()` 加掛鉤；玩家換裝走 `swapIn()`，自動換裝走 `letGo()`（見 BUG-03） |
 | `lands.js` | 詞綴表、共鳴表 |
 | `relics.js`（新） | 36 件神器 |
 | `archive.js` | `gear()` 驗證新欄位及範圍 |

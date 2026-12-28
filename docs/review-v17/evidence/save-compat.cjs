@@ -1,7 +1,7 @@
-// Real cross-version saves: play each historical release, then load the result in V17 (and V17 saves in older releases).
+// Real cross-version saves: play each historical release, then load the result in the current code (and current saves in older releases).
 const {execFileSync}=require('child_process'),R=require('path').join(__dirname,'../../..')
 const E=require('./engine.cjs')(99)
-const old=[['首發','7cc89a6'],['六王試煉','2e60fb8'],['野外爭王','e600f3f'],['V12','574478a'],['V13','a4ce073'],['V14','8c079fe'],['V15','51bef6c'],['V16','9167cb1']]
+const old=[['首發','7cc89a6'],['六王試煉','2e60fb8'],['野外爭王','e600f3f'],['V12','574478a'],['V13','a4ce073'],['V14','8c079fe'],['V15','51bef6c'],['V16','9167cb1'],['V17','dcdee24']]
 const show=(c,f)=>{try{return execFileSync('git',['-C',R,'show',c+':'+f],{encoding:'utf8',maxBuffer:1e8,stdio:['ignore','pipe','ignore']})}catch{return ''}}
 const build=c=>{const src=['lands','clans','field','street'].map(n=>show(c,n+'.js')).join('\n');return new Function(src+'\nreturn {Adventure,saveBase}')()}
 for(const [name,c] of old){
@@ -13,11 +13,12 @@ for(const [name,c] of old){
   let v='通過';try{E.HeroArchive.validate(raw)}catch(e){v='❌ '+e.message}
   const n=new E.Adventure(JSON.parse(raw)),a={lv:n.s.level,gold:n.s.gold,k:n.s.k,eq:n.s.equipped.filter(Boolean).map(o=>o.power).join('/')}
   for(let i=0;i<600;i++)n.update(.1)
-  line.push('舊檔→V17 驗證',v,'等級/裝備保留',a.lv===b.lv&&a.k===b.k&&a.eq===b.eq?'✓':'❌ '+JSON.stringify([b,a]),'金幣',b.gold+'→'+a.gold,'再玩一分鐘',Number.isFinite(n.rating)?'✓':'❌')
+  line.push('舊檔→現行 驗證',v,'等級/裝備保留',a.lv===b.lv&&a.k===b.k&&a.eq===b.eq?'✓':'❌ '+JSON.stringify([b,a]),'金幣',b.gold+'→'+a.gold,'再玩一分鐘',Number.isFinite(n.rating)?'✓':'❌')
   // rollback: V17 save opened by the older engine
   const s17=E.saveBase(),g17=new E.Adventure(s17);s17.chosen=true;g17.changeJob(1);g17.auto=1;for(let i=0;i<3000;i++)g17.update(.1)
   for(let slot=0;slot<6;slot++)g17.collect({g:{job:1,set:23,slot,grade:5,rank:70,mod:1,sigil:3,power:900},gold:0,jade:0,xp:0,pk:true})
-  try{const o=new O.Adventure(JSON.parse(JSON.stringify(s17)));for(let i=0;i<300;i++)o.update(.1);line.push('｜回退 V17 檔→舊版',Number.isFinite(o.rating)?'✓':'❌ NaN')}catch(e){line.push('｜回退 V17 檔→舊版','❌',String(e.message).slice(0,60))}
+  if(s17.bag[0])s17.bag[0].lock=true // a field that older releases do not know
+  try{const o=new O.Adventure(JSON.parse(JSON.stringify(s17)));for(let i=0;i<300;i++)o.update(.1);line.push('｜現行檔→舊版',Number.isFinite(o.rating)?'✓':'❌ NaN')}catch(e){line.push('｜現行檔→舊版','❌',String(e.message).slice(0,60))}
  }catch(e){line.push('ERR',String(e.message).slice(0,90))}
  console.log(line.join(' '))
 }

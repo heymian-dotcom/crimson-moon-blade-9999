@@ -2,6 +2,7 @@
 .gitignore
 .netlify
 tests
+docs
 README.md
 
 node_modules

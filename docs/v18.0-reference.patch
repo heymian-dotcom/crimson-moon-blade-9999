@@ -1,0 +1,635 @@
+diff --git a/README.md b/README.md
+index 04f32ab..c07ef09 100644
+--- a/README.md
++++ b/README.md
+@@ -12,7 +12,7 @@
+ 
+ - **開紅**　返到野外，撳搖桿上方「開紅」，可以直接追擊畫面上嘅電腦玩家，或者自己點人。開紅會停掛機。同門同隊友受保護。開紅連結只會顯示確認頁。
+ - **行會混戰**　敵人會叫同會追兵分批殺到。撳「召援」叫最多四個同門，未入會可以叫兩名散人。撳「集火」圍攻你鎖定嘅人，或者撳「護駕」叫兄弟跟身。撳「戰況」可以睇掉落同轉目標。
+-- **戰利品**　七秒內親手連斬可以重置身法同加 20 點怒氣。三連斬起同擊敗復仇首領必爆至尊。敵會有可用人手先會派出首領。跌落地嘅裝會自動執，PK 裝備可帶其他系列嘅戰技。背包上限 40 件，滿袋會回收最舊一件。
++- **戰利品**　七秒內親手連斬可以重置身法同加 20 點怒氣。三連斬起同擊敗復仇首領必爆至尊。敵會有可用人手先會派出首領。跌落地嘅裝會自動執，PK 裝備可帶其他系列嘅戰技。背包上限 40 件，滿袋會賣掉最低階一件，上鎖嘅唔會賣。
+ - **失裝**　清場後仍然開紅。撳「收刀」恢復和平，交戰中要等四秒。畀敵會玩家擊敗會跌一件身上裝備。同一職業親手擊敗對方可以追返一件，或者撳「行會 → 失裝追討」用 500 金幣贖返。有失裝時，自動升級會為呢個職業保留最少 500 金幣。
+ - **換裝**　武器、頭盔、護甲、戒指、羽翼同戰佩各有一個被動。換裝會改變武器、翼、光環同技能特效。去「神裝 → 試招」可以睇六招示範。撳一件穿戴緊嘅裝備綁定主動技，亦可以自動揀最強。右邊戰技掣或鍵盤 V 施放，切換共用冷卻。掛機戰技可以獨立開關，原有大王手動門檻照常生效。
+ - **戰技**　劍雨貫穿、冰封控場、噬魂回血、天火燒地、雙影追斬、雷刑連鎖。綁定神裝或至尊，出招後會額外獲得斬決、冰甲、血契、炎心、影步或奔雷。戰技掣下方會顯示增益倒數。裝備達到 450 戰力、30 階或鍛造加星數合計 24 時，神裝同至尊戰技升多一階，最高七階。
+@@ -149,7 +149,7 @@
+ 
+ ## iPhone 同存檔
+ 
+-用 iPhone 相機掃下面嘅 QR Code，就可以喺 Safari 開遊戲。想下次快啲進入，可以喺分享選單揀「加入主畫面」。
++用 iPhone 相機掃下面嘅 QR Code，就可以喺 Safari 開遊戲。想下次快啲進入，可以喺分享選單揀「加入主畫面」。主畫面版同 Safari 分開儲存，加入之前先喺遊戲「存檔」建立雲端存檔，再喺主畫面版輸入讀檔碼。Safari 七日冇開過遊戲亦可能清除進度，建議一開始就建立雲端存檔。
+ 
+ <a href="https://heymian-dotcom.github.io/crimson-moon-blade-9999/"><img src="play-qr.png" width="186" height="186" alt="掃碼玩赤月斬魂"></a>
+ 
+diff --git a/archive.js b/archive.js
+index 8a09f89..e35b42d 100644
+--- a/archive.js
++++ b/archive.js
+@@ -49,7 +49,7 @@ const HeroArchive=(()=>{
+    const response=await fetch(api,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+     headers:{'Content-Type':'application/json'},body,signal:abort.signal,keepalive:urgent&&body.length<=60000})
+    if(response.status===413)throw Error('size')
+-   if(response.status===429)throw Error('rate')
++   if(response.status===429)throw Error((await response.json().catch(()=>null))?.error==='quota'?'quota':'rate')
+    if(!response.ok)throw Error('offline')
+    const r=await response.json()
+    if(r.status==='same'&&payload.op==='read'&&payload.revision)return null
+diff --git a/clans.js b/clans.js
+index d6148b0..b0152ed 100644
+--- a/clans.js
++++ b/clans.js
+@@ -253,9 +253,11 @@ class Fellowship{
+  if(!free)s.gold-=500
+  this.data.loot.splice(index,1)
+  let m=v.gear,i=itemId(m)
+- if(!s.library[i]||s.library[i].power<m.power)s.library[i]=m
++ const previous=s.library[i]
++ if(!previous||previous.power<m.power)s.library[i]=m
+  if(!s.equipped[m.slot])s.equipped[m.slot]=m
+- else{s.bag.unshift(m);if(s.bag.length>40)s.gold+=s.bag.pop().power}
++ else s.bag.unshift(m)
++ letGo(s,previous)
+  this.g.rerate();this.log('取回 '+itemLabel(m))
+  }
+  walk(v,p,range,dt,speed){
+diff --git a/crown-paint.js b/crown-paint.js
+index dc111cb..2b98e0f 100644
+--- a/crown-paint.js
++++ b/crown-paint.js
+@@ -487,9 +487,9 @@ class CrownPainter extends Painter{
+    const a=this.stamp
+    a.age+=dt
+    c.save();c.globalAlpha=clamp((.83-a.age)*2.8,0,1)
+-   c.shadowBlur=10;c.shadowColor='#ca1403'
+    const y=Math.min(h-u*.69-5,mid.y+v*(4.66-a.age*.37))
+-   this.label(a.text,mid.x,y,a.color,clamp(u*(a.small?.57:.79+.25*Math.exp(-11*a.age)),20,65))
++   const size=clamp(u*(a.small?.57:.79+.25*Math.exp(-11*a.age)),20,65)
++   this.halo(a.text,mid.x,y,size,'#ca1403');this.label(a.text,mid.x,y,a.color,size)
+    c.restore()
+    if(a.age>.83)this.stamp=null
+   }
+diff --git a/field-effects.js b/field-effects.js
+index 44eaebc..caca8e5 100644
+--- a/field-effects.js
++++ b/field-effects.js
+@@ -107,11 +107,10 @@ function fieldFront(v,f){
+   const x=q.x,y=q.y-u*.86-(1-p*p)*3.77*u
+   v.light(x,y,1.62*u,'#ffcb68')
+   z.projectile(5,x,y,3.7*u,Math.PI/2,.97)
+-  ctx.strokeStyle='#fff1be';ctx.lineWidth=1.65;ctx.shadowBlur=6;ctx.shadowColor='#f29cff'
+   for(let n=0;n<3;n++){
+    ctx.beginPath();ctx.moveTo(x,y)
+    for(let j=1;j<13;j++)ctx.lineTo(x+u*(Math.sin(n*3+g.clock*13+j*9)*.33+(n-1)*j*.034),y-j*u*.76)
+-   ctx.stroke()
++   for(const [w,color] of [[7,'#f29cff48'],[1.65,'#fff1be']]){ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke()}
+   }
+  }else if(c.k==='claw'&&p>0){
+   ctx.translate(o.x,o.y-.5*u);ctx.scale(u,v.v);ctx.rotate(sweepAngle(c,p))
+diff --git a/field.js b/field.js
+index fc5d0a4..6a5be2c 100644
+--- a/field.js
++++ b/field.js
+@@ -55,12 +55,35 @@ const canSweepGate=(kit,gate)=>canSweep(kit,bossNeed(gate.n,gate.d,gate.h))
+ const cost=l=>80+l*16
+ const itemId=g=>g.set*6+g.slot
+ const sameEquipment=(a,b)=>!!a&&!!b&&['set','slot','power','rank','grade','mod','sigil'].every(k=>a[k]===b[k])
+-// The normal library has one copy per set and slot. Keep displaced PK rolls
+-// with a different skill accessible in the same inventory as other trophies.
+-function saveVariant(s,old){
+- if(old?.sigil==null||sameEquipment(s.library[itemId(old)],old)||s.bag.some(v=>sameEquipment(v,old)))return
+- s.bag.unshift(old)
+- if(s.bag.length>40)s.gold+=s.bag.pop().power
++// An item leaves the save only by being sold for gold, and a locked item never does.
++const owns=(s,g)=>[...s.equipped,...s.bag,...Object.values(s.library)].some(v=>sameEquipment(v,g))
++const cheaper=(a,b)=>a.grade-b.grade||(a.sigil!=null)-(b.sigil!=null)||a.power-b.power
++// Loot. The bag holds 40: above that the lowest grade is sold first, on a tie a piece
++// without an art, then the weakest. Two at most, so a bag above 40 shrinks slowly.
++// Every open-PK drop carries an art, so arts cannot be exempt: the save would never stop growing.
++function stash(s,g){
++ if(s.bag.some(v=>sameEquipment(v,g))){s.gold+=g.power;return}
++ s.bag.unshift(g)
++ for(let n=0;n<2&&s.bag.length>40;n++){
++  const spare=s.bag.filter(v=>!v.lock)
++  if(!spare.length)return
++  const worst=spare.reduce((a,b)=>cheaper(b,a)<=0?b:a)
++  s.bag.splice(s.bag.indexOf(worst),1);s.gold+=worst.power
++ }
++}
++// Replaced by the game itself: a locked piece or an art goes to the bag as loot, the rest become gold.
++function letGo(s,g){
++ if(!g||owns(s,g))return
++ if(g.lock||g.sigil!=null)stash(s,g);else s.gold+=g.power
++}
++// Replaced by the player: the old piece always goes back to the bag, even a full one.
++function swapIn(s,g){
++ const old=s.equipped[g.slot]
++ if(sameEquipment(g,old))return
++ const i=s.bag.findIndex(v=>sameEquipment(v,g))
++ if(i>=0)s.bag.splice(i,1)
++ s.equipped[g.slot]=g
++ if(old&&!owns(s,old))s.bag.unshift(old)
+ }
+ const itemLabel=g=>gearTitle(g)+'・'+Masks[g.mod]
+ const gearImg=g=>g.set<6?'a/g'+((g.job||0)*36+itemId(g)):
+@@ -1096,16 +1119,16 @@ class Adventure{
+  soul[g.slot]+=g.grade+1
+  const next=soulRank(soul[g.slot]),up=next>prev
+  const previous=s.library[id]
+- if(!previous||previous.power<g.power){
+-  s.library[id]=g
+-  if(!sameEquipment(old,previous))saveVariant(s,previous)
+- }
+- if(s.wear&&(!old||old.power<g.power)){
+- saveVariant(s,old)
+- s.equipped[g.slot]=g;this.rerate();this.emit('loot',{g,wear:true,increase:this.resolve-before})
++ const better=!previous||previous.power<g.power,wear=s.wear&&(!old||old.power<g.power)
++ if(better)s.library[id]=g
++ if(wear)s.equipped[g.slot]=g
++ if(better)letGo(s,previous)
++ if(wear&&!sameEquipment(old,previous))letGo(s,old)
++ if(wear){
++ this.rerate();this.emit('loot',{g,wear:true,increase:this.resolve-before})
+  }else{
+  this.rerate()
+- if(!s.wear||o.pk||o.trophy){s.bag.unshift(g);if(s.bag.length>40){const gone=s.bag.pop();s.gold+=gone.power}}
++ if(!s.wear||o.pk||o.trophy)stash(s,g)
+  else{s.gold+=g.power;s.jade+=g.grade>=3?2:0}
+  if(g.grade>=4)this.emit('loot',{g,wear:false,stored:!s.wear||o.pk||o.trophy})
+  }
+diff --git a/index.html b/index.html
+index 900cf8d..cba436d 100644
+--- a/index.html
++++ b/index.html
+@@ -76,7 +76,7 @@
+ <div id="shade" hidden><article id="panel"></article></div>
+ <div id="splash"><h1>赤月斬魂</h1><span>戰 士　法 師　道 士</span><div><i id="loaded"></i></div><small>正在開啟赤月大陸</small></div>
+ </main>
+-<script src="battle-screen.js?v=17"></script>
++<script src="rescue.js?v=17"></script><script src="battle-screen.js?v=17"></script>
+ <input id="saveFile" type="file" accept=".json,application/json" hidden>
+ <section id="tabLock" role="dialog" aria-modal="true" hidden>
+  <div><h2>遊戲喺另一個視窗開緊</h2><p id="rescueNote">呢個視窗已暫停，避免蓋過最新存檔。可以先匯出呢一頁嘅進度。</p>
+diff --git a/netlify/functions/game-save.mjs b/netlify/functions/game-save.mjs
+index 9ff0c4c..bec871e 100644
+--- a/netlify/functions/game-save.mjs
++++ b/netlify/functions/game-save.mjs
+@@ -10,7 +10,27 @@ export const config={
+  rateLimit:{windowLimit:45,windowSize:60,aggregateBy:['ip']}
+ }
+ 
+-export async function handleSave(request,openStore){
++// Mobile networks put many players behind one address, so keep this generous.
++const newSlotsPerDay=60
++// One phone or household holds a whole IPv6 /64, so count that as one address.
++function network(ip){
++ if(ip.includes('.'))return ip.slice(ip.lastIndexOf(':')+1)
++ if(!ip.includes(':'))return ip
++ const [a,b='']=ip.split('::'),head=a.split(':').filter(Boolean),tail=b.split(':').filter(Boolean)
++ return [...head,...Array(Math.max(0,8-head.length-tail.length)).fill('0'),...tail].slice(0,4).map(v=>parseInt(v,16).toString(16)).join(':')
++}
++// Count new slots per network and day. Only a hash that changes daily is kept.
++async function allowNew(db,ip){
++ const day=new Date().toISOString().slice(0,10),key='quota-'+day+'-'+createHash('sha256').update(day+network(ip)).digest('hex')
++ for(let i=0;i<12;i++){
++  const old=await db.getWithMetadata(key,{type:'json'}),n=old?.data.n||0
++  if(n>=newSlotsPerDay)return false
++  if((await db.setJSON(key,{n:n+1},old?{onlyIfMatch:old.etag}:{onlyIfNew:true})).modified)return true
++ }
++ return false
++}
++
++export async function handleSave(request,openStore,ip=''){
+  const origin=request.headers.get('origin')
+  if(!origins.has(origin))return new Response(null,{status:403})
+  const headers={
+@@ -53,10 +73,11 @@ export async function handleSave(request,openStore){
+   // Two tabs may have read the same revision before either one writes.
+   if((old?.data.revision??null)!==revision)return reply({status:'conflict'})
+   if(old&&!old.etag)return reply({error:'storage'},503)
++  if(!old&&ip&&!await allowNew(db,ip))return reply({error:'quota'},429)
+   const next={revision:randomUUID(),when:Date.now()}
+   const result=await db.setJSON(slot,{...next,box},old?{onlyIfMatch:old.etag}:{onlyIfNew:true})
+   return reply(result.modified?{status:'ok',...next}:{status:'conflict'})
+  }catch{return reply({error:'storage'},503)}
+ }
+ 
+-export default request=>handleSave(request,()=>getStore({name:'hero-saves',consistency:'strong'}))
++export default (request,context)=>handleSave(request,()=>getStore({name:'hero-saves',consistency:'strong'}),context.ip)
+diff --git a/outland-ui.js b/outland-ui.js
+index a7d6c51..f5f2190 100644
+--- a/outland-ui.js
++++ b/outland-ui.js
+@@ -140,7 +140,7 @@ function bookAction(k,i,z){
+   case 'wearRelic':if(S.library[i]){equip(S.library[i]);showRelic(i,S.job)}break
+   case 'wearSuit':
+    if(relicSlots.every(n=>S.library[i*6+n])){
+-    S.equipped=relicSlots.map(n=>S.library[i*6+n])
++    for(const n of relicSlots)swapIn(S,S.library[i*6+n])
+     G.rerate();preload();sound('block');gear()
+    }
+    break
+diff --git a/paint.js b/paint.js
+index 1843fef..f83a198 100644
+--- a/paint.js
++++ b/paint.js
+@@ -190,6 +190,10 @@ class Painter{
+  if(bg){let w=c.measureText(text).width+12;c.fillStyle='#090910a8';c.fillRect(x-w/2,y-sz*.72,w,sz*1.5)}
+  c.lineJoin='round';c.strokeStyle='#110804';c.lineWidth=sz*.23;c.strokeText(text,x,y);c.fillStyle=color;c.fillText(text,x,y)
+  }
++ halo(text,x,y,sz,color){
++ const c=this.c;c.font='bold '+Math.round(sz)+'px "PingFang TC","Noto Sans CJK TC",sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
++ c.strokeStyle=color+'40';c.lineWidth=sz*.62;c.strokeText(text,x,y);c.strokeStyle=color+'80';c.lineWidth=sz*.42;c.strokeText(text,x,y)
++ }
+  ellipse(x,y,w,h,color,stroke='',width=1){
+  const c=this.c;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);if(color){c.fillStyle=color;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
+  }
+@@ -736,7 +740,7 @@ class Painter{
+   labels.push({x:a.x+x,y:a.y+y,half,sz})
+  }
+  c.translate(x,y);c.rotate(-.10)
+- if(f.big){c.shadowBlur=8;c.shadowColor='#c02900';let z=1+.22*Math.sin(Math.min(1,p*4)*Math.PI);c.scale(z,z)}
++ if(f.big){let z=1+.22*Math.sin(Math.min(1,p*4)*Math.PI);c.scale(z,z);this.halo(f.text,0,0,sz,'#c02900')}
+  this.label(f.text,0,0,f.col,sz)
+  }else if(f.mode==='breath'){
+  const dx=(f.sx-f.x)*u,dy=(f.sy-f.y)*this.v,len=Math.hypot(dx,dy)
+@@ -825,7 +829,7 @@ class Painter{
+  grad.addColorStop(0,tone.edge+'00');grad.addColorStop(1,tone.hue+'a8')
+  c.fillStyle=grad;c.beginPath();c.moveTo(-p*f.reach*u,0);c.lineTo(0,-u*.56);c.lineTo(0,u*.56);c.fill()
+  }
+- c.fillStyle=tone.shine;c.shadowColor=tone.edge;c.shadowBlur=10;c.beginPath();c.moveTo(0,-1.4*u);c.quadraticCurveTo(1.5*u,0,0,1.4*u);c.quadraticCurveTo(.8*u,0,0,-1.4*u);c.fill()
++ for(const [z,color] of [[1.2,tone.edge+'38'],[1.09,tone.edge+'66'],[1,tone.shine]]){c.fillStyle=color;c.beginPath();c.moveTo(0,-1.4*u*z);c.quadraticCurveTo(1.5*u*z,0,0,1.4*u*z);c.quadraticCurveTo(.8*u/z,0,0,-1.4*u*z);c.fill()}
+  }else if(f.mode==='spark'){
+  c.strokeStyle=tone.shine;c.lineWidth=2.3;c.beginPath();c.moveTo(f.dx*u*p,(f.dy*p-.5)*u);c.lineTo(f.dx*u*(p+.13),(f.dy*(p+.13)-.5)*u);c.stroke()
+  }else if(f.mode==='meteor'){
+@@ -837,15 +841,16 @@ class Painter{
+  if(f.ult)c.globalAlpha*=.74
+  c.scale(f.side,f.flip?-1:1);c.translate(0,-u*.36);c.rotate(f.a-.86+1.6*p);c.globalCompositeOperation=f.ult?'source-over':'lighter'
+  let r=u*(1.16+p*(1.13+lv*.1))*(f.ult?1.72:f.echo?.84:1)
+- c.shadowColor=tone.edge;c.shadowBlur=f.peer?0:f.ult?3:7
++ if(!f.peer){c.fillStyle=tone.edge+'50';c.beginPath();c.moveTo(0,-r*.86);c.bezierCurveTo(1.47*r,-r*.66,1.42*r,r*.71,-.7*r,r*.82);c.bezierCurveTo(.93*r,r*.44,1.16*r,-r*.46,0,-r*.86);c.fill()}
+  if(lv>0)for(let j=0;j<lv*2;j++)this.flare(Math.cos(.7-j*.3)*r,Math.sin(.7-j*.3)*r,u*.098,tone.shine)
+  for(let color of [tone.edge,tone.hue,tone.shine]){
+  c.fillStyle=color;c.beginPath();c.moveTo(0,-r*.79);c.bezierCurveTo(1.36*r,-r*.6,1.31*r,r*.65,-.65*r,r*.75);c.bezierCurveTo(.98*r,r*.49,1.23*r,-r*.51,0,-r*.79);c.fill();c.scale(.95,1)
+  }
+  }else if(f.mode==='ring')this.ellipse(0,0,u*2.6*p,u*1.8*p,'',f.col,u*.108*(1-p))
+  else if(f.mode==='bolt'){
+- c.shadowColor='#bd71ff';c.shadowBlur=20;c.strokeStyle='#f6ecff';c.lineWidth=4;c.beginPath();c.moveTo(0,0)
+- for(let i=1;i<24;i++)c.lineTo((rnd()-.5)*u*1.4,-i*u*.8);c.stroke()
++ c.beginPath();c.moveTo(0,0)
++ for(let i=1;i<24;i++)c.lineTo((rnd()-.5)*u*1.4,-i*u*.8)
++ for(const [w,color] of [[24,'#bd71ff30'],[12,'#bd71ff66'],[4,'#f6ecff']]){c.lineWidth=w;c.strokeStyle=color;c.stroke()}
+  }else if(f.mode==='dead')this.img(f.key,0,0,f.w*u,false,1-p)
+  c.restore()
+  }
+diff --git a/play.js b/play.js
+index e3a085c..66980d3 100644
+--- a/play.js
++++ b/play.js
+@@ -1,7 +1,9 @@
+ 'use strict'
+ const $=id=>document.getElementById(id),el=(id,v)=>{if($(id).textContent!==String(v))$(id).textContent=v},html=(id,v)=>$(id).innerHTML=v
+ const fmt=n=>Math.floor(n).toLocaleString('en-US'),key='crimson-six-v2',duration=t=>Math.floor(t/3600)+' 時 '+Math.floor(t%3600/60)+' 分'
+-let storeOK=true
++let storeOK=true,broken=false,durable=false,owed=null
++// A home-screen web app on iOS keeps its own storage, apart from Safari.
++const standalone=navigator.standalone===true||!!window.matchMedia?.('(display-mode: standalone)').matches
+ if(!drill)SaveDesk.init(key)
+ function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{storeOK=false;return null}}
+ function loadHero(){
+@@ -46,12 +48,14 @@ function snapshot(){
+  if(G.contest)saveLord(G.contest)
+  S.pendingDrops=G.pickups.map(o=>({...o}))
+  S.pos=G.social.war?.returnPos||G.social.duel?.returnPos||{seed:G.land.seed,x:G.hero.x,y:G.hero.y}
+- S.away={time:Date.now(),mode:menu&&menu!=='vault'||crownFight||G.contest||G.hunting||G.social.war||G.social.duel?0:G.idleMode}
++ const manual=crownFight||G.contest||G.hunting||G.social.war||G.social.duel||G.social.street?.red
++ S.away=owed?{...owed}:{time:Date.now(),mode:manual?0:G.idleMode}
+  return JSON.stringify(G.expedition?{...S,...G.expedition.home}:S)
+ }
+ function save(urgent=false){
+- if(drill||!S.chosen||settling||['away','working','vault'].includes(menu)||!SaveDesk.ownsTab())return
++ if(broken||drill||!S.chosen||settling||['away','working','vault'].includes(menu)||!SaveDesk.ownsTab())return
+  SaveDesk.persist(snapshot(),urgent)
++ if(!durable){durable=true;navigator.storage?.persist?.().catch(()=>{})}
+ }
+ function initSound(){
+  if(S.muted||document.hidden)return
+@@ -144,7 +148,9 @@ function push(k,z){
+  case 'message':toast(z);break
+  case 'loot':
+  line((z.wear?'穿戴 ':z.stored?'拾取 ':'回收 ')+Qual[z.g.grade]+'・'+itemLabel(z.g)+(z.increase?'　神裝值 +'+z.increase:''),Colors[z.g.grade])
+- if(z.wear&&z.g.slot===0)preload();if(z.wear||z.g.grade===5)sound('loot');break
++ if(z.wear&&z.g.slot===0)preload();if(z.wear||z.g.grade===5)sound('loot')
++ if(S.bag.length>=40&&!S.bagHint){S.bagHint=true;toast('行囊已滿，之後會自動回收品階最低嗰件。想留低就去行囊上鎖',6)}
++ break
+  case 'level':line('突破至 Lv.'+z,'#82ffd8');sound(k);break
+  case 'cut':case 'block':case 'lightning':case 'ultimate':case 'dash':sound(k);break
+  case 'clear':if(crownFight)break;stockRoamer(G);save();if(!G.auto)victory();else line('已通關 '+z+'　靈玉 +60');break
+@@ -270,7 +276,8 @@ function close(){
+  if(menu==='vault')SaveDesk.dismiss()
+  if(!S.chosen){classScreen();return}
+  showcase=null;stage=null;$('shade').classList.remove('outlands','journal','vault');$('shade').classList.toggle('fitting',false);$('shade').classList.toggle('royal',false)
+- $('shade').classList.toggle('choose',false);menu='';$('shade').hidden=true;last=performance.now();hud(0);save()
++ $('shade').classList.toggle('choose',false);menu='';$('shade').hidden=true;last=performance.now();hud(0)
++ if(owed)resume();else save()
+ }
+ const button=(op,name,cl='wide')=>'<button data-op="'+op+'" class="'+cl+'">'+name+'</button>'
+ const main=(op,name)=>button(op,name,'wide main')
+@@ -283,10 +290,10 @@ function classScreen(id=S.job,skill=id?2:0){
+  let cls=Jobs[id]
+  menu='classes';resetInputs();$('shade').hidden=false;$('shade').classList.toggle('choose',true)
+  html('panel',(S.chosen?'<button class="close" data-op="close" aria-label="關閉">×</button>':'')+
+- '<div class="brand">赤月斬魂</div><h1 class="chooseTitle">選擇職業</h1><div id="roleCards">'+Jobs.map((j,i)=>
++ (!S.chosen&&standalone?'<button class="main" data-op="vault">由 Safari 搬進度過來<small class="block">主畫面版同 Safari 分開儲存，用讀檔碼就可以接返</small></button>':'')+'<div class="brand">赤月斬魂</div><h1 class="chooseTitle">選擇職業</h1><div id="roleCards">'+Jobs.map((j,i)=>
+  '<button class="role" aria-pressed="'+(id===i)+'" data-op="select:'+i+'" style="--tint:'+j.tint+'"><div class="art" style="background-image:url(class'+i+'.webp)"></div><strong>'+j.name+'<small>'+j.tag+'</small></strong></button>').join('')+'</div>'+
+  '<div class="kit">'+cls.icons.map((n,i)=>'<button aria-pressed="'+(skill===i)+'" data-op="previewSkill:'+i+'"><img src="sk'+n+'.webp">'+cls.skills[i]+'</button>').join('')+'</div>'+
+- '<p id="skillDesc">'+cls.desc[skill]+'</p><button id="enterRole" class="main" data-op="enterRole">'+(S.chosen&&id===S.job?'繼續冒險':'選用'+cls.name)+'</button>'+(S.chosen?'<small class="shared">等級、地圖共用　·　裝備各自保存　·　隨時轉職</small>':'<button class="shared resumeGame" data-op="vault">已有角色？讀取存檔</button>'))
++ '<p id="skillDesc">'+cls.desc[skill]+'</p><button id="enterRole" class="main" data-op="enterRole">'+(S.chosen&&id===S.job?'繼續冒險':'選用'+cls.name)+'</button>'+(S.chosen?'<small class="shared">等級、地圖共用　·　裝備各自保存　·　隨時轉職</small>':standalone?'':'<button class="shared resumeGame" data-op="vault">已有角色？讀取存檔</button>'))
+ }
+ function jobHUD(){
+  let j=G.job
+@@ -404,8 +411,14 @@ function bounty(){
+  return button('locate:'+i,'<img src="a/w'+i+'.webp">'+n+'<small class="block">'+areaName(zone??any)+' · '+(S.wild[i]||0)+' 勝</small>','item')
+  }).join('')+'</div>'+button('atlas','世界地圖'),'bounty')
+ }
++// Shown once: after a hand-played victory or an idle harvest, whichever comes first.
++function saveHint(){
++ if(SaveDesk.linked||S.saveHint||!Object.values(S.quests).some(q=>q.wins))return ''
++ S.saveHint=true
++ return '<p class="good">Safari 七日冇開過遊戲，可能會清除進度。建立雲端存檔就可以保住角色。</p>'+button('vault','建立雲端存檔')
++}
+ function victory(){
+- open('大勝 · '+G.title,'<p>'+(S.raid?G.r.lore[S.n%6]+' 你帶住戰利品離開，噩夢難度已開啟。神器「'+G.effect.name+'」可供佩戴。':ending())+'</p><h2>金幣 +'+fmt(5000+G.tier*100)+'　靈玉 +60</h2>'+main('next','前往下一區')+button('gear','檢視神裝')+button('close','留低繼續刷怪'),'win')
++ open('大勝 · '+G.title,saveHint()+'<p>'+(S.raid?G.r.lore[S.n%6]+' 你帶住戰利品離開，噩夢難度已開啟。神器「'+G.effect.name+'」可供佩戴。':ending())+'</p><h2>金幣 +'+fmt(5000+G.tier*100)+'　靈玉 +60</h2>'+main('next','前往下一區')+button('gear','檢視神裝')+button('close','留低繼續刷怪'),'win')
+ }
+ function blessing(old){
+  open('神壇祝福','<p>第 '+G.q.step+' 層已通過。揀一項祝福，效果會累積到呢個副本結束。</p>'+Bless.map((v,i)=>button('bless:'+i+':'+old,v)).join(''),'bless',false)
+@@ -414,15 +427,10 @@ let slot=0
+ const tile=(g,i,selected=false)=>button('slot:'+i,'<img src="'+(g?gearImg(g):gearImg({job:S.job,set:0,slot:i}))+'.webp" style="color:'+(g?Colors[g.grade]:'#6d625a')+';opacity:'+(g?1:.35)+'"><span style="color:'+(g?Colors[g.grade]:'#cab99e')+'">'+(g?gearTitle(g):G.job.parts[i])+'</span><small class="block">'+(g?'戰力 '+g.power:'未裝備')+'　<b class="starNum">★'+G.stars[i]+'</b></small>','item '+(selected?'selected':''))
+ function gear(){
+  let g=S.equipped[slot],choices=Object.values(S.library).filter(v=>v.slot===slot).sort((a,b)=>b.power-a.power)
+- open(G.job.name+'神裝',armoryButton()+codexLink()+growthLink()+gearHeader()+'<div class="grid pieces">'+S.equipped.map((o,i)=>tile(o,i,i===slot)).join('')+'</div><h2>'+G.job.parts[slot]+(g?' · '+Qual[g.grade]+' '+itemLabel(g):'')+'</h2>'+pieceNote(g)+starNotes(slot)+'<small>'+ (g?g.rank+' 階　'+['移速 +5%','吸血 +0.4%','氣血 +8%',''+G.job.skills[2]+'傷害提升','暴擊 +4%','攻擊 +4%'][g.mod]:'擊殺妖獸有機會掉落')+'</small>'+row(button('best','一鍵最強','main'),button('bag','背包 '+S.bag.length+'/40',''))+button('wear',S.wear?'自動換裝已開 · 點擊關閉':'自動換裝已關 · 點擊開啟')+button('forge','鍛造升階')+(G.growth.credit?'<hr><small class="good">已按舊戰績補回 '+fmt(G.growth.credit)+' 魂</small>':'')+'<hr><small class="block">每件裝備會加 1 至 6 魂，回收一樣計。換裝保留同部位星數。已穿戴嘅裝備每星加 22 點，每級鍛造加 40 點，連同裝備戰力計入神裝值。</small><hr><small>達到炎龍後，每集 '+soulTurn+' 魂就會換形同提升攻擊。固定外觀可保留造型。</small><hr><small>最強一件保留喺寶庫。PK 跌裝要先取回。集齊同系列兩件氣血 +10%，四件再加攻擊 10%。</small><hr><small class="good">六件套 · '+G.job.set+'（最高同套 '+G.setBonus+'/6）</small><hr><h2>'+G.job.parts[slot]+'寶庫</h2>'+choices.map(v=>entry('equip:'+itemId(v),gearImg(v),Qual[v.grade]+' '+itemLabel(v),artDetails(v),sameEquipment(v,g)?'穿戴中':'穿戴')).join('')+(S.job?button('classes','切換職業'):button('looks','經典幻化'))+button('fitting','試穿・試招'),'gear')
++ open(G.job.name+'神裝',armoryButton()+codexLink()+growthLink()+gearHeader()+'<div class="grid pieces">'+S.equipped.map((o,i)=>tile(o,i,i===slot)).join('')+'</div><h2>'+G.job.parts[slot]+(g?' · '+Qual[g.grade]+' '+itemLabel(g):'')+'</h2>'+pieceNote(g)+(g?button('lockWorn',g.lock?'已上鎖　·　點擊解鎖':'上鎖　·　換落嚟唔會被自動回收'):'')+starNotes(slot)+'<small>'+ (g?g.rank+' 階　'+['移速 +5%','吸血 +0.4%','氣血 +8%',''+G.job.skills[2]+'傷害提升','暴擊 +4%','攻擊 +4%'][g.mod]:'擊殺妖獸有機會掉落')+'</small>'+row(button('best','一鍵最強','main'),button('bag','背包 '+S.bag.length+'/40',''))+button('wear',S.wear?'自動換裝已開 · 點擊關閉':'自動換裝已關 · 點擊開啟')+button('forge','鍛造升階')+(G.growth.credit?'<hr><small class="good">已按舊戰績補回 '+fmt(G.growth.credit)+' 魂</small>':'')+'<hr><small class="block">每件裝備會加 1 至 6 魂，回收一樣計。換裝保留同部位星數。已穿戴嘅裝備每星加 22 點，每級鍛造加 40 點，連同裝備戰力計入神裝值。</small><hr><small>達到炎龍後，每集 '+soulTurn+' 魂就會換形同提升攻擊。固定外觀可保留造型。</small><hr><small>最強一件保留喺寶庫。PK 跌裝要先取回。集齊同系列兩件氣血 +10%，四件再加攻擊 10%。</small><hr><small class="good">六件套 · '+G.job.set+'（最高同套 '+G.setBonus+'/6）</small><hr><h2>'+G.job.parts[slot]+'寶庫</h2>'+choices.map(v=>entry('equip:'+itemId(v),gearImg(v),Qual[v.grade]+' '+itemLabel(v),artDetails(v),sameEquipment(v,g)?'穿戴中':'穿戴')).join('')+(S.job?button('classes','切換職業'):button('looks','經典幻化'))+button('fitting','試穿・試招'),'gear')
+ }
+ function putOn(g){
+- const old=S.equipped[g.slot]
+- if(sameEquipment(g,old))return
+- const i=S.bag.findIndex(v=>sameEquipment(v,g))
+- if(i>=0)S.bag.splice(i,1)
+- saveVariant(S,old)
+- S.equipped[g.slot]=g
++ swapIn(S,g)
+ }
+ function equip(g){
+  putOn(g);G.rerate();preload();sound('block');save()
+@@ -431,8 +439,23 @@ function best(){
+  for(let g of Object.values(S.library))if(g.power>(S.equipped[g.slot]?.power||0))putOn(g)
+  G.rerate();preload();close();toast('已穿戴各部位最高戰力神裝')
+ }
++// A loaded save holds separate copies of one item, so mark every copy.
++function toggleLock(g){
++ const on=!g.lock
++ for(const v of [...S.equipped,...S.bag,...Object.values(S.library)])if(sameEquipment(v,g)){if(on)v.lock=true;else delete v.lock}
++}
++function recyclePage(){
++ const loose=S.bag.filter(v=>!v.lock),plain=loose.filter(v=>v.sigil==null),locked=S.bag.length-loose.length
++ const offer=(list,op,name,cl)=>button(op,name+' '+list.length+' 件　·　金幣 +'+fmt(list.reduce((a,b)=>a+b.power,0)),cl)
++ open('確認回收','<p>'+(plain.length?'普通裝備最高係「'+Qual[Math.max(...plain.map(v=>v.grade))]+'」。':'冇普通裝備可以回收。')+(locked?'上鎖嘅 '+locked+' 件會保留。':'')+'五分鐘內可以喺行囊撤銷。</p>'+
++  (plain.length?offer(plain,'recycleYes:0','回收普通裝備','wide main'):'')+
++  (loose.length>plain.length?offer(loose,'recycleYes:1','連帶戰技嘅裝備一齊回收','wide'):'')+button('bag','返回行囊'),'recycle')
++}
+ function bag(){
+- open('行囊','<small>已用 '+S.bag.length+' / 40　·　滿袋時會自動回收最舊一件。每款戰力最高嘅裝備會保留喺寶庫。</small>'+row(button('gear','神裝寶庫',''),button('recycle','回收所有未穿戴','main'))+(S.bag.map((g,i)=>entry('bagEquip:'+i,gearImg(g),Qual[g.grade]+' '+itemLabel(g),artDetails(g),'穿戴')).join('')||'<p>行囊空空。關閉自動換裝可以保留每件掉落。</p>'),'bag')
++ if(S.recycled&&Date.now()-S.recycled.time>300000)delete S.recycled
++ // Every class has its own bag, so offer the undo only to the class that recycled.
++ const undo=S.recycled?.job===S.job?S.recycled:null
++ open('行囊','<small>已用 '+S.bag.length+' / 40　·　滿袋時會自動回收品階最低嗰件，上鎖嘅唔會。每款戰力最高嘅裝備會保留喺寶庫。</small>'+row(button('gear','神裝寶庫',''),button('recycle','回收裝備','main'))+(undo?button('recycleUndo','撤銷回收 '+undo.items.length+' 件　·　退回金幣 '+fmt(undo.gold)):'')+(S.bag.map((g,i)=>'<div class="row">'+entry('bagEquip:'+i,gearImg(g),Qual[g.grade]+' '+itemLabel(g),artDetails(g),'穿戴')+'<button data-op="lockBag:'+i+'" aria-pressed="'+!!g.lock+'" style="flex:0 0 62px;min-height:48px">'+(g.lock?'已鎖':'上鎖')+'</button></div>').join('')||'<p>行囊空空。關閉自動換裝可以保留每件掉落。</p>'),'bag')
+ }
+ function looks(){
+  open('經典幻化','<div class="grid">'+ClassicNames.map((n,i)=>button('skin:'+i,'<img src="p'+i+'0.webp">'+n,'item '+(G.classic===i?'selected':''))).join('')+'</div><small>選用經典造型會固定外觀，神裝同招式照常升級。</small>'+main('skin:-1','跟裝變身')+button('fitting','試穿・試招')+button('gear','返回寶庫'),'looks')
+@@ -514,11 +537,21 @@ function action(op){
+  case 'pin':pinOutfit(i);break
+  case 'slot':slot=i;gear();break
+  case 'equip':equip(S.library[i]);gear();break
+- case 'bagEquip':{
+- let g=S.bag[i],old=S.equipped[g.slot];equip(g);if(old&&!S.bag.some(v=>sameEquipment(v,old))&&!sameEquipment(g,old))S.bag.push(old);bag();break}
++ case 'bagEquip':equip(S.bag[i]);bag();break
+  case 'best':best();break
+  case 'bag':bag();break
+- case 'recycle':S.gold+=S.bag.reduce((a,b)=>a+b.power,0);S.bag=[];bag();break
++ case 'recycle':recyclePage();break
++ case 'recycleYes':{
++  const items=S.bag.filter(v=>!v.lock&&(i||v.sigil==null)),gold=items.reduce((a,b)=>a+b.power,0)
++  S.bag=S.bag.filter(v=>!items.includes(v));S.gold+=gold;S.recycled={time:Date.now(),job:S.job,items,gold};bag();break}
++ case 'recycleUndo':{
++  const r=S.recycled
++  if(!r||r.job!==S.job||Date.now()-r.time>300000)toast('已經過咗五分鐘，唔可以撤銷')
++  else if(S.gold<r.gold)toast('金幣唔夠退回，未能撤銷')
++  else{S.gold-=r.gold;S.bag.push(...r.items);delete S.recycled}
++  bag();break}
++ case 'lockBag':toggleLock(S.bag[i]);bag();break
++ case 'lockWorn':toggleLock(S.equipped[slot]);gear();break
+  case 'wear':S.wear=!S.wear;gear();break
+  case 'forgeSlot':slot=i;forge();break
+  case 'forge':forge();break
+@@ -699,8 +732,12 @@ window.addEventListener('resize',fit)
+ window.addEventListener('pagehide',()=>{if(ready&&active)save(true)})
+ let debt=null
+ function resume(){
+- let saved=S.away
+- if(!saved||menu||settling||!saved.mode)return
++ let saved=owed||S.away
++ if(!saved||settling||!saved.mode||menu==='away'||menu==='working')return
++ // These pages hold a choice in progress. Settle as soon as they close:
++ // close() would otherwise save and restart the offline clock.
++ if(['vault','classes','bless'].includes(menu)){owed={...saved};return}
++ owed=null
+  G.auto=saved.mode
+  let seconds=Math.min(28800,Math.floor((Date.now()-saved.time)/1000))
+  if(seconds<60)return
+@@ -715,7 +752,7 @@ function settle(){
+  function finish(state){
+  if(end)return;end=true;worker?.terminate();worker=null;settling=false
+  S=state;G=new Adventure(S);G.improve();G.auto=debt.mode;G.emit=push;P=new Painter(G,C,art);fit();preload();prepareOutfit();jobHUD()
+- open('掛機收穫','<h2>'+G.title+'</h2><p>'+G.job.name+' Lv.'+before.level+' → Lv.'+S.level+'<br>擊倒 '+fmt(S.k-before.k)+' 隻怪物<br>獲得裝備 '+fmt(S.drops-before.drops)+' 件<br>金幣 +'+fmt(S.gold-before.gold+S.autoGrow.spent-before.spent)+growthReceipt(before)+'<br>神裝值 '+fmt(before.resolve)+' → '+fmt(G.resolve)+'<br>'+before.suit+' → '+suitTitle(G)+'　裝備魂 +'+fmt(G.growth.total-before.soul)+'</p>'+(waitingKings(S).length?main('kings',waitingKings(S).length+' 個尾王等你迎戰'):'')+main('close','繼續征途')+button('fitting','試穿・試招'),'reward',false)
++ open('掛機收穫','<h2>'+G.title+'</h2><p>'+G.job.name+' Lv.'+before.level+' → Lv.'+S.level+'<br>擊倒 '+fmt(S.k-before.k)+' 隻怪物<br>獲得裝備 '+fmt(S.drops-before.drops)+' 件<br>金幣 +'+fmt(S.gold-before.gold+S.autoGrow.spent-before.spent)+growthReceipt(before)+'<br>神裝值 '+fmt(before.resolve)+' → '+fmt(G.resolve)+'<br>'+before.suit+' → '+suitTitle(G)+'　裝備魂 +'+fmt(G.growth.total-before.soul)+'</p>'+saveHint()+(waitingKings(S).length?main('kings',waitingKings(S).length+' 個尾王等你迎戰'):'')+main('close','繼續征途')+button('fitting','試穿・試招'),'reward',false)
+  }
+  let stopped=false
+  $('panel').querySelector('button').onclick=()=>{stopped=true;finish(snap)}
+@@ -750,8 +787,20 @@ document.addEventListener('visibilitychange',()=>{
+  if(!drill&&ready&&SaveDesk.ownsTab()){SaveDesk.wake();resume()}
+  }
+ })
++let faults=0
+ function frame(now){
+- if(SaveDesk.locked)return
++ if(SaveDesk.locked||broken)return
++ requestAnimationFrame(frame)
++ try{step(now);faults=0}
++ catch(e){
++  Rescue.note(e)
++  try{P.w=0;fit()}catch{}           // resize to clear the transform an interrupted draw left behind
++  if(++faults<3)return
++  broken=true                     // save() refuses from here on
++  if(Rescue.mayReload())location.reload();else Rescue.show()
++ }
++}
++function step(now){
+  if(!drill)SaveDesk.tick()
+  let dt=clamp((now-last)/1000,0,.12);last=now
+  if(!drill&&ready&&active&&huntRequest&&!G.social.street.battle&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
+@@ -797,7 +846,6 @@ function frame(now){
+  if(uiWait>=.1){hud(uiWait);uiWait=0}
+  if((elapsed+=dt)>5){elapsed=0;save()}
+  }
+- requestAnimationFrame(frame)
+ }
+ if(!S.chosen)for(let id of [0,1,2])loadAsset('class'+id)
+ fit();speaker();jobHUD();P.draw(0);hud(0)
+diff --git a/rescue.js b/rescue.js
+new file mode 100644
+index 0000000..921ab24
+--- /dev/null
++++ b/rescue.js
+@@ -0,0 +1,94 @@
++'use strict'
++// Loaded before every other script, so it still works when the stored hero,
++// or one of the other files, stops the game from starting.
++const Rescue=(()=>{
++ const key='crimson-six-v2',log=[]
++ let missing=false                // one of the game files did not load, so the save is not to blame
++ const get=k=>{try{return localStorage.getItem(k)}catch{return null}}
++ const read=raw=>{try{return JSON.parse(raw)}catch{return undefined}}
++ const started=()=>{try{return ready===true}catch{return false}}
++ // With a save cut off half way the game would offer a new hero and silently save nothing.
++ const torn=()=>{const raw=get(key);return !!raw&&read(raw)===undefined}
++ function note(e){log.push({when:Date.now(),text:String(e?.stack||e).slice(0,600)});if(log.length>20)log.shift()}
++ function mayReload(){
++  try{
++   const last=Number(sessionStorage.getItem('crimson-retry'))||0
++   sessionStorage.setItem('crimson-retry',Date.now())
++   return Date.now()-last>60000
++  }catch{return false}
++ }
++ // Every different damaged save is kept. A later repair never replaces an earlier one.
++ function keep(raw){
++  for(let n=1;;n++){
++   const k=key+'-broken'+(n>1?'-'+n:''),old=get(k)
++   if(old===raw)return
++   if(old===null){localStorage.setItem(k,raw);return}
++  }
++ }
++ // The cloud may hold a better hero than a backup or a new one. A revision that
++ // never matches makes the server ask the player to compare before replacing it.
++ function put(raw,cloud=false){
++  try{
++   const now=get(key),link=read(get(key+'-cloud'))
++   if(now)keep(now)
++   if(link&&!cloud)localStorage.setItem(key+'-cloud',JSON.stringify({...link,revision:'00000000-0000-0000-0000-000000000000'}))
++   localStorage.setItem(key,raw);location.reload()
++  }catch{alert('未能寫入本機，請先匯出原始存檔。')}
++ }
++ function fresh(event){
++  const b=event.target
++  if(b.dataset.sure)put(JSON.stringify(saveBase()))
++  else{b.dataset.sure='1';b.textContent='再撳一次：另存舊檔，開新角色'}
++ }
++ const who=raw=>{const s=read(raw),job=['戰士','法師','道士'][s?.job];return job&&s.level?'（'+job+' Lv.'+s.level+'）':''}
++ // Players may send this file to someone for help, so leave the private cloud code out.
++ function copies(){
++  const out={}
++  try{for(const k of Object.keys(localStorage))if(k.startsWith(key+'-')&&!/-(cloud|tab)$/.test(k))out[k]=get(k)}catch{}
++  return out
++ }
++ function exportRaw(){
++  const a=document.createElement('a')
++  a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'crimson-raw-1',state:get(key),copies:copies(),log})],{type:'application/json'}))
++  a.download='赤月斬魂-原始存檔-'+Date.now()+'.json';document.body.appendChild(a);a.click();a.remove()
++ }
++ async function fromCloud(event){
++  const b=event.target;b.disabled=true
++  try{
++   const link=JSON.parse(get(key+'-cloud')),data=await HeroArchive.download(link.code)
++   HeroArchive.validate(data.raw)
++   localStorage.setItem(key+'-cloud',JSON.stringify({...data.pair,auto:link.auto}))
++   put(data.raw,true)
++  }catch{b.disabled=false;b.textContent='未能讀取雲端，請稍後再試'}
++ }
++ function show(){
++  if(document.getElementById('rescue'))return
++  const has=!!get(key),box=document.createElement('section');box.id='rescue'
++  box.style.cssText='position:fixed;inset:0;z-index:99;background:#100e14;color:#f6e7c8;padding:12vh 24px;overflow:auto;text-align:center'
++  const add=(tag,text,run)=>{const n=document.createElement(tag);n.textContent=text;if(run){n.onclick=run;n.style.cssText='display:block;width:min(100%,420px);min-height:48px;margin:12px auto;border:1px solid #b98a4e;border-radius:4px;background:#3a1d14;color:#ffe9c2;font-size:17px'}box.appendChild(n)}
++  add('h2','遊戲遇到問題')
++  add('p',(missing?'有遊戲檔案未能下載，請檢查網絡，再重新載入。':'')+(has?'你嘅存檔仲喺呢部機，未有改動。':'')+(missing?'':has?'請先匯出原始存檔，再揀下面一個方法。':'請重新載入。'))
++  if(has)add('button','匯出原始存檔',exportRaw)
++  add('button','重新載入',()=>location.reload())
++  if(has&&!missing){
++   if(read(get(key+'-cloud'))?.code)add('button','由雲端讀返存檔',fromCloud)
++   for(const [k,name] of [['-previous','改用讀檔前備份'],['-before-v13','改用 V13 升級前備份']]){const raw=get(key+k);if(raw&&read(raw))add('button',name+who(raw),()=>put(raw))}
++   if((torn()||!started())&&typeof saveBase==='function')add('button','開新角色',fresh)
++  }
++  document.body.appendChild(box)
++ }
++ window.addEventListener('error',e=>{
++  if(e.target!==window){if(e.target?.tagName!=='SCRIPT')return;missing=true}
++  note(e.error||e.message||'script '+e.target.src)
++  if(started())return
++  setTimeout(()=>{
++   if(started())return
++   show()
++   // A very slow connection can still finish loading behind this page.
++   const wait=setInterval(()=>{if(started()){clearInterval(wait);if(!torn())document.getElementById('rescue')?.remove()}},500)
++  },6500)
++ },true)
++ window.addEventListener('unhandledrejection',e=>note(e.reason))
++ if(torn())document.addEventListener('DOMContentLoaded',show)
++ return {note,show,mayReload,exportRaw,get log(){return log}}
++})()
+diff --git a/save-desk.js b/save-desk.js
+index 7cc31a7..e60891a 100644
+--- a/save-desk.js
++++ b/save-desk.js
+@@ -13,10 +13,11 @@ const SaveDesk=(()=>{
+   storage:'未能寫入本機，請檢查瀏覽器儲存空間。可以先匯出檔案。',
+   invalid:'存檔有損壞或版本唔相容，本機進度已保留。',
+   size:'存檔超過大小限制，請先匯出本機檔案。',
+-  conflict:'另一部裝置已經更新進度。自動上傳已暫停，請先比較兩份存檔。',
++  conflict:'雲端進度同呢部機唔同。自動上傳已暫停，請先比較兩份存檔。',
+   offline:'暫時連唔到雲端，進度仍留喺本機。連線後再試。',
+   crypto:'請用支援加密嘅瀏覽器，經 HTTPS 開啟遊戲。',
+   rate:'操作太密，請等一分鐘再試。',
++  quota:'呢個網絡今日建立咗太多新存檔。進度仍留喺本機，可以先匯出檔案，聽日再試。',
+   copy:'未能自動複製，請長按讀檔碼複製。',
+  }
+  const failure=e=>messages[e?.message]?e.message:'offline'
+@@ -166,6 +167,7 @@ const SaveDesk=(()=>{
+    '<div class="saveDivider">本機備份</div>'+
+    row(has?button('vaultExport','匯出檔案',''):'',file)+
+    (storageGet(backupKey)?button('vaultPrevious','查看讀檔前備份'):'')+
++   (storageGet(localKey+'-broken')?button('vaultBroken','匯出出錯時嘅原始存檔'):'')+
+    (connected?button('vaultUnlink','解除呢部機嘅連結','wide quietLink'):'')+
+    hint('本機檔案可用 AirDrop 或「檔案」搬去新機。只匯入自己嘅備份。'))
+  }
+@@ -190,7 +192,7 @@ const SaveDesk=(()=>{
+   const s=archive.validate(data.raw)
+   inbox=data
+   const canReplace=data.pair&&link&&data.pair.code===link.code&&data.pair.revision!==link.revision
+-  screen('確認讀檔',notice(data.conflict?'另一部機有新進度。已暫停自動上傳，請揀一份繼續。':'',data.conflict)+
++  screen('確認讀檔',notice(data.conflict?'雲端進度同呢部機唔同。已暫停自動上傳，請揀一份繼續。':'',data.conflict)+
+    '<div class="compareSaves">'+profile(s,data.source||'雲端角色',data.pair?.when||s.away?.time)+
+    (S.chosen?profile(S,'本機角色',S.away?.time):'')+'</div>'+
+    hint((S.chosen?'讀檔前會自動備份目前角色。':'')+(data.pair?'讀取後會連結呢份雲端存檔。':'匯入後只會喺本機玩，原有雲端檔會保留。'))+
+@@ -327,6 +329,7 @@ const SaveDesk=(()=>{
+    case 'vaultExport':exportFile();break
+    case 'vaultImport':$('saveFile').click();break
+    case 'vaultPrevious':compare({raw:storageGet(backupKey),source:'讀檔前備份'});break
++   case 'vaultBroken':Rescue.exportRaw();hub('已產生檔案，請保存到「檔案」。');break
+    case 'vaultUnlink':
+     screen('解除連結',hint('本機角色同雲端進度都會保留。請先記低私人讀檔碼，之後先可以重新連結。')+
+      main('vaultCode','查看讀檔碼')+button('vaultDisconnect','確認解除呢部機嘅連結')+goBack())
+@@ -339,5 +342,6 @@ const SaveDesk=(()=>{
+  return {init,persist,ownsTab,tick,route,wake,action,
+   dismiss(){inbox=null;prompt=null},
+   get locked(){return blocked||leaving},
++  get linked(){return !!link},
+   get routed(){return requestRoute}}
+ })()

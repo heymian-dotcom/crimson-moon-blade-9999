@@ -31,7 +31,9 @@ const seed=Number(process.argv[2]),secs=Number(process.argv[3])
    if(steps%6===0)await new Promise(r=>setTimeout(r,0))
   }
   let valid='ok';try{HeroArchive.validate(snapshot())}catch(e){valid=String(e)}
-  return {steps,ops:seen.size,errs,bad:bad.slice(0,3),valid,save:snapshot().length,where:G.title,lv:S.level}
+  // From V18.0 the frame loop catches its own exceptions, so read them back here.
+  const caught=typeof Rescue==='undefined'?[]:Rescue.log.map(v=>v.text.slice(0,160))
+  return {steps,ops:seen.size,errs,caught,bad:bad.slice(0,3),valid,save:snapshot().length,where:G.title,lv:S.level}
  },[seed,secs])
  console.log('seed',seed,JSON.stringify(r),'pageerrors',t.errors.slice(0,2));await t.browser.close()
 })().catch(e=>{console.error('monkey',seed,String(e).slice(0,300));process.exit(1)})

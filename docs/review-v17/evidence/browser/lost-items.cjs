@@ -26,7 +26,7 @@ const {open}=require('./lib.cjs')
  })
  for(const r of out)console.log(r.join(' ｜ '))
  // two tabs
- const p2=await t.ctx.newPage();await p2.goto('http://127.0.0.1:8123/');await p2.waitForFunction(()=>{try{return ready}catch{return false}})
+ const p2=await t.ctx.newPage();await p2.goto('http://127.0.0.1:'+(process.env.PORT||8123)+'/');await p2.waitForFunction(()=>{try{return ready}catch{return false}})
  await page.waitForTimeout(300)
  console.log('雙視窗：第一個視窗鎖定 =',await page.evaluate(()=>!document.getElementById('tabLock').hidden),' errors',t.errors.length)
  await t.browser.close()

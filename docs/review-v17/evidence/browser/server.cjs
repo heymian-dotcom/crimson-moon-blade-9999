@@ -5,4 +5,4 @@ http.createServer((q,r)=>{
  let p=decodeURIComponent(new URL(q.url,'http://x').pathname);if(p==='/')p='/index.html'
  const f=path.join(root,path.normalize(p));if(!f.startsWith(root+'/')||f.includes('/.git')){r.writeHead(403);r.end();return}
  fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store'});r.end(b)})
-}).listen(8123,'127.0.0.1',()=>console.log('up'))
+}).listen(process.env.PORT||8123,'127.0.0.1',()=>console.log('up'))

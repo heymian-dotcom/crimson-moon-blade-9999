@@ -17,7 +17,7 @@ const {open}=require('./lib.cjs')
  const bad={v:2,chosen:true,n:0,raid:false,hard:false,level:50,xp:0,gold:5,jade:5,k:10,boss:0,seconds:10,equipped:[{job:0,set:99,slot:0,grade:5,rank:1,power:5,mod:0},null,null,null,null,null],forge:[0,0,0,0,0,0],library:{},bag:[],quests:{},drops:0,wild:{},pet:6}
  await ctx.addInitScript(s=>localStorage.setItem('crimson-six-v2',s),JSON.stringify(bad))
  const p=await ctx.newPage(),er=[];p.on('pageerror',e=>er.push(String(e).slice(0,120)))
- await p.goto('http://127.0.0.1:8123/');await p.waitForTimeout(7000)
+ await p.goto('http://127.0.0.1:'+(process.env.PORT||8123)+'/');await p.waitForTimeout(7000)
  console.log('bad save -> splash still visible:',await p.evaluate(()=>!document.getElementById('splash').hidden),'errors',er.slice(0,2))
  await br.close()
 })().catch(e=>{console.error(e);process.exit(1)})

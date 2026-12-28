@@ -1,5 +1,5 @@
 const {chromium}=require('playwright')
-const URL='http://127.0.0.1:8123/'
+const URL='http://127.0.0.1:'+(process.env.PORT||8123)+'/'
 const sizes={se:[375,667],i15:[393,659],pro_max:[430,739],se_land:[667,375],i15_land:[852,393],max_land:[932,430]}
 async function open({size='i15',save=null,hash='',query='',dsf=2,throttle=0,job=0,choose=true,reduced=false}={}){
  const browser=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']})

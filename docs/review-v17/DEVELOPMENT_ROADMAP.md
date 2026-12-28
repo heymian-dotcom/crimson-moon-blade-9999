@@ -1,5 +1,7 @@
 # DEVELOPMENT_ROADMAP · V18 至 V24
 
+開工入口是 [HANDOFF](../HANDOFF.md)，V18.0 的進度表及參考程式都在那裏。
+
 ---
 
 ## 0. 路線原則
@@ -79,13 +81,14 @@ flowchart LR
 | --- | --- |
 | 雲端存檔提示、standalone 模式搬檔入口、`storage.persist()` | `play.js`、`save-desk.js`、`README.md` |
 | 選單狀態仍計離線掛機 | `play.js` |
-| `swapIn()` 統一換裝、上鎖、回收確認及撤銷 | `play.js`、`field.js`、`outland-ui.js`、`clans.js`、`archive.js` |
-| 主循環錯誤恢復、存檔救援頁、本機錯誤紀錄 | `play.js`、`rescue.js`（新） |
-| `shadowBlur` 改預製光暈 | `paint.js`、`field-effects.js`、`crown-paint.js` |
+| `swapIn()` 及 `letGo()` 統一換裝、上鎖、回收確認及撤銷 | `play.js`、`field.js`、`outland-ui.js`、`clans.js` |
+| 主循環錯誤恢復、存檔救援頁、本機錯誤紀錄 | `play.js`、`save-desk.js`、`rescue.js`（新） |
+| `shadowBlur` 改為疊色描邊 | `paint.js`、`field-effects.js`、`crown-paint.js` |
+| 雲端新槽位每日上限（BUG-14） | `netlify/functions/game-save.mjs`、`archive.js`、`save-desk.js` |
 | `npm test`、GitHub Actions、版本號腳本 | `package.json`、`.github/`、`tools/` |
 
 **風險**：離線計算條件改動可能造成重複領取。以「關閉分頁 → 重開 → 再關」的測試覆蓋。
-**驗收**：BUG_REPORT 全部 P0 與 BUG-04、05、06、10 的重現步驟轉為通過；8 個歷史版本存檔仍可載入。
+**驗收**：BUG_REPORT 全部 P0 與 BUG-04、05、06、10、14 的重現步驟轉為通過；首發至 V17 共 9 個版本的存檔仍可載入。除 BUG-14 外，可用 `evidence/accept-v18.0.cjs` 一次過檢查。
 **測試**：性質測試（1,000 次隨機換裝零遺失）、猴子測試 10,000 步、Playwright 六條、真機清單。
 
 ---
@@ -290,7 +293,7 @@ flowchart LR
 6. 交付兩條試玩連結；提醒玩家沿用原本網址，並先建立雲端存檔。
 7. 若其中一邊仍是舊版，要講明。
 
-合併本報告到 `main` 前，請在 `.netlifyignore` 加入 `docs`，否則報告會隨遊戲發佈到 Netlify，並計入流量。同步到 `gh-pages` 時亦會出現在備用網址；倉庫本身已經公開，所以沒有額外洩露，但不建議連同遊戲一齊發佈。
+`.netlifyignore` 已加入 `docs`，避免報告隨遊戲發佈到 Netlify 並計入流量。實際有沒有生效，發佈後要核對。同步到 `gh-pages` 時亦會出現在備用網址；倉庫本身已經公開，所以沒有額外洩露，但不建議連同遊戲一齊發佈。
 
 ---
 

@@ -1,5 +1,15 @@
 # 證據腳本
 
+## V18.0 驗收
+
+```
+node docs/review-v17/evidence/accept-v18.0.cjs
+```
+
+共 49 項，約一分鐘，自動開關臨時伺服器。雲端存檔用遊戲自己的伺服器程式配記憶體儲存，其他對外請求一律截停。V17 通過 9 項，套用 [`v18.0-reference.patch`](../../v18.0-reference.patch) 之後全部通過。瀏覽器部分需要 Playwright 及 Chromium，設定方法見 [HANDOFF 第 4 節](../../HANDOFF.md#4-開始)。
+
+## 一般說明
+
 全部只讀取源碼，不會改動遊戲、存檔或任何線上服務。需要 Node.js 22.12 以上，在倉庫根目錄先執行 `npm ci`。
 
 亂數種子固定，結果應與報告一致；`draw-cost` 與 `room` 受機器影響，只宜比較比例。
@@ -14,12 +24,14 @@
 | `node siege.cjs 0 4` | 全自動攻城勝率與掉落 | BUG-08 |
 | `node zero-risk-pk.cjs` | 未穿裝備職業開紅 | BUG-09 |
 | `node auto-equip.cjs 0` | 自動換裝與最佳配搭的差距 | BUG-11 |
+| `node bag-flood.cjs 0` | 自動換下的舊裝若全部入袋，背包多久會滿 | BUG-03 |
+| `node pk-bag.cjs 10` | 開紅十分鐘拾到多少戰技裝備，背包及存檔有多大 | BUG-04 |
 | `node reward-rate.cjs` | 掛機、開紅、攻城每分鐘收益 | PVP 第 1 節 |
 | `node pk.cjs old` | V17 PK 勝率矩陣 | PVP 第 1 節 |
 | `node pk.cjs new 1.3 2.4 3.6 0.6 80 0.8 potion:1:0.3` | 建議公式：普攻系數、殺招系數、間隔、裝備指數、場數、戰力比、藥瓶數量及回復量 | PVP 第 2.3 節 |
 | `node econ.cjs 20 0` | 建議經濟公式，20 小時 | ECONOMY 第 2.5 節 |
 | `node upgrade-interval.cjs` | 升級間隔蒙地卡羅 | EQUIPMENT 第 2.3 節 |
-| `node save-compat.cjs` | 8 個歷史版本存檔（需要完整 git 歷史） | FINAL_REVIEW 第 4.1 節 |
+| `node save-compat.cjs` | 首發至 V17 共 9 個版本的存檔（需要完整 git 歷史） | FINAL_REVIEW 第 4.1 節 |
 | `node coupling.cjs` | 模組耦合 | FINAL_REVIEW 第 3 節 |
 
 `pk.cjs` 與 `econ.cjs` 的建議公式只套用在記憶體副本，兩個檔案同時是 V18 的參考實作。
