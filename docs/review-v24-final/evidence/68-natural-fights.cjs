@@ -1,9 +1,9 @@
 'use strict'
 // 用自然成長的存檔覆核 PK、決鬥、攻城難度。其他勝率腳本用「標準角色」（研習、鍛造、神器、詞綴全部是零），真實玩家不會是這樣。
-// 用法：node 68-natural-fights.cjs street|duel|siege <職業> <每格場數> [存檔，預設 1h,2h,4.5h]
+// 用法：node 68-natural-fights.cjs street|duel|siege|defend <職業> <每格場數> [存檔，預設 1h,2h,4.5h]
 //       node 68-natural-fights.cjs why <職業> <場數>     逐樣拿走研習、熟練、神器、詞綴、換裝，看看哪樣令同級亂按必勝
 // MOON_ROOT 可指向其他版本；COMMIT=e830d08 由 git 讀舊版本。戰力比＝角色攻擊 ÷ 該圖標準攻擊；用換地圖的方法得出不同戰力比，角色本身不改。
-// 每格輪流用戰力比最接近目標的三張野外圖，街頭對手每場不同，避免只代表一張圖或一個對手。
+// 每格輪流用戰力比最接近目標的三張野外圖，街頭及決鬥對手每場不同，避免只代表一張圖或一個對手。
 // 校準試算（只在記憶體，不改遊戲）：DMG=1.5 敵人對玩家的傷害倍率、LIFE=1.2 敵人（攻城連城門）氣血倍率；FOES=好手 只跑一種對手；LEVELS=2 只跑霸業。
 const fs=require('fs'),path=require('path'),{load,save,avg}=require('./lib.cjs'),{manual}=require('./bot.cjs')
 const [,,part='street',J=0,count=30,names='1h,2h,4.5h']=process.argv,job=+J,N=+count,jobs=['戰士','法師','道士'],now=Date.UTC(2026,11,28,4,0)
@@ -45,15 +45,15 @@ function street(name,map,skilled,seed,off){
  return {win:end==='清場',t:g.clock-t0}
 }
 function duel(name,map,skilled,seed,rank){
- const {E,g}=make(name,seed,map),f=g.social,v=f.list.find(v=>v.id%6===rank&&f.eligible(v));if(!v||!f.startPK(v))return null
+ const {E,g}=make(name,seed,map),f=g.social,all=f.list.filter(v=>v.id%6===rank&&f.eligible(v)),v=all[(seed/31/3|0)%all.length];if(!v||!f.startPK(v))return null
  v.max=v.life=Math.round(v.max*LIFE);v.force*=DMG;let done=null;const t0=g.clock;g.emit=(k,z)=>{if(k==='pkResult')done=z}
  while(!done&&g.clock-t0<92){if(g.chasing!==v&&f.duel)g.tap(v,v);act(g,E,v,skilled,[f.duel?.tell]);g.update(.05)}
  return {win:!!done?.won,t:g.clock-t0}
 }
-function siege(name,map,style,seed,diff){
+function siege(name,map,style,seed,diff,defend=false){
  const {E,g}=make(name,seed,map);if(g.s.journey.chapter<2)g.s.journey.chapter=2;g.social.join(0);g.social.fill();let sum=null;g.emit=(e,z)=>{if(e==='siegeResult')sum=z}
- g.social.siege(diff,false);if(!g.social.war)return null
- if(LIFE!==1)for(const v of [...g.social.list.filter(v=>v.side===-1),g.social.war.gate])v.life=v.max=Math.round(v.max*LIFE)
+ if(defend)g.social.data.owner=g.social.clan;g.social.siege(diff,defend);if(!g.social.war)return null
+ if(LIFE!==1)for(const v of [...g.social.list.filter(v=>v.side===-1),...(defend?[]:[g.social.war.gate])])v.life=v.max=Math.round(v.max*LIFE)
  if(DMG!==1){const harm=g.harm.bind(g);g.harm=(d,...a)=>harm(d*DMG,...a)}
  for(let t=0;t<250*20&&!sum;t++){
   const w=g.social.war,h=g.hero
@@ -86,7 +86,7 @@ if(part==='why'){
   const base={職業:jobs[job],玩了:name.replace('m',' 分鐘').replace('h',' 小時'),地圖:list(ms),戰力比:mid(ms)},add=r=>{rows.push(r);console.log(Object.values(r).join(' | '))}
   if(part==='street')add({...base,亂按:cell(ms,(s,n)=>street(name,n,false,s)),識玩:cell(ms,(s,n)=>street(name,n,true,s))})
   if(part==='duel')for(const [who,rank] of [['好手',1],['霸主',5]].filter(x=>!process.env.FOES||x[0]===process.env.FOES))add({...base,對手:who,亂按:cell(ms,(s,n)=>duel(name,n,false,s,rank)),識玩:cell(ms,(s,n)=>duel(name,n,true,s,rank))})
-  if(part==='siege')for(const d of (process.env.LEVELS||'0,1,2').split(',').map(Number))add({...base,難度:['奪城','血戰','霸業'][d],...Object.fromEntries(['全自動','亂撳','識玩'].map(k=>[k,cell(ms,(s,n)=>siege(name,n,k,s,d))]))})
+  if(part==='siege'||part==='defend')for(const d of (process.env.LEVELS||'0,1,2').split(',').map(Number))add({...base,難度:['奪城','血戰','霸業'][d],...Object.fromEntries(['全自動','亂撳','識玩'].map(k=>[k,cell(ms,(s,n)=>siege(name,n,k,s,d,part==='defend'))]))})
  }
 }
 save('68-natural-'+part+'-'+job+tag+'.json',rows)

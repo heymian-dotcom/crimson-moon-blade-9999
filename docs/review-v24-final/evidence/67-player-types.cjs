@@ -1,6 +1,6 @@
 'use strict'
 // 四類玩家的時間點實測（程式玩家，用正式引擎加速執行，不是真人）。
-// 用法：node 67-player-types.cjs pk [版本 commit]      喜歡 PK：自然存檔各開紅十分鐘，數每小時勝負、爆裝、失裝
+// 用法：node 67-player-types.cjs pk [版本 commit]      喜歡 PK：自然存檔各開紅十分鐘，數每小時勝負、爆裝、失裝；MIN=120 改為連續兩小時，JOB=0 只跑一個職業
 //       node 67-player-types.cjs old <職業>            高戰力老玩家：在 V18.0 玩一日（親手兩小時、掛機二十二小時），再升級到 V24 親手玩三小時
 //       node 67-player-types.cjs collect               喜歡收藏：十個時間點已有幾多格神裝、至尊、神器（讀現有數據及自然存檔）
 const fs=require('fs'),path=require('path'),{load,save}=require('./lib.cjs'),{manual}=require('./bot.cjs')
@@ -9,7 +9,7 @@ const read=n=>fs.readFileSync(path.join(nat,n+'.json'),'utf8')
 let clock=Date.UTC(2026,11,28,4,0)
 
 if(part==='pk'){
- const commit=arg||undefined,rows=[],BotBrain=(E,g)=>1+.17*g.tier
+ const MIN=+(process.env.MIN||10),only=process.env.JOB?[+process.env.JOB]:[0,1,2],names=(process.env.NAMES||'10m,30m,1h,2h,4.5h,10h').split(','),commit=arg||undefined,rows=[],BotBrain=(E,g)=>1+.17*g.tier
  function act(E,g,f,skilled,tells){
   const reach=g.s.job?g.job.range-.2:2.25,tell=tells.find(t=>t&&t.lanes.some(l=>E.pathDistance(g.hero,l.a,l.b)<=l.r+.2))
   if(skilled&&tell&&tell.left<.26){if(!g.cds[1])g.manualSkill(1);else if(!g.cds[4])g.manualSkill(4)}
@@ -24,7 +24,7 @@ if(part==='pk'){
   const collect=g.collect.bind(g);g.collect=o=>{if(!o.claimed&&o.pk&&o.g){if(o.g.grade===4)w.g4++;if(o.g.grade===5)w.g5++}collect(o)}
   g.emit=(k,z)=>{if(k==='streetEnd'){w.kills+=z.b.kills;if(z.b.lost)w.gone++;z.reason==='清場'?w.won++:z.reason==='戰敗'?w.lost++:w.left++}}
   let wait=0,potion=1
-  for(let i=0;i<600*20;i++){
+  for(let i=0;i<MIN*60*20;i++){
    if(!g.stun&&!g.wait){
     const b=r.battle
     if(!b){
@@ -49,13 +49,13 @@ if(part==='pk'){
   }
   return {...w,ratio:+ratio.toFixed(2),power0,power1:g.rating,level:s.level,map:s.n+1}
  }
- for(const job of [0,1,2])for(const name of ['10m','30m','1h','2h','4.5h','10h'])for(const skilled of [false,true]){
-  const all=[1,2,3].map(k=>run(job,name,skilled,4000+k*37+job*7)),sum=k=>all.reduce((a,x)=>a+x[k],0),per=k=>Math.round(sum(k)/all.length*6)
+ for(const job of only)for(const name of names)for(const skilled of [false,true]){
+  const all=[1,2,3].map(k=>run(job,name,skilled,4000+k*37+job*7)),sum=k=>all.reduce((a,x)=>a+x[k],0),per=k=>Math.round(sum(k)/all.length*60/MIN)
   const end=sum('won')+sum('lost');let first=0;for(let k=0;k<30;k++)first+=run(job,name,skilled,9000+k*41,1).won
   const row={職業:jobs[job],玩了:name.replace('m',' 分鐘').replace('h',' 小時'),打法:skilled?'識玩':'亂按',等級:all[0].level,地圖:all[0].map,戰力比:all[0].ratio,第一場勝率:Math.round(100*first/30)+'%',每小時戰鬥:per('fights'),勝率:end?Math.round(100*sum('won')/end)+'%':'—',每小時殺人:per('kills'),每小時爆神裝:per('g4'),每小時爆至尊:per('g5'),每小時失裝:per('gone'),十分鐘戰力變化:Math.round(100*(all.reduce((a,x)=>a+x.power1/x.power0,0)/all.length-1))+'%'}
   rows.push(row);console.log(Object.values(row).join(' | '))
  }
- save('67-player-pk'+(commit?'-'+commit:'')+'.json',rows)
+ save('67-player-pk'+(commit?'-'+commit:'')+(process.env.TAG?'-'+process.env.TAG:'')+'.json',rows)
 }
 
 if(part==='old'){
