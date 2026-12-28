@@ -677,6 +677,7 @@ class Adventure{
  s.job=id
  let kit=s.loadouts[id]
  if(!kit)kit={equipped:Array(6).fill(null),library:{},bag:[],forge:Array(6).fill(0),practice:[0,0,0,0,0],autoSkills:[true,true,true,true,false],wear:true,jobKills:0,pity:0,first:true}
+ delete s.recycled // New jobs and older saves may have no undo record.
  Object.assign(s,kit)
  delete s.loadouts[id];growthPlan(s);this.growWait=0
  this.resetClass()

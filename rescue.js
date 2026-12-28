@@ -4,11 +4,17 @@
 const Rescue=(()=>{
  const key='crimson-six-v2',log=[]
  let missing=false                // one of the game files did not load, so the save is not to blame
- const get=k=>{try{return localStorage.getItem(k)}catch{return null}}
+ const practice=new URLSearchParams(location.search).get('drill')==='1'
+ const get=k=>{try{return practice?null:localStorage.getItem(k)}catch{return null}}
  const read=raw=>{try{return JSON.parse(raw)}catch{return undefined}}
  const started=()=>{try{return ready===true}catch{return false}}
  // With a save cut off half way the game would offer a new hero and silently save nothing.
- const torn=()=>{const raw=get(key);return !!raw&&read(raw)===undefined}
+ function torn(){
+  const raw=get(key)
+  if(raw===null)return false
+  const state=read(raw)
+  return !state||typeof state!=='object'||Array.isArray(state)
+ }
  function note(e){log.push({when:Date.now(),text:String(e?.stack||e).slice(0,600)});if(log.length>20)log.shift()}
  function mayReload(){
   try{
@@ -30,7 +36,7 @@ const Rescue=(()=>{
  function put(raw,cloud=false){
   try{
    const now=get(key),link=read(get(key+'-cloud'))
-   if(now)keep(now)
+   if(now!==null)keep(now)
    if(link&&!cloud)localStorage.setItem(key+'-cloud',JSON.stringify({...link,revision:'00000000-0000-0000-0000-000000000000'}))
    localStorage.setItem(key,raw);location.reload()
   }catch{alert('未能寫入本機，請先匯出原始存檔。')}
@@ -63,7 +69,7 @@ const Rescue=(()=>{
  }
  function show(){
   if(document.getElementById('rescue'))return
-  const has=!!get(key),box=document.createElement('section');box.id='rescue'
+  const has=get(key)!==null,box=document.createElement('section');box.id='rescue'
   box.style.cssText='position:fixed;inset:0;z-index:99;background:#100e14;color:#f6e7c8;padding:12vh 24px;overflow:auto;text-align:center'
   const add=(tag,text,run)=>{const n=document.createElement(tag);n.textContent=text;if(run){n.onclick=run;n.style.cssText='display:block;width:min(100%,420px);min-height:48px;margin:12px auto;border:1px solid #b98a4e;border-radius:4px;background:#3a1d14;color:#ffe9c2;font-size:17px'}box.appendChild(n)}
   add('h2','遊戲遇到問題')

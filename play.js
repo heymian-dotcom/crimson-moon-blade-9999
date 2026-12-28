@@ -149,7 +149,6 @@ function push(k,z){
  case 'loot':
  line((z.wear?'穿戴 ':z.stored?'拾取 ':'回收 ')+Qual[z.g.grade]+'・'+itemLabel(z.g)+(z.increase?'　神裝值 +'+z.increase:''),Colors[z.g.grade])
  if(z.wear&&z.g.slot===0)preload();if(z.wear||z.g.grade===5)sound('loot')
- if(S.bag.length>=40&&!S.bagHint){S.bagHint=true;toast('行囊已滿，之後會自動回收品階最低嗰件。想留低就去行囊上鎖',6)}
  break
  case 'level':line('突破至 Lv.'+z,'#82ffd8');sound(k);break
  case 'cut':case 'block':case 'lightning':case 'ultimate':case 'dash':sound(k);break
@@ -232,6 +231,8 @@ function hud(dt){
  skillHUD(G)
  fieldHud(dt);redHud();divineHud(G)
  if(toastTime>0&&(toastTime-=dt)<=0)el('toast','')
+ // Low-grade and offline drops can fill the bag without a loot event.
+ if(!S.bagHint&&S.bag.length>=40&&ready&&!menu&&toastTime<=0){S.bagHint=true;toast('行囊已滿，之後會自動回收品階最低嗰件。想留低就去行囊上鎖',6)}
  feed=feed.filter(f=>(f.time-=dt)>0)
  let markup=feed.map(f=>'<div style="color:'+f.color+'">'+f.t+'</div>').join('')
  if($('feed').dataset.feed!==markup){$('feed').dataset.feed=markup;html('feed',markup)}
@@ -446,13 +447,13 @@ function toggleLock(g){
 }
 function recyclePage(){
  const loose=S.bag.filter(v=>!v.lock),plain=loose.filter(v=>v.sigil==null),locked=S.bag.length-loose.length
- const offer=(list,op,name,cl)=>button(op,name+' '+list.length+' 件　·　金幣 +'+fmt(list.reduce((a,b)=>a+b.power,0)),cl)
- open('確認回收','<p>'+(plain.length?'普通裝備最高係「'+Qual[Math.max(...plain.map(v=>v.grade))]+'」。':'冇普通裝備可以回收。')+(locked?'上鎖嘅 '+locked+' 件會保留。':'')+'五分鐘內可以喺行囊撤銷。</p>'+
+ const offer=(list,op,name,cl)=>button(op,name+' '+list.length+' 件<small class="block">最高'+Qual[Math.max(...list.map(v=>v.grade))]+'　·　金幣 +'+fmt(list.reduce((a,b)=>a+b.power,0))+'</small>',cl)
+ open('確認回收','<p>'+(loose.length?'':'冇裝備可以回收。')+(locked?'上鎖嘅 '+locked+' 件會保留。':'')+(loose.length?'五分鐘內可以喺行囊撤銷今次回收。':'')+'</p>'+
   (plain.length?offer(plain,'recycleYes:0','回收普通裝備','wide main'):'')+
   (loose.length>plain.length?offer(loose,'recycleYes:1','連帶戰技嘅裝備一齊回收','wide'):'')+button('bag','返回行囊'),'recycle')
 }
 function bag(){
- if(S.recycled&&Date.now()-S.recycled.time>300000)delete S.recycled
+ if(S.recycled&&Date.now()-S.recycled.time>recycleWindow)delete S.recycled
  // Every class has its own bag, so offer the undo only to the class that recycled.
  const undo=S.recycled?.job===S.job?S.recycled:null
  open('行囊','<small>已用 '+S.bag.length+' / 40　·　滿袋時會自動回收品階最低嗰件，上鎖嘅唔會。每款戰力最高嘅裝備會保留喺寶庫。</small>'+row(button('gear','神裝寶庫',''),button('recycle','回收裝備','main'))+(undo?button('recycleUndo','撤銷回收 '+undo.items.length+' 件　·　退回金幣 '+fmt(undo.gold)):'')+(S.bag.map((g,i)=>'<div class="row">'+entry('bagEquip:'+i,gearImg(g),Qual[g.grade]+' '+itemLabel(g),artDetails(g),'穿戴')+'<button data-op="lockBag:'+i+'" aria-pressed="'+!!g.lock+'" style="flex:0 0 62px;min-height:48px">'+(g.lock?'已鎖':'上鎖')+'</button></div>').join('')||'<p>行囊空空。關閉自動換裝可以保留每件掉落。</p>'),'bag')
@@ -546,7 +547,7 @@ function action(op){
   S.bag=S.bag.filter(v=>!items.includes(v));S.gold+=gold;S.recycled={time:Date.now(),job:S.job,items,gold};bag();break}
  case 'recycleUndo':{
   const r=S.recycled
-  if(!r||r.job!==S.job||Date.now()-r.time>300000)toast('已經過咗五分鐘，唔可以撤銷')
+  if(!r||r.job!==S.job||Date.now()-r.time>recycleWindow)toast('已經過咗五分鐘，唔可以撤銷')
   else if(S.gold<r.gold)toast('金幣唔夠退回，未能撤銷')
   else{S.gold-=r.gold;S.bag.push(...r.items);delete S.recycled}
   bag();break}

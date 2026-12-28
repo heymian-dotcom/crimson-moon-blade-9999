@@ -89,11 +89,17 @@ const HeroArchive=(()=>{
    }
   }
   function gear(g){
-   return record(g)&&int(g.slot,5)&&int(g.set,setCount-1)&&int(g.grade,5)&&int(g.job??0,2)&&int(g.mod,5)&&int(g.power)&&int(g.rank)&&(g.sigil===undefined||int(g.sigil,5))
+   return record(g)&&int(g.slot,5)&&int(g.set,setCount-1)&&int(g.grade,5)&&int(g.job??0,2)&&int(g.mod,5)&&int(g.power)&&int(g.rank)&&(g.sigil===undefined||int(g.sigil,5))&&
+    (g.lock===undefined||typeof g.lock==='boolean')
   }
-  function kit(v){
+  function kit(v,job){
    need(record(v)&&list(v.equipped,6,g=>g===null||gear(g))&&list(v.forge,6,int)&&list(v.practice,5,int))
    need(Array.isArray(v.bag)&&v.bag.every(gear)&&mapOf(v.library,gear))
+   if(v.recycled!==undefined){
+    const r=v.recycled
+    need(record(r)&&r.job===job&&int(r.time)&&int(r.gold)&&Array.isArray(r.items)&&r.items.every(gear))
+    need(r.gold===r.items.reduce((total,g)=>total+g.power,0))
+   }
    need(list(v.autoSkills,5,n=>typeof n==='boolean'))
   }
   try{
@@ -103,11 +109,11 @@ const HeroArchive=(()=>{
    need(typeof s.raid==='boolean'&&typeof s.hard==='boolean'&&Number.isFinite(s.seconds))
    need(['gold','jade','k','boss','drops','xp'].every(k=>int(s[k]))&&(!s.hard||s.raid))
    inspect(s)
-   kit(s)
+   kit(s,s.job)
    if(s.artFocus!==undefined)need(mapOf(s.artFocus,i=>i===-1||int(i,5)))
    if(s.autoArt!==undefined)need(typeof s.autoArt==='boolean')
    need(record(s.loadouts)&&record(s.quests))
-   for(const k of Object.keys(s.loadouts)){need(/^[012]$/.test(k));kit(s.loadouts[k])}
+   for(const k of Object.keys(s.loadouts)){need(/^[012]$/.test(k));kit(s.loadouts[k],Number(k))}
    for(const [k,q] of Object.entries(s.quests)){
     // A guard wave is spawned during load. Bound it before constructing the world.
     need(/^[fdh]\d{1,2}$/.test(k)&&Number(k.slice(1))<36&&int(q.step,k[0]==='f'?6:8)&&

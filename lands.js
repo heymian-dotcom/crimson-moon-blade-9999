@@ -106,7 +106,7 @@ const Jobs=[
  set:'神獸傷害提升 50%，每次噴火都會回復主人氣血。',names:['青陽','寒玉','陰陽','朱砂','靈狐','太清'],parts:['道劍','道冠','道袍','靈戒','仙翼','道符']}
 ]
 const gearTitle=g=>{let j=Jobs[g.job||0];return j.names[g.set]+j.parts[g.slot]}
-const loadoutFields=['equipped','library','bag','forge','practice','autoSkills','wear','jobKills','pity','first']
+const loadoutFields=['equipped','library','bag','recycled','forge','practice','autoSkills','wear','jobKills','pity','first']
 const skillRank=n=>1+[20,100,400,1200].filter(t=>n>=t).length
 
 // A form comes from the six pieces currently worn. Cosmetic overrides only affect the costume.
@@ -281,11 +281,21 @@ function learnPoint(s,i){
  if(s.practice[i]<1200)s.practice[i]=Math.min(1200,s.practice[i]+20)
  return true
 }
+const recycleWindow=5*60*1000
 function autoSpend(s,all=false){
  const plan=growthPlan(s)
  if(!s.chosen||!all&&!plan.forge&&!plan.study)return null
+ // Gold is shared. Keep every job's undo affordable until its own deadline.
+ let refund=0
+ if(!all){
+  const now=Date.now()
+  for(let j=0;j<3;j++){
+   const r=(j===s.job?s:s.loadouts?.[j])?.recycled
+   if(r&&now-r.time<=recycleWindow)refund+=r.gold
+  }
+ }
  // Don't auto-spend the ransom while a gear recovery is pending.
- const reserve=Math.max(plan.reserve,!all&&s.company?.loot?.some(o=>o.job===s.job)?500:0)
+ const reserve=Math.max(plan.reserve,refund,!all&&s.company?.loot?.some(o=>o.job===s.job)?500:0)
  const oldGold=s.gold,oldJade=s.jade
  let forged=0,trained=0
  for(let steps=0;steps<1024;steps++){

@@ -88,7 +88,7 @@ async function service(){
    return {modified:true}
   }
  }
- const run=r=>handleSave(r,()=>store)
+ const run=(r,ip)=>handleSave(r,()=>store,ip)
  const browser=from=>load(async(endpoint,opts)=>{
   assert.equal(endpoint,url)
   const r=new Request(endpoint,opts)
@@ -142,4 +142,76 @@ test('the save service accepts preflight from the game and rejects unsupported r
  assert.equal((await request('POST',origin,'{}')).status,400)
  assert.equal((await request('POST',origin,' '.repeat(400000))).status,413)
  assert.equal(db.size,0)
+})
+
+function slotRequest(run,ip,id,op='write',revision=null){
+ const access=id.toString(16).padStart(64,'0')
+ const box='v1.'+'a'.repeat(16)+'.'+'b'.repeat(128)
+ return run(new Request(url,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},
+  body:JSON.stringify({op,access,revision,box})}),ip)
+}
+async function expectQuota(response){
+ assert.equal(response.status,429)
+ assert.deepEqual(await response.json(),{error:'quota'})
+}
+test('daily quota applies only to new slots and stores a different digest on the next UTC day',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,11,28,12)})
+ const {run,db}=await service(),ip='192.0.2.1',other='192.0.2.2'
+ const create=async i=>{
+  const r=await slotRequest(run,ip,i)
+  assert.equal(r.status,200)
+  const result=await r.json()
+  assert.equal(result.status,'ok')
+  return result.revision
+ }
+ const first=await create(1)
+ for(let i=2;i<=60;i++)await create(i)
+ await expectQuota(await slotRequest(run,ip,61))
+ const update=await (await slotRequest(run,ip,1,'write',first)).json()
+ assert.equal(update.status,'ok')
+ assert.notEqual(update.revision,first)
+ const read=await (await slotRequest(run,ip,1,'read')).json()
+ assert.equal(read.status,'ok')
+ assert.equal(read.revision,update.revision)
+ assert.equal((await (await slotRequest(run,other,61)).json()).status,'ok')
+ const keys=()=>[...db.keys()].filter(k=>k.startsWith('quota-'))
+ assert.equal(keys().length,2)
+ t.mock.timers.tick(12*3600000)
+ await create(62)
+ assert.equal(keys().length,3)
+ assert.equal(new Set(keys().map(k=>k.split('-').at(-1))).size,3)
+ for(const address of [ip,other])assert(!JSON.stringify([...db]).includes(address))
+})
+test('IPv6 quota combines equivalent spellings and devices on one /64 but separates adjacent networks',async()=>{
+ const {run,db}=await service()
+ const addresses=['2001:db8:1::1','2001:0DB8:0001:0000:0000:0000:0000:0002','2001:db8:1:0:abcd::3']
+ for(let i=0;i<60;i++){
+  const r=await slotRequest(run,addresses[i%addresses.length],i)
+  assert.equal((await r.json()).status,'ok')
+ }
+ await expectQuota(await slotRequest(run,'2001:db8:1::abcd',60))
+ assert.equal((await (await slotRequest(run,'2001:db8:1:1::1',60)).json()).status,'ok')
+ assert.equal([...db.keys()].filter(k=>k.startsWith('quota-')).length,2)
+ assert(!JSON.stringify([...db]).toLowerCase().includes('2001:'))
+})
+test('save client distinguishes the daily slot quota from a temporary rate limit',async()=>{
+ for(const [body,message] of [['{"error":"quota"}','quota'],['','rate']]){
+  const client=load(async()=>new Response(body,{status:429})).HeroArchive
+  await assert.rejects(client.upload(client.newCode(),null,JSON.stringify(character())),{message})
+ }
+})
+test('locked and recycled gear round trips with the right job and valid refund',async()=>{
+ const s=character(),item={...s.equipped[2],lock:true}
+ s.bag=[item]
+ const old={...s.loadouts[0].equipped[0]}
+ s.loadouts[0].recycled={time:Date.now(),job:0,items:[old],gold:old.power}
+ const raw=JSON.stringify(s)
+ assert.equal(await HeroArchive.unpack(await HeroArchive.pack(raw)),raw)
+ for(const change of [
+  v=>v.bag[0].lock='yes',v=>v.loadouts[0].recycled.gold++,
+  v=>v.loadouts[0].recycled.job=1,v=>v.loadouts[0].recycled.items[0].slot=6
+ ]){
+  const bad=JSON.parse(raw);change(bad)
+  assert.throws(()=>HeroArchive.validate(JSON.stringify(bad)),/invalid/)
+ }
 })

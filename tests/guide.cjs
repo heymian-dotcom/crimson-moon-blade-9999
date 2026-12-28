@@ -203,3 +203,21 @@ test('nightmare automation checks the actual drops even when the smith has unlim
  g.rerate()
  assert.ok(g.sweepBoss)
 })
+test('automatic upgrades leave enough gold to undo recycling across jobs for five minutes',()=>{
+ const g=create(),s=g.s
+ s.level=30
+ const time=Date.now()
+ for(const job of [0,1]){
+  g.changeJob(job)
+  s.recycled={time,job,items:[{job,power:500}],gold:500}
+ }
+ s.gold=1240
+ g.improve()
+ assert.equal(s.gold,1000)
+ s.loadouts[0].recycled.time-=300001
+ g.improve()
+ assert(s.gold>=500&&s.gold<1000)
+ s.recycled.time-=300001
+ g.improve()
+ assert(s.gold<500)
+})
