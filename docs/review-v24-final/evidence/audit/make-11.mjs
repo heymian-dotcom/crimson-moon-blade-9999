@@ -10,6 +10,7 @@ import {versions as old,marks,weight,pooled,total} from './score.mjs'
 import {first} from './road-a.mjs'
 import {second} from './road-b.mjs'
 import {third} from './road-c.mjs'
+import {ok} from './road-ok.mjs'
 const root=new URL('../../../../',import.meta.url).pathname,bugs=[...severe,...minor],feats=[...a,...b],plan=[...first,...second,...third],errs=[]
 const unmet=[];for(const [v,items] of old)for(const r of items)if(r[1]!=='ok')unmet.push({v,name:r[0],mark:marks[r[1]],days:r[9]||0})
 const r1=n=>+n.toFixed(1),kinds=['must','should','later'],labels=['必做','應做','可延後'],slug=v=>v.toLowerCase().replace('.','-')
@@ -32,6 +33,8 @@ for(const f of feats)if(!fw[f.id])errs.push('新玩法遺漏 '+f.id)
 // 核對三：02 未達標項目
 const done={},some={};for(const v of plan)for(const t of v.tasks){for(const n of t.fill){if(n<1||n>unmet.length)errs.push('沒有項目 '+n);(done[n]??=[]).push({v,t})}for(const n of t.part)(some[n]??=[]).push({v,t})}
 unmet.forEach((x,i)=>{const n=i+1,c=(done[n]||[]).length;if(!c)errs.push(`02 項目 ${n}「${x.name}」沒有去向${some[n]?'（只有部分）':''}`);if(c>1&&new Set(done[n].map(d=>d.v.ver)).size>1)errs.push(`02 項目 ${n} 在多個版本完成`)})
+// 每個任務都要有一行驗收（新玩法的驗收在 10）
+for(const v of plan){const o={...ok[v.ver]};for(const t of v.tasks)if(!t.feat){if(!o[t.name])errs.push(`${t.id}「${t.name}」沒有驗收`);t.ok=o[t.name];delete o[t.name]}for(const k of Object.keys(o))errs.push(`${v.ver} 驗收「${k}」沒有對應任務`)}
 // 核對四：檔案及行號。設定 V181=<正式 V18.1 目錄> 會一併核對該版行號
 const made=new Set,seen=new Set,off=process.env.V181?process.env.V181.replace(/\/?$/,'/'):null,lines=(dir,f)=>readFileSync(dir+f,'utf8').split('\n').length
 for(const v of plan)for(const t of v.tasks){let last='',dir=root;for(const m of t.files.matchAll(/`([^`]+)`/g)){
@@ -47,7 +50,7 @@ if(errs.length)throw Error(errs.join('\n'))
 // 核對五：分批交付包括全部必做及應做
 for(const v of plan)if(v.batch){const all=v.batch.flatMap(x=>x[1]),want=v.must.length+v.should.length;for(let n=1;n<=want;n++)if(all.filter(x=>x===n).length!==1)errs.push(`${v.ver} 第 ${n} 項在分批表出現 ${all.filter(x=>x===n).length} 次`);if(all.some(n=>n>want))errs.push(v.ver+' 分批表包括了可延後項目')}
 // 核對六：驗收表提到的腳本真的存在，否則必須是本路線圖新增的檔案
-const fresh=new Set([...made,...plan.flatMap(v=>v.make||[])].map(x=>x.replace(/^.*\//,'')));for(const v of plan)for(const row of [...v.tests,...v.targets,...v.nums])for(const m of row.join(' ').matchAll(/`((?:[\w./-]+\/)?[\w.-]+\.(?:cjs|mjs))[^`]*`/g)){const f=m[1];if(![f,'docs/review-v24-final/evidence/'+f,'docs/review-v24-final/evidence/browser/'+f].some(p=>existsSync(root+p))&&!fresh.has(f.replace(/^.*\//,'')))errs.push(`${v.ver} 驗收提到不存在的腳本 ${f}`)}
+const fresh=new Set([...made,...plan.flatMap(v=>v.make||[])].map(x=>x.replace(/^.*\//,'')));for(const v of plan)for(const row of [...v.tests,...v.targets,...v.nums,...v.tasks.filter(t=>t.ok).map(t=>[t.ok])])for(const m of row.join(' ').matchAll(/`((?:[\w./-]+\/)?[\w.-]+\.(?:cjs|mjs))[^`]*`/g)){const f=m[1];if(![f,'docs/review-v24-final/evidence/'+f,'docs/review-v24-final/evidence/browser/'+f].some(p=>existsSync(root+p))&&!fresh.has(f.replace(/^.*\//,'')))errs.push(`${v.ver} 驗收提到不存在的腳本 ${f}`)}
 if(errs.length)throw Error(errs.join('\n'))
 // 推算：假如到某版為止全部通過驗收，V18.1 至 V24 原有需求的功能實現率
 const reach=k=>{let n=0;return old.map(([,items])=>items.reduce((s,r)=>{if(r[1]==='ok')return s+1;const d=done[++n]||[];return s+(d.some(x=>plan.indexOf(x.v)<=k&&(!x.t.late))?1:weight[r[1]])},0)/items.length).reduce((s,x)=>s+x,0)/old.length*100}
@@ -63,6 +66,7 @@ const task=t=>{
  const fix=[...t.bugs.map(bugLink)],fill=t.fill.map(itemName),part=t.part.map(itemName)
  let s=`- <a id="t${t.id.replace(/\./g,'')}"></a>**${t.id}　${t.name}**（${t.days} 人日${t.art?`，美術 ${t.art}`:''}）　${t.feat?`新玩法 ${t.no}。${t.how}［[完整規格及驗收](10_NEW_FEATURES.md#f${t.no})］`:t.how+(/[。！？]$/.test(t.how)?'':'。')}\n`
  if(t.files!=='—')s+=`  - 檔案：${t.files.replace(/v18\.1:/g,'正式 V18.1 的 ').replace(/`正式 V18\.1 的 /g,'正式 V18.1 的 `')}\n`
+ if(t.ok)s+=`  - 驗收：${t.bugs.length?t.bugs.map(x=>`[V24-${x}](03_BUG_REPORT.md#v24-${x})`).join('、')+' 的「修復後驗收」；':''}${t.ok}。\n`
  if(t.tried)s+=`  - 試行：${t.tried}。［[修補檔](evidence/trial-patches/${t.patch}.patch)］\n`
  else if(v24(t))s+='  - 未試行\n'
  if(fix.length||fill.length||part.length)s+=`  - ${[fix.length&&'修復 '+fix.join('、'),fill.length&&'補齊審計項目'+fill.join(''),part.length&&'部分補齊'+part.join('')].filter(Boolean).join('；')}\n`
@@ -119,6 +123,8 @@ V18.1 至 V24 原路線圖估計約 240 人日。提交紀錄顯示，由 V18.1 
 
 最後不是 100%，因為有三項放在「可延後」：錯誤回報及匿名統計、兩部裝置雲端讀檔、第 17 至 24 號首領。
 
+驗收表寫明「應做」的行，只做必做時不用通過；連應做一齊做，就全部要通過。
+
 ### 1.2 兩條路線
 
 | 路線 | 次序 | 到「同朋友一齊玩」 | 適合 |
@@ -138,9 +144,11 @@ V18.1 至 V24 原路線圖估計約 240 人日。提交紀錄顯示，由 V18.1 
 | 朋友服（10 人） | **約 ${Math.round(m1/5)*5}** | V24.2.0 架構首四項 ${r1(arch)}、V28 第一批 ${r1(V('V28').sum('must'))} | 擁有者批准主機及開支 |
 | 小型封測（50 人） | 約 ${Math.round(m2/5)*5} | 加 V28 第二批、V29 第一批；另需 V25 首八隻首領 | 連續七日零 P0 |
 | 公開測試（100 人） | 約 ${Math.round(m3/5)*5} | 加 V29 第二批、V30；另需 V26 四幕攻城 | 連續十四日零 P0、三次還原演練、律師檢查私隱政策 |
-| 正式營運 | 約 250 至 300 | 再加市場開放、客服、活動編排、法律文件 | 市場前十四日對帳零差異 |
+| 正式營運 | 約 270 至 320 | 再加市場開放、客服、活動編排、法律文件 | 市場前十四日對帳零差異 |
 
 逐項規模、伺服器及費用見 [09 第 6 節](09_MULTIPLAYER_REVIEW.md#6-七個規模)。
+
+**有四個多人 Bug 排在 V28，其中 [V24-02](03_BUG_REPORT.md#v24-02) 是 P0。** 原因：多人版現時只在本機執行，沒有真人角色可以失去；這四項（V24-02、[11](03_BUG_REPORT.md#v24-11)、[12](03_BUG_REPORT.md#v24-12)、[48](03_BUG_REPORT.md#v24-48)）又要改連線及帳號底層，早做會在換底層時重做一次。條件是：**任何真人登入之前，V28 第一批必須全部完成**，包括朋友試玩。如果行路線乙，它們會一齊提早。
 
 ## 2. 每版共同規則
 
