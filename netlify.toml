@@ -55,3 +55,10 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+
+# The publish directory is the repository root. Keep development notes off the game site.
+[[redirects]]
+  from = "/docs/*"
+  to = "/netlify-missing.html"
+  status = 404
+  force = true
