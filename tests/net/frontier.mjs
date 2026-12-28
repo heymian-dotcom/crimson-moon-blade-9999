@@ -30,3 +30,12 @@ test('PvE rewards are entered once in the equipment ledger',t=>{
  assert.equal(db.equipment(p.id).length,1);assert.equal(db.one('SELECT count(*) n FROM ledger').n,1)
  assert(m.dead>0)
 })
+test('fast map selection waits for recovery, never bypasses red or a pending hit',t=>{
+ const {w,p}=setup(t)
+ p.cd=5;w.command(p,{kind:'travel',map:1});assert.equal(p.map,0)
+ for(let i=0;i<5;i++)w.tick(w.time+50)
+ assert.equal(p.map,1)
+ p.red=true;w.command(p,{kind:'travel',map:2});assert.equal(p.map,1)
+ p.red=false;p.pending.push({due:w.time+150,d:35});w.command(p,{kind:'travel',map:3})
+ assert.equal(p.map,1)
+})

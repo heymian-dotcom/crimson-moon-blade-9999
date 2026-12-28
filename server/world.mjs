@@ -107,13 +107,17 @@ export class World{
   if(this.tickNo%20===0){this.flags=this.db.options();this.scheduled?.()}
   const groups=this.areas.map(()=>[])
   for(const p of this.users.values()){
-   groups[p.map].push(p)
    p.ack=p.seq
    for(const k of ['cd','guard','guardCd','ability'])p[k]=Math.max(0,(p[k]||0)-1)
    if(p.until>=now){
     const x=p.x+p.dx*.23,y=p.y+p.dy*.23
     if(valid(x,y)){p.x=x;p.y=y}
    }
+   if(p.nextMap!=null&&!p.cd){
+    const map=p.nextMap;p.nextMap=null
+    this.command(p,{kind:'travel',map})
+   }
+   groups[p.map].push(p)
    while(p.pending[0]?.due<=now){
     const hit=p.pending.shift()
     if(!p.guard&&this.flags.combat)p.hp-=hit.d
