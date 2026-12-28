@@ -1,5 +1,15 @@
 # 赤月斬魂 · 上線紀錄
 
+<a id="v181-candidate"></a>
+
+## V18.1　2026-12-28　Pages 已上線，Netlify 未同步
+
+- 擁有者指定先上獨立 V18.1 試玩。採用工作分支歷史的 [229279b](https://github.com/heymian-dotcom/crimson-moon-blade-9999/tree/229279b)，[驗收紀錄](https://github.com/heymian-dotcom/crimson-moon-blade-9999/blob/1f9cb840f4d10fb36f8a1270bf5bfa3ab3a3c1e1/docs/RELEASE_LOG.md)及[59 檔清單](../releases/v18.1.json)。原型 `7a6f6d4` 及 V18.2 至 V24 未部署。核對正式版請另開 `git worktree add --detach ../verify-v181 1f9cb84`。
+- [程式 Actions](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52270710335) 及[發佈前 Actions](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52271053962) 成功。10:01 UTC 將 `main` 及 `gh-pages` 一次快進至 [1f9cb84](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/1f9cb840f4d10fb36f8a1270bf5bfa3ab3a3c1e1)。[main 測試](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52271566273) 及 [Pages 部署](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52271564530) 成功。未再推送正式分支。
+- 發佈前全新複本通過 117 項單元及 92 項驗收，包括十版存檔及回退。相同程式先前通過 WebKit 58 項、8,844 步隨機操作及獨立覆核後回歸。野外模擬幀率降幅 9.7%，接近限額。未做 iPhone 真機或真人測試。
+- Pages 首頁及清單 59 檔通過。Chromium 模擬手機選職前下載 1,898,156 bytes，二段蓄力轉向、300 毫秒格擋、本機存檔及重新載入成功。另在 V18.0 匯出三職業測試檔，經 Pages V18.1 匯入，本機原文一致。再由 Pages 匯出到隔離的 V18.0，金幣、等級、裝備、背包、成長及三職資料保留。沒有改動雲端函數。
+- 10:28 UTC Netlify 仍顯示 V18.0。未能確認原因，未加 v18.1 標籤。下一步查 Netlify 現有部署狀態，等版本同步後核對兩站及實測，再加標籤和新增歷史存檔測試。切勿部署工作分支原型。
+
 ## V24　開發分支，未上線
 
 詳見 [Claude 覆核包](REVIEW_V24.md) 及[各版變更清單](review-v24/changes.json)。遊戲版 `2dcc379`，WebKit 前景測試調度 `47f2797`。`eb55333` 修正跨幀負半徑與反擊消耗，`142bd30` 處理收招時選擇地圖，`2dcc379` 等已命中的傷害結算，逾時、死亡或開紅即取消。所有提交均在工作分支，沒有發佈標籤。
@@ -56,19 +66,9 @@ npm run world 只綁定 127.0.0.1。SQLite 儲存訪客、離線進度及封鎖�
 
 加入一瓶藥、輪流預警、攻城手動開局與獎勵上限。100 場舊戰績作對照。首批 800 場同級亂按勝率偏低，微調普攻與戰力壓縮。共用選敵與定價，戰術仍分開。
 
-## V18.1　開發分支，未上線
+## V18.1　開發原型 7a6f6d4，未上線
 
 50ms 模擬、插值、擊退碰撞、蓄力與職業連鎖、破防處決、閃避反擊、小屏幕操作及延遲載圖。131 項單元、49 項舊驗收及流動操作測試通過。仍需實機及長時間手感覆核。
-
-<a id="v181-candidate"></a>
-
-### V18.1 另一份獨立候選版，未上線
-
-此版本由 `v18.0` 另行開發。兩條開發歷史同時前進，為保留分支現有程式、後續版本和只開發的指示，合併時只接回候選版歷史和核對紀錄。**本段只適用於 [229279b](https://github.com/heymian-dotcom/crimson-moon-blade-9999/tree/229279bd5b450c7f68ca4ecf730096e63938e611)**，並非上面各版的測試結果。重現時用 `git worktree add --detach ../verify-v181 229279b`，在該複本按交接第 4 節安裝依賴及執行測試。
-
-[完整紀錄](https://github.com/heymian-dotcom/crimson-moon-blade-9999/blob/8cf1d70bc44f5a7031afce8e211ece63e5dc906d/docs/RELEASE_LOG.md)及[59 檔核對清單](https://github.com/heymian-dotcom/crimson-moon-blade-9999/blob/8cf1d70bc44f5a7031afce8e211ece63e5dc906d/releases/v18.1.json)。全新複本單元 117／117，Chromium 及引擎驗收 92／92，WebKit 瀏覽器部分 58／58，三組隨機操作共 8,844 步，十版存檔通過。沒有 iPhone 真機或五人試玩結果。獨立覆核的發現已加入回歸測試。工作分支的 Actions 只驗證其當前程式，不等於驗證這份候選版。未有獨立候選版的 Actions 結果及免費方案剩餘點數與重設日。正式版仍為 `v18.0`，勿直接把工作分支發佈。
-
-下次由進度表第一項未完的 V18.1 接手。先核對共用分支與候選版的差異，確認固定步長、格擋、按鈕及下載量等驗收，再做長時對照。獨立候選版的野外幀率較 V18.0 低 9.7%，接近 10% 上限，整合後要重新量度。
 
 ## V18.0　2026-12-28　已上線
 
