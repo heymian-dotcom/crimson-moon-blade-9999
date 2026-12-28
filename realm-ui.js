@@ -21,3 +21,25 @@ journeyTabs.push({key:'news',name:'江湖日報 · 追蹤首領',action(k){
  }else return false
  return true
 }})
+function survivalHall(){
+ const j=S.journey,d=j.depth,r=Realm.state(S)
+ const foes=Object.entries(j.foes||{}).map(([id,t])=>button('vendetta:'+id,WarriorNames[id]+' · '+t.kills+' 勝 '+t.loss+' 負 · 賞金 '+t.bounty)).join('')
+ open('赤月深入','<p>每層手動斬殺一名附身大王。撤離先至收取戰利品，途中戰敗唔會扣原有裝備。</p>'+
+ (d?'<h2>第 '+d.floor+' 層 · 暫存 '+d.loot.length+' 件</h2>'+button('extract','撤離取寶'):'')+
+ main('delve',!d?'開始深入':d.ready?'再下一層':'追擊附身大王')+
+ '<h2>仇人簿 · 熱度 '+r.heat+'</h2><small>選擇仇人會開紅追擊，野外 PK 會跌裝。</small>'+foes+button('journey','返回江湖誌'),'survival')
+}
+journeyTabs.push({key:'survival',name:'赤月深入 · 懸賞與仇人簿',action(k,i){
+ if(k==='survival')survivalHall()
+ else if(k==='delve'){
+  if(S.journey.depth&&!S.journey.depth.ready&&G.legend){G.tap(G.legend,G.legend);close()}
+  else if(Realm.delve(G))close()
+  else toast('先撤離或返回野外')
+ }else if(k==='extract'){Realm.extract(G);survivalHall()}
+ else if(k==='vendetta'){
+  const f=G.social,v=f.list[i]
+  if(v&&f.street.hostile(v)&&f.street.arm()){G.tap(v,v);close();toast('已開紅 · 接近仇人後點擊')}
+  else toast('對方不在場或受保護')
+ }else return false
+ return true
+}})

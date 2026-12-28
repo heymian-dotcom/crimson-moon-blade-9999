@@ -16,3 +16,10 @@ for(let id=0;id<Realm.limit;id++)test('outdoor legend '+legendNames[id]+' telegr
  g.hit(m,health*10,true);if(!m.dead)g.hit(m,health*10,true)
  assert(m.dead);assert.equal(g.s.journey.kings[id],1)
 })
+test('failed extraction loses only unbanked loot; banking is idempotent',()=>{
+ const g=hero(),j=g.s.journey
+ assert(Realm.delve(g));j.depth.loot=[2,3]
+ const before=JSON.stringify(g.s.equipped)
+ Realm.extract(g,true);assert.equal(JSON.stringify(g.s.equipped),before);assert(!j.artifacts)
+ j.depth={loot:[1]};assert(Realm.extract(g));assert(!Realm.extract(g));assert.equal(j.artifacts[1],0)
+})

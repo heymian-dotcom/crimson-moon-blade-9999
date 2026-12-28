@@ -100,20 +100,20 @@ const cheaper=(a,b)=>a.grade-b.grade||(a.sigil!=null)-(b.sigil!=null)||a.power-b
 // Loot. The bag holds 40: above that the lowest grade is sold first, on a tie a piece
 // without an art, then the weakest. Two at most, so a bag above 40 shrinks slowly.
 // Every open-PK drop carries an art, so arts cannot be exempt: the save would never stop growing.
-function stash(s,g){
+function stash(s,g,protectArts=false){
  if(s.bag.some(v=>sameEquipment(v,g))){s.gold+=g.power;return}
  s.bag.unshift(g)
  for(let n=0;n<2&&s.bag.length>40;n++){
-  const spare=s.bag.filter(v=>!v.lock)
+  const spare=s.bag.filter(v=>!v.lock&&(!protectArts||v.sigil==null))
   if(!spare.length)return
   const worst=spare.reduce((a,b)=>cheaper(b,a)<=0?b:a)
   s.bag.splice(s.bag.indexOf(worst),1);s.gold+=worst.power
  }
 }
 // Replaced by the game itself: a locked piece or an art goes to the bag as loot, the rest become gold.
-function letGo(s,g){
+function letGo(s,g,protectArts=false){
  if(!g||owns(s,g))return
- if(g.lock||g.sigil!=null)stash(s,g);else s.gold+=g.power
+ if(g.lock||g.sigil!=null)stash(s,g,protectArts);else s.gold+=g.power
 }
 // Replaced by the player: the old piece always goes back to the bag, even a full one.
 function swapIn(s,g){
@@ -479,6 +479,7 @@ class Adventure{
  if(this.contest||this.social?.street?.battle)return false
  const s=this.s;if(!this.open(n,d,h))return false
  if(this.pickups)for(let o of this.pickups)this.collect(o)
+ if(!restore&&s.journey?.depth)Realm.extract(this)
  this.realm=null;this.legend=null;this.worldEvent=-1
  s.n=n;s.raid=d;s.hard=h
  if(!d)s.returnTo=n
@@ -1176,7 +1177,7 @@ class Adventure{
  kill(m){
  let {s,q}=this
  encounter(s,m,true)
- s.k++;s.jobKills++;if(m.boss){s.boss++;if(this.bonuses)Relics.victory(this,m.artifact)}
+ s.k++;s.jobKills++;if(m.boss){s.boss++;if(this.bonuses&&!m.depth)Relics.victory(this,m.artifact)}
  if(this.social.clan>=0){
  if(m.boss||m.elite||s.k%15===0)this.social.data.marks[this.social.clan]+=m.boss?15:m.elite?2:1
  }
@@ -1240,13 +1241,14 @@ class Adventure{
  const better=!previous||previous.power<g.power,wear=s.wear&&(!old||old.power<g.power)
  if(better)s.library[id]=g
  if(wear)s.equipped[g.slot]=g
- if(better)letGo(s,previous)
- if(wear&&!sameEquipment(old,previous))letGo(s,old)
+ const hadRoom=s.bag.length<40
+ if(better)letGo(s,previous,hadRoom)
+ if(wear&&!sameEquipment(old,previous))letGo(s,old,hadRoom)
  if(wear){
  this.rerate();this.emit('loot',{g,wear:true,increase:this.resolve-before})
  }else{
  this.rerate()
- if(!s.wear||o.pk||o.trophy||g.grade===5)stash(s,g)
+ if(!s.wear||o.pk||o.trophy||g.grade===5||g.sigil!=null)stash(s,g,hadRoom)
  else{s.gold+=g.power;s.jade+=g.grade>=3?2:0
   if(s.journey)s.journey.dust+=[1,1,2,4,9,20][g.grade]
  }
@@ -1367,6 +1369,7 @@ class Adventure{
  for(const m of this.mobs)if(m.assault&&!m.overlord)this.cancelStrike(m)
  const streetDefeat=!!this.social.street?.battle
  if(this.social.street?.red)this.social.street.fell(m)
+ if(this.s.journey?.depth)Realm.extract(this,true)
  this.hp=0;this.stun=3*(1-Math.min(.75,this.bonuses?.[12]||0));this.resetEdge();this.press=false;this.zones=[];this.cancelNav()
  if(this.contest)this.contest.knockout(m)
  else if(!streetDefeat&&!this.social.duel?.round)this.emit('message','力竭 · 3 秒後回營復活')

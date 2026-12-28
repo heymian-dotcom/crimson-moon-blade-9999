@@ -205,6 +205,7 @@ class StreetBattle{
   const d=F.data,s=g.s,captain=v.street.role==='首領'
   const record=d.street??={kills:0,clears:0,best:0}
   if(personal){
+   if(typeof Realm!=='undefined')Realm.crime(g,v,false)
    record.kills++;d.pk++;b.kills++
    b.streak=g.clock-b.last<=7?b.streak+1:1;b.last=g.clock
    b.best=Math.max(b.best,b.streak);record.best=Math.max(record.best,b.best)
@@ -232,6 +233,7 @@ class StreetBattle{
   const b=this.battle
   if(b&&v?.street&&v.side<0){
    const F=this.F
+   if(typeof Realm!=='undefined')Realm.crime(this.g,v,true)
    b.lost=F.loseTo(v);F.data.loss++;F.data.roster[v.id].pk++
    b.killer=v.name
   }

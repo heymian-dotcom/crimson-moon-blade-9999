@@ -1,7 +1,7 @@
 'use strict'
 const legendNames=["無首將軍・關朔", "鏡中人", "連弩攻城樓", "霜嗥狼群", "墨淵冰鯨", "時霜鐘魂", "判官・墨無赦", "擺渡骨舟", "無面戲班", "吞舟沙鯊", "煉獄鑄師", "雙生日蝕", "夢蝶夫人", "千藤公主", "狐市莊家", "天罰量尺", "天機棋聖", "墜星巨神", "赤月吞日", "屠城魔將・斷罪", "黃泉獵頭人", "無名劍客", "貪食寶箱・饕餮", "影盟主"]
 const Realm={
- limit:8,
+ limit:16,
  events:['血月','首領攻城','商隊過境','天降隕鐵','走失靈獸','雙旗對峙','瘟疫商人','地裂'],
  weather:['晴','雷雨','霜雪','沙塵'],
  state(s,n=s.n,now=Date.now()){
@@ -18,12 +18,47 @@ const Realm={
   m.boss=(period+n*5)%this.limit
   return m
  },
+ delve(g){
+  const j=g.s.journey,d=j.depth
+  if(g.s.raid||g.contest||g.social.war||g.social.duel||g.social.street?.battle||g.stun||g.wait||d&&!d.ready&&g.legend&&!g.legend.dead)return false
+  g.cancel()
+  g.realm=this.state(g.s)
+  const depth=j.depth??={floor:0,loot:[],map:g.s.n,ready:true}
+  if(depth.map!==g.s.n||depth.floor>=10&&depth.ready)return false
+  if(depth.ready)depth.floor++
+  depth.ready=false
+  const pos=g.land.free.find(p=>dist(g.hero,p)>4&&dist(g.hero,p)<6&&g.land.clear(g.hero,p))||g.land.gate
+  const m=g.legend||this.summon(g,pos,(g.realm.boss+depth.floor)%this.limit,depth.floor)
+  m.depth=depth.floor;m.name='附身 '+legendNames[m.legend];m.max=m.life=Math.round(m.max*(1+.22*depth.floor))
+  g.tap(m,m);return true
+ },
+ extract(g,lost=false){
+  const j=g.s.journey,d=j?.depth
+  if(!d)return false
+  delete j.depth
+  if(!lost){
+   for(const id of d.loot)Relics.grant(g,id)
+   j.stones+=d.loot.length;g.emit('message','撤離成功 · 帶回 '+d.loot.length+' 件神器')
+  }else g.emit('message','深入失敗 · 只失去未撤離戰利品')
+  return true
+ },
+ crime(g,v,lost){
+  const j=g.s.journey
+  if(!j)return
+  const r=this.state(g.s),ledger=j.foes??={}
+  const enemy=ledger[v.id]??={kills:0,loss:0,bounty:0}
+  if(lost){enemy.loss++;enemy.bounty+=800}
+  else{
+   enemy.kills++;g.s.gold+=enemy.bounty;enemy.bounty=0
+   if(r.event!==0)r.heat=Math.min(100,r.heat+15)
+  }
+ },
  init(g,now=Date.now()){
   if(!g.s.journey||g.s.raid||g.expedition||g.social.war||g.social.duel)return
   const r=g.realm=this.state(g.s,g.s.n,now)
   g.worldEvent=r.event
   if(r.mist>=60&&g.moreAt!==r.period){g.moreAt=r.period;g.spawn(g.land.free[r.period%g.land.free.length],1)}
-  if(r.last!==r.period&&!g.legend&&!g.auto&&!g.contest&&!g.social.street?.battle&&g.s.k>9){
+  if(!g.s.journey.depth&&r.last!==r.period&&!g.legend&&!g.auto&&!g.contest&&!g.social.street?.battle&&g.s.k>9){
    const free=g.land.free.filter(p=>dist(p,g.home)>7)
    if(free.length)this.summon(g,free[r.period%free.length])
   }
@@ -73,6 +108,11 @@ const Realm={
   if(!r)return
   r.mist=Math.max(0,r.mist-(m.boss?30:1))
   if(m.legend==null)return
+  if(m.depth&&g.s.journey.depth){
+   const d=g.s.journey.depth
+   d.loot.push(d.floor===5?33:m.artifact)
+   d.ready=true;g.emit('message','深入第 '+d.floor+' 層 · 到江湖誌選擇撤離或深入')
+  }
   r.wins++;r.last=r.period;r.wealth=Math.min(100,r.wealth+6)
   const f=g.social.clan
   if(f>=0)r.flags[f]=Math.min(100,r.flags[f]+25)
