@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),el=(id,v)=>{if($(id).textContent!==String(v))$(id).textContent=v},html=(id,v)=>$(id).innerHTML=v
 const fmt=n=>Math.floor(n).toLocaleString('en-US'),key='crimson-six-v2',duration=t=>Math.floor(t/3600)+' 時 '+Math.floor(t%3600/60)+' 分'
 let storeOK=true
-SaveDesk.init(key)
+if(!drill)SaveDesk.init(key)
 function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{storeOK=false;return null}}
 function loadHero(){
  const saved=read(key)
@@ -15,8 +15,9 @@ function loadHero(){
  }catch{}
  return saved
 }
-let S=loadHero(),G=new Adventure(S),art={},C=$('game').getContext('2d',{alpha:false}),P=new Painter(G,C,art)
+let S=drill?TouchTrial.hero():loadHero(),G=new Adventure(S),art={},C=$('game').getContext('2d',{alpha:false}),P=new Painter(G,C,art)
 let menu='',region=Math.floor(S.n/6),hardTab=false,active=true,ready=false,toastTime=0,feed=[],last=0,elapsed=0,uiWait=0,downId=null,joyId=null,keys={},moved=false
+let ringRequest=location.hash==='#pk'
 let trialRequest=window.location?.hash==='#trial'
 let music=$('music'),ac,noise,worker=null,settling=false,sleepAt=0
 let hitReel,hitMix
@@ -44,12 +45,12 @@ const lootNames=['青銅','秘銀','玄天','赤金','神裝','至尊']
 function snapshot(){
  if(G.contest)saveLord(G.contest)
  S.pendingDrops=G.pickups.map(o=>({...o}))
- S.pos=G.social.war?.returnPos||{seed:G.land.seed,x:G.hero.x,y:G.hero.y}
+ S.pos=G.social.war?.returnPos||G.social.duel?.returnPos||{seed:G.land.seed,x:G.hero.x,y:G.hero.y}
  S.away={time:Date.now(),mode:menu&&menu!=='vault'||crownFight||G.contest||G.hunting||G.social.war||G.social.duel?0:G.idleMode}
  return JSON.stringify(G.expedition?{...S,...G.expedition.home}:S)
 }
 function save(urgent=false){
- if(!S.chosen||settling||['away','working','vault'].includes(menu)||!SaveDesk.ownsTab())return
+ if(drill||!S.chosen||settling||['away','working','vault'].includes(menu)||!SaveDesk.ownsTab())return
  SaveDesk.persist(snapshot(),urgent)
 }
 function initSound(){
@@ -115,8 +116,13 @@ function push(k,z){
  case 'lordNear':toast(z.world?.active?guildTag(S,z.world.leader)+' 打緊 '+z.name+' · 點王截擊':z.name+' · 點王或出招爭奪',2.5);break
  case 'volley':sound('boom');break
  case 'siegeResult':siegeSummary(z);sound(z.won?'level':'boom');break
+ case 'edge':monsterSound(z.block?'parry':z.strong?'land':'rush',S.job,z.strong?.68:.48);break
+ case 'windup':monsterSound('rush',z.job,.6);break
+ case 'rivalArt':monsterSound(['land','fire','thunder'][z.job],z.job,.64);break
+ case 'warCry':monsterSound('thunder',0,.62);break
+ case 'ringResult':ringSummary(z);sound(z.won?'level':'boom');break
  case 'pkResult':pkSummary(z);sound(z.won?'level':'boom');break
- case 'enter':preload();toast(G.title+(S.raid&&!G.social.war?' · '+floorNames[G.q.step]:''));save();break
+ case 'enter':feed=[];preload();toast(G.title+(S.raid&&!G.social.war&&!G.social.duel?' · '+floorNames[G.q.step]:''));save();break
  case 'bossTell':{
   if(dist(z.m,G.hero)>8)break
   const move=z.path.action==='lane'?'橫移避撲擊':z.path.action==='shot'?'避開飛彈':'走出爪印'
@@ -163,7 +169,7 @@ function loadList(){
  const jobArts=S.job===2?sheet('beast').slice(0,6):[]
  const wildlife=G.mobs.filter(m=>!m.boss&&!m.player&&!m.structure).map(m=>m.sprite||'m'+m.id)
  if(!G.expedition)for(let i=0;i<3;i++)wildlife.push('m'+(63+i),'rare'+i+'wind','rare'+i+'hit','guard'+(G.region*3+i))
- return Array.from(new Set([...wildlife,...lookAssets(),...huntAssets(G.wild),...huntAssets(G.leader),...sheet('hero'),...(G.social.war?sheet('fort'):[]),...jobArts,'p00','mage0','dao0','beast0',...relicSlots.map(slot=>gearImg({slot,job:S.job,set:G.region})),'a23','m5',...(G.wild?['w'+G.wild.id]:[]),'t'+G.land.theme,'p'+skin+'0','p'+skin+'1','p'+skin+'2','p'+skin+'3','n'+S.pet,'n'+G.r.guide,'n4','n5','n0','a12','a23','a25','a0','ui3',...G.r.dec.map(i=>'a'+i),...G.r.mobs.map(i=>'m'+i),...(G.leader?['b'+G.leader.id]:[]),...Array.from({length:12},(_,i)=>'r'+i),'wi7','wi12','wui7']))
+ return Array.from(new Set([...wildlife,...lookAssets(),...huntAssets(G.wild),...huntAssets(G.leader),...sheet('hero'),...(G.social.war||G.social.duel?.round?sheet('fort'):[]),...jobArts,'p00','mage0','dao0','beast0',...relicSlots.map(slot=>gearImg({slot,job:S.job,set:G.region})),'a23','m5',...(G.wild?['w'+G.wild.id]:[]),'t'+G.land.theme,'p'+skin+'0','p'+skin+'1','p'+skin+'2','p'+skin+'3','n'+S.pet,'n'+G.r.guide,'n4','n5','n0','a12','a23','a25','a0','ui3',...G.r.dec.map(i=>'a'+i),...G.r.mobs.map(i=>'m'+i),...(G.leader?['b'+G.leader.id]:[]),...Array.from({length:12},(_,i)=>'r'+i),'wi7','wi12','wui7']))
 }
 function preload(initial=false){
  let keys=loadList(),count=0
@@ -199,7 +205,7 @@ function hud(dt){
  if(!G.contest)el('dailyNotice','今日三王 '+firstHunts(S,huntDay(Date.now())).length+'/3')
  el('kingCount',count)
  el('kingDoorTitle',count?'迎戰尾王':'六王試煉')
- el('chapter',w?(w.defend?'守城':'攻城')+' · '+guildTag(S,G.social.clan)+' · '+battleTime(w.seconds):u?'野外 PK · '+battleTime(u.seconds):(S.raid?(S.hard?'噩夢':'副本')+' · 第 '+(G.q.step+1)+' 層':'主線 · '+G.r.name))
+ el('chapter',w?(w.defend?'守城':'攻城')+' · '+guildTag(S,G.social.clan)+' · '+battleTime(w.seconds):u?(u.round?'擂台 '+u.round+'/6':'野外 PK')+' · '+battleTime(u.seconds):(S.raid?(S.hard?'噩夢':'副本')+' · 第 '+(G.q.step+1)+' 層':'主線 · '+G.r.name))
  el('task',G.hunting?'追擊 '+G.wild.name:G.label);el('subtitle',G.hunting||G.target?.wild&&!G.target.dead?bossShare():G.extra)
  let selected=G.target
  if(!selected||selected.dead||dist(G.hero,selected)>8)selected=null
@@ -211,6 +217,7 @@ function hud(dt){
  el('target',selected.name+(shield?(windowLeft>0?' · 破盾 '+Math.ceil(windowLeft)+'s':' · 撳技能破盾'):G.combo>1?'　'+G.combo+' 連擊':''));$('enemy').style.width=100*selected.life/selected.max+'%';el('percent',fmt(selected.life))
  }
  let a=G.auto
+ $('auto').hidden=!!u?.round
  $('auto').classList.toggle('on',!!a)
  $('auto').lastElementChild.textContent=w||u?a?'自動中・停':w?(w.defend?'自動守城':'自動攻城'):'自動對戰':a&&(G.waitForGear||G.waitingBoss)?'刷裝中・停':a===2?'刷怪中・停':a?'掛機中・停':'自動掛機'
  skillHUD(G)
@@ -230,10 +237,19 @@ function skillHUD(g){
  if(b.dataset.left!==String(left))b.dataset.left=left
  }
  $('ult').classList.toggle('ready',g.rage>=100)
+ const counter=!g.auto&&!g.contest&&g.counterUntil>g.clock
+ const combo=!g.auto&&g.chainUntil>g.clock?g.chain:0
+ $('hit').dataset.edge=counter?'反擊':combo===2?'重擊':combo?'◆ ◇ ◇':''
+ $('hit').classList.toggle('primed',counter||combo===2)
 }
+let buffered=null
 function resetInputs(){
+ if(drill)TouchTrial.stick(false)
+ buffered=null
  if(crownFight){crownFight.g.press=false;crownFight.g.joy=point(0,0);crownPainter.aimAt=null}
- dragCast=null;P.aimAt=null;G.press=false;G.joy=point(0,0);joyId=downId=null;keys={};$('knob').style.transform='none'
+ dragCast=null;P.aimAt=null;G.press=false;
+ for(const b of document.querySelectorAll('.skill.pressed'))b.classList.remove('pressed')
+ G.joy=point(0,0);joyId=downId=null;keys={};$('knob').style.transform='none'
 }
 function open(title,body,id='info',canClose=true){
  if(id!=='fitting')stage=null
@@ -297,12 +313,13 @@ function info(){
  open(G.job.name+' · Lv.'+S.level,'<div class="flex"><img src="class'+S.job+'.webp"><div><h2>戰力 '+fmt(G.rating)+'</h2><small>最高氣血 '+fmt(G.max)+'<br>'+G.job.stat+'倍率 ×'+G.atk.toFixed(2)+'<br>經驗 '+S.xp+' / '+cost(S.level)+'</small></div></div>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<hr><h2>征戰 '+duration(S.seconds)+'</h2><p>斬妖 '+fmt(S.k)+' 隻　首領 '+S.boss+' 隻<br>獲得裝備 '+fmt(S.drops)+' 件　通關 '+w+' 區<br>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</p>'+(S.legacy?'<small>承接舊傳 '+S.legacy+' 勝，開局已帶入舊傳金幣、靈玉及勝場加成。</small>':'')+main('gear',suitTitle(G)+' · 查看神裝')+button('fitting','試穿・試招')+button('relics','六境神器')+button('bounty','野外懸賞')+button('settings','操作與設定'))
 }
 function settings(){
- open('赤月斬魂',main('vault','跨裝置存檔 · 上傳及讀檔')+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
+ open('赤月斬魂',main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=16&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
 }
 function modes(){
  open('自動掛機',growthLink()+'<p>自動尋路、追擊、放技、拾取、回血同復活。推搖桿、點地或者再撳掛機就可以接管。</p>'+button('skills',G.job.name+' · 自動技能設定')+button('bossKit','查看打王裝備要求')+entry('mode:1','ui1','自動推圖','裝備達標先會自動打王。未夠裝會先刷怪或推其他關，達標再返去打。',S.mode!==2?'已選':'選用')+entry('mode:2','i0','留圖刷怪','留喺呢張地圖，循環清怪執裝。',S.mode===2?'已選':'選用')+'<hr><small>開住掛機離開時會記錄時間。返嚟可以結算最多 8 小時離線戰鬥，結算用遊戲模擬，手機鎖屏期間唔會持續執行。</small>'+main('autoStart','開始掛機')+button('autoStop','停止掛機'),'modes')
 }
 function toggleAuto(force){
+ if(G.social.duel?.round){toast('連斬擂台要親手出招');return}
  if(G.contest&&!G.auto&&force!==0&&!G.contest.canAuto){
   G.contest.log(G.expedition?'異境王要親手破印 · 禁止掛機':G.contest.pk?'開 PK 要親自出手':'裝備未達標 · 點戰況睇門檻')
   return
@@ -356,7 +373,7 @@ function showAreaMap(info,actions,onPoint){
 function mini(){
  const w=G.social.war,u=G.social.duel,m=G.roamer
  const info=w?'金色大點係當前目標，綠色係友軍，紅色係敵軍。':u?'紅色係對手，淺藍係你。':(m?'點「王」字步行搵王，行到再點佢開戰。':'')+'淺藍係你，綠色係隊友，藍紫係其他冒險者，紅色係怪，紫紅係精英，金色係任務。'
- const actions=w||u?row(button('autoStart','自動戰鬥','main'),button('guild','戰況','')):
+ const actions=u?.round?main('guild','擂台戰況'):w||u?row(button('autoStart','自動戰鬥','main'),button('guild','戰況','')):
   (m?row(button('fieldWalk','步行搵王','main'),button('fieldGo:'+G.region,'傳送爭王','')):'')+
   row(button('guide','任務尋路',''),button('atlas','世界地圖',''))+row(button('crew','組隊',''),button('modes','掛機設定',''))
  showAreaMap('點地圖行過去。'+info,actions,at=>{
@@ -418,6 +435,11 @@ function forge(){
 function action(op){
  if(!op||settling||SaveDesk.locked)return
  let [k,id,z]=op.split(':')
+ if(drill){
+  if(k==='kingCancel')location.replace('?v=16')
+  else if(crownFight)kingAction(k,Number(id),z)
+  return
+ }
  if(SaveDesk.action(k))return
  const i=Number(id)
  if(k!=='sound')initSound()
@@ -503,41 +525,68 @@ $('play').addEventListener('click',e=>{
 })
 const controlled=()=>crownFight?.g||G
 const activeView=()=>crownPainter||P
+// Keep the last deliberate input just before cooldown ends. Never delay
+// guard or dash. Those are judged at the moment the button is touched.
 function castInput(i,at){
+ const g=controlled()
+ if(g.cds[i]>0){
+  if(g.cds[i]<=.16&&[0,2,3].includes(i)&&!g.auto&&!g.stun&&(!buffered||i||!buffered.i))
+   buffered={i,at,g,expires:g.clock+.24}
+  return
+ }
+ if(buffered&&(i||!buffered.i))buffered=null
+ executeSkill(i,at)
+}
+function executeSkill(i,at){
  if(crownFight){crownFight.cast(i,at);return}
  if(tryFieldStrike(G,i,at))hud(0)
- G.manualAttack();G.skill(i,at)
+ G.manualSkill(i,at)
+}
+function spendBuffer(){
+ const a=buffered
+ if(!a)return
+ const g=controlled()
+ if(menu||a.g!==g||g.auto||g.stun||g.wait||a.expires<g.clock||g.cds[a.i]>.2){buffered=null;return}
+ if(!g.cds[a.i]){buffered=null;executeSkill(a.i,a.at)}
+}
+function capture(el,id){
+ try{el.setPointerCapture(id)}catch{} // Window listeners also handle release.
 }
 function moveStick(e){
  const b=BattleScreen.rect($('joystick')),p=BattleScreen.point(e)
  let x=p.x-b.left-b.width/2,y=p.y-b.top-b.height/2,r=Math.hypot(x,y)
  let scale=Math.min(b.width*.35,r)/(r||1)
  $('knob').style.transform='translate('+x*scale+'px,'+y*scale+'px)'
+ if(drill)TouchTrial.stick(r>=5)
  controlled().joy=r<5?point(0,0):point(x/r,y/r)
 }
 $('joystick').onpointerdown=e=>{
- if(menu||!ready)return
- e.preventDefault();initSound();joyId=e.pointerId;controlled().auto=0;controlled().cancelNav();$('joystick').setPointerCapture(joyId);moveStick(e)
+ if(menu||!ready||joyId!==null||SaveDesk.locked)return
+ e.preventDefault();initSound();joyId=e.pointerId;controlled().auto=0;controlled().cancelNav();capture($('joystick'),joyId);moveStick(e)
 }
 $('joystick').onpointermove=e=>{if(e.pointerId===joyId)moveStick(e)}
 function release(e){
+ if(e.type==='lostpointercapture'&&!e.target.matches?.('#joystick,.skill'))return
  if(dragCast&&e.pointerId===dragCast.id){
  if(e.type==='pointerup'&&!menu)castInput(2,activeView().aimAt)
  dragCast=null;activeView().aimAt=null
  }
- if(e.pointerId===joyId){joyId=null;controlled().joy=point(0,0);$('knob').style.transform='none'}
+ if(e.pointerId===joyId){if(drill)TouchTrial.stick(false);joyId=null;controlled().joy=point(0,0);$('knob').style.transform='none'}
  if(e.pointerId===downId){downId=null;controlled().press=false}
 }
 for(let event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,release)
 for(let b of document.querySelectorAll('[data-s]')){
  b.onpointerdown=e=>{
- if(menu||!ready||e.button!==0)return
+ if(menu||!ready||e.button!==0||SaveDesk.locked)return
  e.preventDefault();initSound();let id=+b.dataset.s
- if(S.job===1&&id===2&&!controlled().cds[2]){
+ if(drill)TouchTrial.track(id)
+ b.classList.add('pressed');clearTimeout(b.feedback);b.feedback=setTimeout(()=>b.classList.remove('pressed'),118)
+ if(S.job===1&&id===2&&controlled().cds[2]<=.16){
+ if(dragCast)return
  dragCast={id:e.pointerId,...BattleScreen.point(e)}
- b.setPointerCapture(e.pointerId);return
+ capture(b,e.pointerId);return
  }
- if(!id){downId=e.pointerId;controlled().press=true;controlled().intent=null;b.setPointerCapture(e.pointerId)}
+ if(!id){if(downId!==null)return;downId=e.pointerId;controlled().press=true;controlled().intent=null;capture(b,e.pointerId)}
  castInput(id)
  }
  b.onpointermove=e=>{
@@ -553,6 +602,13 @@ $('game').onpointerdown=e=>{
  const {x,y}=BattleScreen.point(e)
  if(crownFight){crownFight.tap(crownPainter.world(x,y));return}
  let p=P.world(x,y),h=G.hero
+ const w=G.social.war
+ if(w?.aim){
+  if(G.social.volley(p)){w.aim=false;toast('投石車齊射！');hud(0)}
+  else toast('太遠 · 點身邊 10 格內嘅位置')
+  return
+ }
+ if(w&&!w.drum.claimed&&dist(p,w.drum)<1.15){G.social.seekDrum();return}
  const near=(o,w)=>Math.abs(o.x-p.x)<w*.48&&p.y>o.y-w*1.24&&p.y<o.y+.26
  if(fieldTap(p,near))return
  let m=G.nearest(G.mobs,point(p.x,p.y+.5),a=>!a.dead&&near(a,a.structure?4.4:a.boss?2.65:a.player?1.52:a.elite?1.8:1.38))
@@ -600,11 +656,13 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{let k=e.key.toLowerCase();keys[k]=false;if(!joyId)keyMove();if(k===' ')controlled().press=false})
 window.addEventListener('blur',()=>{resetInputs();if(ready&&active&&!menu)save()})
 window.addEventListener('hashchange',()=>{
+ if(drill)return
  SaveDesk.route()
  huntRequest=huntRoute()
  fieldRequest=fieldLink()
  bossRequest=requestsKing()
  trialRequest=window.location.hash==='#trial'
+ ringRequest=location.hash==='#pk'
 })
 window.addEventListener('resize',fit)
 window.addEventListener('pagehide',()=>{if(ready&&active)save(true)})
@@ -645,7 +703,7 @@ function settle(){
  loop()
  }
  try{
- worker=new Worker('idle.js?v=15')
+ worker=new Worker('idle.js?v=16')
  worker.onmessage=e=>{snap=e.data.state;el('progress',e.data.percent+'%');if(e.data.done)finish(snap)}
  worker.onerror=fallback;worker.postMessage({state:S,...debt})
  }catch{fallback()}
@@ -658,35 +716,44 @@ document.addEventListener('visibilitychange',()=>{
  active=false
  }else{
  active=true;last=performance.now()
- if(ready&&SaveDesk.ownsTab()){SaveDesk.wake();resume()}
+ if(!drill&&ready&&SaveDesk.ownsTab()){SaveDesk.wake();resume()}
  }
 })
 function frame(now){
  if(SaveDesk.locked)return
- SaveDesk.tick()
+ if(!drill)SaveDesk.tick()
  let dt=clamp((now-last)/1000,0,.12);last=now
- if(ready&&active&&huntRequest&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
+ if(!drill&&ready&&active&&huntRequest&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
   const command=huntRequest;huntRequest='';action(command)
  }
  if(ready&&active&&(menu==='daily'||menu==='huntInfo'))updateDaily()
- if(ready&&active&&fieldRequest!==null&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
+ if(!drill&&ready&&active&&fieldRequest!==null&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
   const pick=fieldRequest
   fieldRequest=null
   if(pick===-2)ambush();else if(pick===-1)fieldHall();else enterField(pick)
  }
- if(ready&&active&&bossRequest&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
+ if(!drill&&ready&&active&&bossRequest&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
   const pick=kingRoutes.indexOf(window.location?.hash)
   bossRequest=false;kingLobby(pick<0?undefined:pick)
  }
- if(ready&&active&&trialRequest&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
+ if(!drill&&ready&&active&&ringRequest&&S.chosen&&!menu&&!crownFight&&G.social.ringReady()){
+  ringRequest=false
+  ringHall()
+ }
+ if(!drill&&ready&&active&&trialRequest&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
   trialRequest=false
   dressRoom();setTrial(8)
  }
  if(ready&&active&&menu)pollLords()
  if(ready&&active&&menu==='fitting')renderFitting(dt)
+ if(ready&&active&&!menu)spendBuffer()
  if(ready&&active&&!menu&&crownFight)kingFrame(dt)
  else if(ready&&active&&!menu){
  let left=dt
+ if(P.pauseHit>0){
+  const slice=Math.min(left,P.pauseHit)
+  P.pauseHit-=slice;left-=slice*.78
+ }
  while(left>0&&!menu){let part=Math.min(.0334,left);G.update(part);left-=part}
  P.draw(dt);uiWait+=dt
  if(uiWait>=.1){hud(uiWait);uiWait=0}
@@ -697,11 +764,16 @@ function frame(now){
 if(!S.chosen)for(let id of [0,1,2])loadAsset('class'+id)
 fit();speaker();jobHUD();P.draw(0);hud(0)
 Promise.race([preload(true),new Promise(resolve=>setTimeout(resolve,5500))]).then(()=>{
- ready=true;last=performance.now();$('splash').hidden=true;resume();prepareOutfit();SaveDesk.wake();SaveDesk.tick()
+ ready=true;last=performance.now();$('splash').hidden=true;prepareOutfit()
+ if(drill){
+  startKing({region:0,rank:0,seal:1,mode:'drill'})
+  requestAnimationFrame(frame);return
+ }
+ resume();SaveDesk.wake();SaveDesk.tick()
  for(let pose of ['swing','stride','sprint'])loadAsset(pose)
  if(!menu&&!S.chosen)classScreen()
  else if(!menu&&S.k===0)toast('推左邊搖桿行路 · 點怪出刀',4)
- else if(!menu&&!SaveDesk.routed&&!huntRequest&&S.k>0&&!S.hasSeenForms&&!bossRequest&&fieldRequest===null)gearNotice()
+ else if(!menu&&!SaveDesk.routed&&!huntRequest&&S.k>0&&!S.hasSeenForms&&!ringRequest&&!bossRequest&&fieldRequest===null)gearNotice()
  else if(!menu&&!S.company.visited)toast('撳底部「行會」組隊攻城 · 點人可以 PK',5)
  requestAnimationFrame(frame)
 })

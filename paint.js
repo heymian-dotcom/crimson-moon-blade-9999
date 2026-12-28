@@ -50,6 +50,22 @@ class Painter{
  const tone=g.palette,level=g.artLevel(skill)
  const add=(p,mode,t,opt={})=>fx.push({x:p.x,y:p.y,mode,age:0,t,tone,level,...opt})
  switch(k){
+ case 'edge':{
+  const col=z.block?'#81fff2':z.strong?'#ffbf51':['#ff7328','#95daff','#83ff9f'][g.s.job]
+  add(z.target,'edge',.34,{col,angle:Math.atan2(z.target.y-h.y,z.target.x-h.x),strong:z.strong,block:z.block})
+  add(z.target,'word',.78,{text:z.kind,col,big:true,dx:.35,y:z.target.y-1})
+  if(!this.strikes.calm){
+   this.shake=Math.max(this.shake,z.strong?5:2.8)
+   if(z.strong&&!g.contest)this.pauseHit=.055
+  }
+  break}
+ case 'rivalArt':
+  for(const l of z.lanes){
+   add(l.b,'burst',.4,{col:'#f6ae59'})
+   this.strikes.burst(l.b,[0,1,3][z.job],.88)
+  }
+  add(h,'rivalArt',.24,{art:z});this.shake=3;break
+ case 'warCry':add(z,'ring',.9,{col:'#ffde77'});add(h,'ring',.76,{col:'#66ffcf'});break
  case 'guildSignal':add(h,'ring',.82,{col:'#fff8ae'});break
  case 'guildArrived':add(z,'ring',.54,{col:'#7cffe2'});break
  case 'kingSpawned':
@@ -99,7 +115,7 @@ class Painter{
   if(!this.strikes.calm)this.shake=Math.max(this.shake,z.hit?7:quick?1:4)
   break
  }
- case 'enter':this.strikes.debris=[];this.fx=[];this.pet=null;this.mark=null;break
+ case 'enter':this.pauseHit=0;this.strikes.debris=[];this.fx=[];this.pet=null;this.mark=null;break
  case 'snatch':{
  add(z.m,'word',1.05,{text:z.v.name+(z.m.wild?' 奪寶！':' 搶怪'),col:'#9ddaff',dx:.6})
  break}
@@ -211,13 +227,14 @@ class Painter{
  }
  }
  }
+ Scenery.floor(this)
  }
  // The map does not change as the camera follows combat. Stamp a viewport
  // with a little overscan, bounded independently of the size of the world.
  // Dynamic props still participate in normal depth sorting and fading.
  landscapeWindow(){
   const {x,y,w,h,u,v,c,g}=this,tile=this.assets['t'+g.land.theme]
-  if(!this.inHunt||!tile||!document.createElement)return this.landscape()
+  if(!tile||typeof document==='undefined'||!document.createElement)return this.landscape()
   const mx=Math.ceil(4.4*u),my=Math.ceil(4.4*v)
   let stamp=this.tileStamp
   if(!stamp||tile!==stamp.tile||g.land!==stamp.land||Math.abs(x-stamp.x)>mx-2||Math.abs(y-stamp.y)>my-2){
@@ -236,9 +253,10 @@ class Painter{
  ground(){
  const {g,u,v,c}=this
  this.landscapeWindow()
- const base=this.screen(g.home)
  const war=g.social.war
+ if(g.social.duel?.tell)Scenery.tell(this,g.social.duel.tell)
  if(war){
+ Scenery.drum(this,war)
  let center=this.screen(g.social.waypoint),r=war.stage?3:2.2
  if(war.stage){
  let col=war.contested?'#ff6644':war.defend?'#6af4bf':'#ffcf55'
@@ -248,9 +266,6 @@ class Painter{
  c.strokeStyle=war.defend?'#ff5530':'#77ffd1';c.lineWidth=5
  c.beginPath();c.ellipse(center.x,center.y,(r-.06)*u,(r-.06)*v,0,-Math.PI/2,progress*Math.PI*2-Math.PI/2);c.stroke()
  }
- }else if(!g.s.raid){
- this.ellipse(base.x,base.y,2.95*u,2.95*v,'#ffc46709','#dcab5a4a',2)
- this.ellipse(base.x,base.y,2.85*u,2.85*v,'','#ffc38354')
  }
  for(let z of g.zones){
  if(z.m?.boss){this.strikes.warning(z);continue}
@@ -433,7 +448,7 @@ class Painter{
  if(this.shake>0){c.translate((rnd()-.5)*this.shake,(rnd()-.5)*this.shake);this.shake=Math.max(0,this.shake-40*dt)}
  this.ground();this.strikes.floor(dt);this.magic();this.paintFX(dt,true)
  if(g.contest)fieldGround(this,g.contest)
- if(g.contest||g.roamer||g.campKing)guildGround(this)
+ if(!g.social.war&&!g.social.duel&&(g.contest||g.roamer||g.campKing))guildGround(this)
  const list=[],names=[],war=g.social.war,duel=g.social.duel
  const tags=[],mobTags=[]
  const tag=(x,y,color,name,ratio,selected,friend)=>{
@@ -599,9 +614,14 @@ class Painter{
  this.paintFX(dt,false)
  if(g.contest)fieldPrizes(this,g.contest,mobTags)
  this.compass()
- for(let i=0;i<42;i++){
- let q=t*(.036+i%6*.009),x=(1+(i*.618+Math.sin(q*5+i)*.051)%1)%1*w,y=(i*.179+q)%1*h
- c.save();c.translate(x,y);c.rotate(i+q*10);this.ellipse(0,0,i%3+1,i%4+1,weather[L.theme]+'ad');c.restore()
+ Scenery.weather(this)
+ const wind=duel?.tell
+ if(wind||duel?.open>0){
+  const x=this.w/2,y=this.h*(this.w<this.h?.318:.22),k=wind?wind.left/wind.total:duel.open/1.28
+  const col=wind?'#ffcc90':'#90fff0',bar=Math.min(170,this.w*.45)
+  this.label(wind?wind.name+'   '+wind.left.toFixed(1)+'s':'破綻 · 傷害 +38%',x,y,col,font*1.22,true)
+  c.fillStyle='#160f14';c.fillRect(x-bar/2,y+font,bar,5)
+  c.fillStyle=col;c.fillRect(x-bar/2,y+font,bar*k,4)
  }
  c.restore()
  }
@@ -620,7 +640,7 @@ class Painter{
  for(let j=this.fx.length-1;j>=0;j--){
  let f=this.fx[j]
  if(ground!==null){
- const low=f.mode==='burst'||f.mode==='ring'||f.mode==='blizzard'||f.mode==='poison'
+ const low=f.mode==='rivalArt'||f.mode==='burst'||f.mode==='ring'||f.mode==='blizzard'||f.mode==='poison'
  if(low!==ground)continue
  }
  let p=(f.age+=dt)/f.t
@@ -629,7 +649,9 @@ class Painter{
  if(f.peer){tone=f.mode==='charm'?{hue:'#80ffe2',edge:'#168856',shine:'#ffffa7'}:Regalia[1];lv=0}
  if(f.mode==='rise'||f.mode==='attune')a=this.screen(g.hero)
  c.save();c.translate(a.x,a.y);c.globalAlpha=Math.min(1,(1-p)*2)
- if(f.mode==='wake'){
+ if(f.mode==='edge')Scenery.edge(this,f,p)
+ else if(f.mode==='rivalArt'){c.translate(-a.x,-a.y);Scenery.tell(this,f.art,p)}
+ else if(f.mode==='wake'){
  const n=2+lv
  for(let i=0;i<n;i++){
  let ratio=(i+1)/(n+1),x=u*(f.sx-f.x)*ratio,y=this.v*(f.sy-f.y)*ratio
@@ -812,13 +834,7 @@ class Painter{
  let c=canvas.getContext('2d'),{g}=this,L=g.land,w=canvas.width,h=canvas.height
  let unit=small?w/24:Math.min(w/(L.w+2),h/(L.h+2))
  let ox=w*.5-(small?g.hero.x:(L.w-1)/2)*unit,oy=h*.5-(small?g.hero.y:(L.h-1)/2)*unit
- c.fillStyle='#0d151c';c.fillRect(0,0,w,h)
- c.fillStyle=['#7a6656','#395744','#647e95','#564f51','#734235','#6d4662','#927245','#27636a'][L.theme]
- for(let a of L.free){
- let x=ox+(a.x-.5)*unit,y=oy+(a.y-.5)*unit
- if(x>w||x<-unit||y>h||y<-unit)continue
- c.fillRect(x,y,unit+.8,unit+.8)
- }
+ Scenery.atlas(this,c,small,ox,oy,unit,w,h)
  function dot(a,r,col){
  c.beginPath();c.arc(ox+a.x*unit,oy+a.y*unit,r,0,6.29)
  c.fillStyle=col;c.fill();c.strokeStyle='#1b1210';c.lineWidth=1.4;c.stroke()
@@ -846,6 +862,7 @@ class Painter{
   c.fillText('寶',x,y)
  }
  if(war){
+ if(!war.drum.claimed)dot(war.drum,9,'#57fbc9')
  if(!war.gate.dead)dot(war.gate,7,'#e19a39')
  dot(war.flag,7,'#e19a39');dot(war.throne,7,'#e19a39')
  dot(g.social.waypoint,10,'#fff299')

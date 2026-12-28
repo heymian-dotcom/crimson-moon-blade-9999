@@ -145,6 +145,7 @@ async function startKing(options){
  html('kingBars',f.chains.map(()=>'<span><i></i></span>').join(''))
  el('kingName',f.boss.name+' · '+(mode==='gate'?throneNames[rank]:CrownRanks[rank]))
  close();kingHud();p.layout(P.w,P.h);p.draw(0)
+ if(drill)TouchTrial.start()
 }
 function kingHud(){
  const f=crownFight,g=f.g,c=f.cue
@@ -196,7 +197,7 @@ function kingHud(){
  $('kingHud').classList.toggle('compactHud',compact)
  el('kingName',compact?compactLabel+' '+timer:f.boss.name+' · '+(f.enraged?'狂暴':f.mode==='gate'?throneNames[f.rank]:CrownRanks[f.rank]))
  $('kingRow').classList.toggle('fury',f.enraged)
- el('kingHearts','♥'.repeat(f.hearts)||'0 ♥');el('kingClock',kingTime(f.remaining))
+ el('kingHearts',drill?'試刀':'♥'.repeat(f.hearts)||'0 ♥');el('kingClock',kingTime(f.remaining))
  el('kingSecs',timer)
  $('kingRow').style.setProperty('--counter',tone)
  $('kingRow').style.setProperty('--left',100*clamp(f.left/f.duration,0,1)+'%')
@@ -211,6 +212,7 @@ function kingHud(){
 function pauseKing(){
  const f=crownFight
  if(!f?.active||menu)return
+ if(drill){TouchTrial.report(f);return}
  const help=f.warning?CrownMoves[f.mark].tip:'閃避或趁防技閃金光反震，破防後點首領追擊，放「'+G.job.skills[3]+'」打出傷害。'
  open('決戰暫停','<h2>'+f.boss.name+' · '+f.hearts+' ♥</h2><p>'+help+'</p>'+main('kingResume','繼續決戰')+button('kingSound',S.muted?'開啟聲音':'靜音')+
  (f.mode==='rush'?'<p>棄戰會失去未收取嘅 '+S.crown.run.pool+' 個寶匣。</p>':'')+button('kingLeave',f.mode==='rush'?'棄戰 · 放棄未收寶匣':'離開決戰'),'kingPause',false)
@@ -233,6 +235,10 @@ function kingFrame(dt){
  }
  let left=dt
  while(left>0&&f.active){const part=Math.min(.0334,left);f.tick(part);left-=part}
+ if(drill){
+  TouchTrial.tick()
+  if(f.result){TouchTrial.report(f,true);return}
+ }
  if(f.result&&!f.paid){
   f.award=settleCrown(G,f)
   f.linger=.88;save()

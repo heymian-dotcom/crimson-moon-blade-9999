@@ -204,7 +204,7 @@ class Adventure{
  state.practice??=[0,0,0,0,0];state.autoSkills??=[true,true,true,true,false]
  catalogGear(state);growthPlan(state)
  state.wild??={};recoverBestiary(state);state.relic??=-1;state.revivedAt??=-200
- this.auto=0;this.joy=point(0,0);this.press=false;this.face=1;this.rest=0;this.direction=0
+ this.resetEdge();this.auto=0;this.joy=point(0,0);this.press=false;this.face=1;this.rest=0;this.direction=0
  this.enter(state.n,state.raid,state.hard,true)
  }
  quest(n=this.s.n,d=this.s.raid,h=this.s.hard){return this.s.quests[qKey(n,d,h)]??newQuest()}
@@ -238,6 +238,7 @@ class Adventure{
  return true
  }
  build(restore=false){
+ this.resetEdge()
  const {s,q,r}=this,i=s.n%6,seed=this.expedition?.seed??(2741+s.n*127+(s.raid?7703+q.step*277:0)+(s.hard?99991:0))
  let t=this.expedition?.tile??r.terrain[s.raid?(i+q.step)%6:i]
  this.land=new Terrain(seed,r,t,s.raid,s.n);let L=this.land
@@ -427,8 +428,11 @@ class Adventure{
  }
  get extra(){
  let w=this.social?.war,u=this.social?.duel
- if(w)return battleTime(w.seconds)+' · '+(w.contested?'敵軍佔優 · 清場！':'擊敗 '+w.kills+' 人 · 點此指揮')
- if(u)return battleTime(u.seconds)+' · 單挑 · 勝方爆裝'
+ if(u?.tell)return ['打橫閃避','斜行避火','離開吸血陣'][u.tell.job]+'　或格擋'
+ if(u?.open>0)return '破綻 '+u.open.toFixed(1)+' 秒 · 傷害 +38%'
+ if(w?.boost>0)return '擂鼓助戰 '+Math.ceil(w.boost)+' 秒 · 傷害 +42%'
+ if(w)return w.aim?'點地面瞄準 · 10 格內':(w.contested?'敵軍佔優 · 清場！':'擊敗 '+w.kills+' 人 · 點此指揮')
+ if(u)return u.round?'手動連擊 · 三擊重創':'單挑 · 勝方爆裝'
  if(this.kingReady||this.waitingBoss)return this.sweepBoss?'神裝達標 · 可掛機或親自迎戰':'裝備未達標 · 點任務睇差幾多'
  return this.s.raid?'第 '+(this.q.step+1)+' 層 · '+floorNames[this.q.step]+' · '+Hazards[this.hazard]:this.r.scenes[this.s.n%6]
  }
@@ -670,13 +674,39 @@ class Adventure{
  if(this.auto||this.press||this.chasing){
  const victim=this.aim()
  if(this.auto)this.automate(victim)
- if(victim&&!victim.dead&&!this.cds[0])this.skill(0)
+ if(victim&&!victim.dead&&!this.cds[0]){
+  const manualRing=this.social.duel?.round
+  this.skill(0,null,this.press)
+  if(manualRing)this.cancelNav()
+ }
  }
  }
  cancelNav(){this.hunting=false;this.chasing=null;this.goTo=null;this.way=[];this.follow=null;this.intent=null}
- skill(i,at=null){
+ resetEdge(){
+ this.parryUntil=this.counterUntil=this.chainUntil=-1;this.chain=0
+ }
+ // Only fresh input and a held attack may build the chain. Chasing and
+ // farming use the same skill code but cannot bank counters.
+ manualSkill(i,at=null){
+ this.manualAttack()
+ this.skill(i,at,true)
+ }
+ edge(target){
+ const counter=this.counterUntil>=this.clock
+ this.chain=this.clock<=this.chainUntil?this.chain+1:1
+ this.chainUntil=this.clock+1.35
+ if(this.chain<3&&!counter)return 1
+ this.chain=0;this.counterUntil=-1
+ const finish=target.player&&target.side===-1&&target.life<=target.max*.18
+ this.rage=Math.min(100,this.rage+(counter?22:9))
+ const bonus=counter?2.45:1.75
+ this.emit('edge',{target,kind:finish?'斬決':counter?'破招反擊':['三連斬','連珠焰','追魂符'][this.s.job],strong:counter||finish})
+ return bonus
+ }
+ skill(i,at=null,manual=false){
  if(this.stun||this.wait||this.cds[i]>0)return
  const h=this.hero,j=this.s.job
+ manual=manual&&!this.auto
  if(i===3&&this.rage<100){this.emit('message','怒氣儲滿先可以施放'+this.job.skills[3]);return}
  let m=this.aim()
  if(i===0&&!m&&!this.joy.x&&!this.joy.y){
@@ -688,6 +718,7 @@ class Adventure{
  this.cds[i]=this.job.cd[i]*(1-(i===4?Math.min(.6,this.traits.dash):i?this.traits.haste:0))
  if(i!==0||m)this.train(i)
  let mult=this.factor(i),stage=this.artLevel(i)
+ if(manual&&!this.contest&&(i===1||i===4))this.parryUntil=this.clock+(i===1?.32:.24)
  if(i===4){
  let from=point(h.x,h.y)
  let dx=this.joy.x||(!this.joy.y?this.face:0),dy=this.joy.y
@@ -759,14 +790,19 @@ class Adventure{
  this.emit('poison',center)
  }
  if(list.length){
+ const front=list.includes(m)?m:list[0]
+ const duel=this.social.duel
+ const edge=manual&&(!this.contest||this.clock<=this.manualUntil)?this.edge(front):1
  this.combo++;this.lastHit=this.clock;this.rage=Math.min(100,this.rage+7+(i===2?8:0))
  for(let e of list){
  const instant=!j&&i===0&&e===m&&!e.elite
- let d=Math.round(damage*this.atk*mult*(i===0&&m&&e!==m?.62:1))
+ let d=Math.round(damage*this.atk*mult*edge*(i===0&&m&&e!==m?.62:1))
  if(instant)d=this.s.first?Math.max(9999,Math.ceil(e.life)):Math.max(d,Math.ceil(e.life))
- this.hit(e,d,instant||crit||i>0,instant)
+ if(edge>1&&e===front&&e.player&&e.side===-1&&e.life<=e.max*.18)d=Math.max(d,Math.ceil(e.life))
+ this.hit(e,d,instant||crit||i>0||edge>1,instant)
  }
  if(i===0){
+ if(duel&&duel!==this.social.duel)return
  this.s.first=false;this.cuts++
  if(this.fire>=8||this.s.relic===0&&this.cuts%8===0){this.fire=0;this.erupt(h,3.5,12200)}
  }
@@ -795,10 +831,13 @@ class Adventure{
  if(m.player||m.structure){
  if(m.side!==-1&&!m.structure)return
  if(m.poison>0)d=Math.round(d*1.22)
+ const war=this.social.war
+ if(war?.boost>0)d=Math.round(d*1.42)
+ if(this.social.duel?.open>0)d=Math.round(d*1.38)
  m.life-=d;m.flash=.12
  if(!ally)this.emit('damage',{m,d,crit,instant:false})
  if(m.structure&&this.social.war)this.social.war.hits+=d
- if(m.life<=0)this.social.takeDown(m)
+ if(m.life<=0)this.social.takeDown(m,!ally)
  return
  }
  if(m.boss&&!m.wild&&m.id===4&&m.cd>3)d=Math.round(d*.45)
@@ -978,6 +1017,11 @@ class Adventure{
  }
  }
  harm(d,m){
+ if(!this.stun&&!this.wait&&!this.contest&&!this.auto&&this.parryUntil>=this.clock&&d>0){
+  this.parryUntil=-1;this.counterUntil=this.clock+2;this.invul=Math.max(this.invul,.33)
+  this.cds[0]=0;this.emit('edge',{target:this.hero,kind:'完美格擋',block:true})
+  return
+ }
  if(this.invul>0||this.wait>0||this.stun>0)return
  let taken=Math.round(d*(1-this.traits.guard)*(this.guard>0?.12:1)*(this.s.pet===6?.84:1))
  this.hp-=taken;this.rest=3
@@ -986,9 +1030,9 @@ class Adventure{
  this.s.revivedAt=this.s.seconds;this.hp=this.max*.5;this.invul=3;this.emit('message','長明燈 · 原地還魂')
  }else if(this.hp<=0){
  for(const m of this.mobs)if(m.assault&&!m.overlord)this.cancelStrike(m)
- this.hp=0;this.stun=3;this.press=false;this.zones=[];this.cancelNav()
+ this.hp=0;this.stun=3;this.resetEdge();this.press=false;this.zones=[];this.cancelNav()
  if(this.contest)this.contest.knockout(m)
- else this.emit('message','力竭 · 3 秒後回營復活')
+ else if(!this.social.duel?.round)this.emit('message','力竭 · 3 秒後回營復活')
  if(this.social.duel)this.social.finishPK(false)
  }else if(this.hp<this.max*.42&&this.healCd<=0){
  this.healCd=15;this.hp=Math.min(this.max,this.hp+this.max*(this.expedition ? .22 : .44));this.emit('heal')
@@ -1228,7 +1272,7 @@ class Adventure{
  for(let k of ['invul','guard','strike','healCd','repath','rest','petCd'])this[k]=Math.max(0,this[k]-dt)
  for(let i=0;i<5;i++)this.cds[i]=Math.max(0,this.cds[i]-dt)
  if(this.clock-this.lastHit>2.6)this.combo=0
- if(!this.rest)this.hp=Math.min(this.max,this.hp+dt*this.max*(this.expedition ? .009 : .06))
+ if(!this.rest&&!this.social.duel?.round)this.hp=Math.min(this.max,this.hp+dt*this.max*(this.expedition ? .009 : .06))
  for(let i=this.pickups.length-1;i>=0;i--){
  let o=this.pickups[i];o.age+=dt
  if(o.age>.82&&dist(h,o)<7||o.age>3){this.collect(o);this.pickups.splice(i,1)}
@@ -1254,7 +1298,7 @@ class Adventure{
  if(m&&(this.auto||m.alert>0||this.press||this.chasing)){this.emit('pet',m);this.hit(m,Math.round(this.atk*(s.pet===8?6080:2930)*(s.relic===4&&rnd()<.65?2:1)),false)}
  if(s.pet===7)this.hp=Math.min(this.max,this.hp+this.max*.036)
  }
- if(!social.war&&s.raid&&(this.danger-=dt)<=0){
+ if(!social.war&&!duel&&s.raid&&(this.danger-=dt)<=0){
  this.danger=9.5
  if([0,1,2,5].includes(this.hazard))this.zone(h,1.9,this.scale*1800,1.9,this.hazard+2)
  if(this.hazard===4&&this.mobs.length<90){

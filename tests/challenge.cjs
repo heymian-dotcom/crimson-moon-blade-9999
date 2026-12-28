@@ -214,3 +214,16 @@ test('an early parry costs a heart and the identical attack can be learned and r
  assert.equal(f.boss.life,min)
  assert.equal(f.segment,1)
 })
+
+test('touch drill lasts one minute through defeats and boss kills, without settlement',()=>{
+ const world=character(1,true),before=JSON.stringify(world.s)
+ const f=new CrownBattle(world,{region:0,seal:1,mode:'drill'})
+ assert.equal(f.limit,60)
+ f.phase='open';f.segment=f.chains.length-1;f.boss.life=1
+ f.damage(f.boss,100000,true)
+ assert(f.active);assert.equal(f.segment,0);assert.equal(f.boss.life,f.boss.max)
+ for(let i=0;i<1850&&f.active;i++)f.tick(step)
+ assert.equal(f.result.reason,'timeout');assert.equal(f.hearts,f.startHearts)
+ assert.equal(settleCrown(world,f),null)
+ assert.equal(JSON.stringify(world.s),before)
+})

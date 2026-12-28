@@ -10,7 +10,7 @@ function bossShare(){
  return !theirs?'小隊傷害最高先有神裝':(who===-1?'領先':'落後 '+G.social.list[who].name)+' · '+fmt(Math.abs(theirs-mine))
 }
 function battleBar(){
- let F=G.social,w=F.war,u=F.duel,mode=w?'war'+w.command:u?'pk':'field'
+ let F=G.social,w=F.war,u=F.duel,mode=w?'war'+w.command:u?u.round?'ring':'pk':'field'
  if(originalBar===undefined)originalBar=$('shortcuts').innerHTML
  const icon=(op,id,text,selected=false)=>button(op,'<i style="background-image:url('+id+'.webp)"></i><span>'+text+'</span>',selected?'active':'')
  if(mode!==barMode){
@@ -18,12 +18,16 @@ function battleBar(){
  $('shortcuts').dataset.mode=w?'war':u?'pk':'field'
  if(w){
  html('shortcuts',Orders.map((cmd,i)=>icon('order:'+i,['crest3','crest4','crest5'][i],cmd,w.command===i)).join('')+
- icon('volley','fort3','<b id="reload">齊射</b>')+icon('guild','crest7','戰況'))
+ icon('drum','crest0','<b id="drumText">戰鼓</b>')+icon('volley','fort3','<b id="reload">齊射</b>')+icon('guild','crest7','戰況'))
  }else if(u){
- html('shortcuts',icon('guild','crest4','對戰')+icon('mini','ui1','地圖')+icon('auto','crest5','自動')+icon('giveUp','crest7','認輸'))
+ html('shortcuts',icon('guild','crest4','對戰')+icon('mini','ui1','地圖')+(u.round?'':icon('auto','crest5','自動'))+icon('giveUp','crest7','認輸'))
  }else html('shortcuts',originalBar)
  }
- if(w)el('reload',w.volley>0?Math.ceil(w.volley)+' 秒':'齊射')
+ if(w){
+  el('reload',w.aim?'取消':w.volley>0?Math.ceil(w.volley)+' 秒':'齊射')
+  el('drumText',w.boost>0?'強攻 '+Math.ceil(w.boost):w.drum.claimed?'已擂':w.drum.blocked?'清場':'戰鼓')
+  $('shortcuts').classList.toggle('targeting',!!w.aim)
+ }
 }
 function panorama(title,caption){
  return '<div class="panorama"><strong>'+title+'</strong><small>'+caption+'</small></div>'
@@ -56,7 +60,7 @@ function guildHall(){
  const tax=D.tax?entry('tax','crest8','領取城稅','金幣 +'+fmt(D.tax),'領取'):''
  const disputes=disputedPlayers().length?entry('claims','crest4','奪寶追擊','挑戰搶走首領掉落嘅對手','追討'):''
  const loot=D.loot.length?entry('reclaim','crest7','失裝追討','仲有 '+D.loot.length+' 件裝備未取回','查看'):''
- open('行會大廳',home+layout+disputes+choose+entry('fieldHall','crest4','野外爭王','睇各圖戰況，入場發行會令叫同門清場。','戰報')+tax+loot+row(button('battlelog','戰報與排行',''),button('bounty','爭奪首領',''))+'<small class="block">單人世界 · 每張野外地圖有 24 位電腦冒險者</small>','guild')
+ open('行會大廳',home+layout+ringDoor()+disputes+choose+entry('fieldHall','crest4','野外爭王','睇各圖戰況，入場發行會令叫同門清場。','戰報')+tax+loot+row(button('battlelog','戰報與排行',''),button('bounty','爭奪首領',''))+'<small class="block">單人世界 · 每張野外地圖有 24 位電腦冒險者</small>','guild')
 }
 function manageGuild(){
  let F=G.social,D=F.data,i=F.clan
@@ -106,11 +110,42 @@ function claims(){
  (items||'<small>目前職業冇待追討嘅戰利品。</small>')+
  (G.s.raid?main('outside','返野外追討'):'')+row(button('guild','行會大廳',''),button('pk','野外 PK','')),'claims')
 }
+function ringDoor(){
+ const record=G.social.data.ring
+ return entry('ring','crest8','連斬擂台 · 六連戰','手動 PK　不跌裝　最高 '+(record?.best||0)+' 連勝','挑戰')
+}
+function ringHall(){
+ let F=G.social,record=F.data.ring
+ const foes=RingFoes.map((id,i)=>{
+  const v=F.member(id,G.hero)
+  return '<div><img src="hero'+v.icon+'.webp"><b>'+['壹','貳','叁','肆','伍','陸'][i]+' · '+v.name+'</b><small>'+RivalArts[v.job]+'</small></div>'
+ }).join('')
+ open('連斬擂台',panorama('六戰封王','個人最佳 '+(record?.best||0)+' 連勝　·　累計 '+(record?.wins||0)+' 勝')+
+ '<div class="ringLine">'+foes+'</div><p>手動挑戰六位電腦高手。每場 45 秒，贏咗可收裝，或者回復 28% 生命再戰。輸、超時、認輸或重新載入只會失去未收取嘅擂台獎勵。</p>'+
+ (F.ringReady()?main('ringStart','拔刀上陣 · 唔跌身上裝備'):'<p>復活或結算後就可以開戰。</p>')+
+ '<small class="block">連中三次出重擊，敵人剩低 18% 血就可斬決。受擊前用'+G.job.skills[1]+'或'+G.job.skills[4]+'擋招，兩秒內還擊打出 2.45 倍傷害。避開殺招會令對手露出破綻。</small>'+
+ row(button('pk','野外 PK',''),button('guild','行會','')),'ring')
+}
+function ringRewards(prize){
+ return trophyStrip(prize.prizes)+'<p class="good">已收下 '+prize.prizes.length+' 件裝備、'+fmt(prize.gold)+' 金幣同 '+prize.jade+' 靈玉。</p>'+
+ row(button('ring','再挑戰',''),button('gear','查看裝備','main'))+button('close','返回原圖')
+}
+function ringSummary(z){
+ const {won,prize,round}=z
+ if(prize){open('六連勝 · 擂主',panorama('六戰全勝','你擊敗咗 '+z.name)+ringRewards(prize),'ringPrize');return}
+ if(!won){open(z.timeout?'擂台時間到':'擂台止步',panorama('第 '+round+' 戰 · '+z.name,'身上裝備已保留')+
+ '<p>未收嘅獎勵已經失去。等紅色預警收窄先閃避，趁對手露出破綻連擊。</p>'+main('ringStart','重開連戰')+button('close','返回原圖'),'ringLoss');return}
+ const next=G.social.member(RingFoes[round],G.hero)
+ open(round+' 連勝 · '+z.name+' 敗陣',panorama('下一戰 · '+next.name,RivalArts[next.job]+'　·　上陣生命 '+Math.min(100,Math.ceil((z.hp+.28)*100))+'%')+
+ '<p>現有戰利品　'+Math.ceil(round/2)+' 件'+(round>=3?'至尊':'神裝')+' · '+fmt(round*round*300)+' 金幣 · '+round*7+' 靈玉</p>'+
+ main('ringNext','乘勝追擊 · 第 '+(round+1)+' 戰')+button('ringBank','收下戰利品　離開擂台')+
+ '<small>繼續打輸咗，或者重新載入，會失去上面未收嘅獎勵。</small>','ringWin',false)
+}
 function pkHall(){
  let F=G.social,D=F.data
  let rivals=F.list.filter(v=>v.side!==1&&v.guild!==F.clan).sort((a,b)=>a.id%6-b.id%6||dist(a,G.hero)-dist(b,G.hero))
  open('野外 PK','<h2>單挑 '+D.pk+' 勝 · '+D.loss+' 負</h2><small>敵方由弱至強排列。打贏會爆神裝，輸咗身上隨機跌一件。掛機唔會自動向人挑戰。</small>'+
- (disputedPlayers().length?button('claims','奪寶追擊 · '+disputedPlayers().length+' 人'):'')+
+ ringDoor()+(disputedPlayers().length?button('claims','奪寶追擊 · '+disputedPlayers().length+' 人'):'')+
  row(button('guild','行會大廳',''),button('reclaim','失裝追討 '+D.loot.length,'main'))+
  (S.raid?'<p>要喺野外先可以 PK。離開副本會保留進度。</p>'+main('outside','返回野外'):G.stun||G.wait?'<p>角色復活或結算後先可以挑戰。</p>'+main('close','返回戰場'):
  rivals.map(v=>entry('challenge:'+v.id,'hero'+v.icon,v.name+' · '+RivalLevels[v.id%6],jobsLine(v),v.dead?peerNote(v):'挑戰',!!v.dead)).join('')),'pk')
@@ -120,7 +155,7 @@ function challenge(v){
  if(!F.eligible(v)){viewPeer(v.id);return}
  let prize=G.job.parts[v.id%6]
  open('約戰 · '+v.name,'<div class="flex rival"><img src="hero'+v.icon+'.webp"><div><h2>'+jobsLine(v)+'</h2><small>'+RivalLevels[v.id%6]+' · 限時 90 秒</small></div></div>'+
- '<p>單對單決鬥，隊友唔會插手。自動開打，推搖桿可以接管。避開紅圈，時間到當和局。</p><p class="good">贏咗必爆神裝或至尊'+prize+'，另加 800 金幣。'+(F.parcel(v.id)?'可奪回 '+F.parcel(v.id).items.map(itemLabel).join('、')+'。':'')+(D.claims[v.id]?'奪寶成功額外攞返兩件至尊裝備。':'')+(stolen?'復仇成功會取回 '+itemLabel(stolen.gear)+'。':'')+'</p>'+
+ '<p>單對單決鬥，隊友唔會插手。手動開打，可切換自動。閃出紅色預警範圍再反擊，時間到當和局。</p><p class="good">贏咗必爆神裝或至尊'+prize+'，另加 800 金幣。'+(F.parcel(v.id)?'可奪回 '+F.parcel(v.id).items.map(itemLabel).join('、')+'。':'')+(D.claims[v.id]?'奪寶成功額外攞返兩件至尊裝備。':'')+(stolen?'復仇成功會取回 '+itemLabel(stolen.gear)+'。':'')+'</p>'+
  '<div class="risk">'+(S.equipped.some(Boolean)?'落敗或認輸會隨機跌一件身上裝備。可以用 500 金幣贖回，或者贏返同一個對手取回。':'你而家無穿戴裝備，輸咗唔會跌裝。')+'</div>'+
  main('fight:'+v.id,stolen?'接受風險 · 開始復仇':'接受風險 · 開始 PK')+button('pk','取消'),'challenge')
 }
@@ -163,20 +198,25 @@ function warRoom(){
  '<small class="block good">勝利獎勵 · 六件至尊裝備<br>'+fmt(8000*reward)+' 金幣 · '+100*reward+' 靈玉 · '+fmt(3000*reward)+' 城稅</small>'+
  (allow?main('beginSiege','率領 '+guildTag(S,c)+' · 開始'+mode):button('close','等復活或任務結算後再開戰'))+
  row(button('crew','組隊 '+(D.team.length+1)+'/5',''),button('guild','返回大廳',''))+
- '<small>開戰後自動推進，推搖桿可以接手。城戰復活唔會跌裝。中途重新載入會離開戰場，返回原本地圖。</small>','siege')
+ '<small>推搖桿接管自動推進。點戰鼓清場佔領，全軍回血反攻。點齊射再點地面轟炸。城戰復活唔會跌裝。中途重新載入會離開戰場，返回原本地圖。</small>','siege')
  for(let i=0;i<9;i++)loadAsset('fort'+i)
 }
 function warReport(){
  let F=G.social,w=F.war,u=F.duel
+ if(u?.round){
+  open('擂台 '+u.round+' / 6 · '+u.v.name,'<h2>'+RivalArts[u.v.job]+' · 剩餘 '+Math.ceil(u.v.life/u.v.max*100)+'%</h2>'+
+   '<p>避開預警後追擊，或者喺中招前撳'+G.job.skills[1]+'、'+G.job.skills[4]+'搶反擊。連中三次有重擊。認輸只會失去未收嘅擂台獎勵。</p>'+
+   main('close','繼續對戰')+button('giveUp','認輸'),'command');return
+ }
  if(u){
- open('單挑 · '+u.v.name,'<h2>'+battleTime(u.seconds)+'　·　對手剩餘 '+Math.ceil(u.v.life/u.v.max*100)+'%</h2><p>推搖桿避開紅圈，點對手追擊。撳自動對戰會跟技能設定出招。落敗或認輸會隨機跌一件身上裝備。</p>'+
+ open('單挑 · '+u.v.name,'<h2>'+battleTime(u.seconds)+'　·　對手剩餘 '+Math.ceil(u.v.life/u.v.max*100)+'%</h2><p>推搖桿避開紅色預警，點對手追擊。撳自動對戰會跟技能設定出招。落敗或認輸會隨機跌一件身上裝備。</p>'+
  main('close','繼續對戰')+button('autoStart','自動對戰')+button('giveUp','認輸'),'command');return
  }
  let names=(side)=>F.list.filter(a=>a.side===side&&!a.dead).length
  open(w.defend?'守城軍令':'攻城軍令',panorama(F.mission,battleTime(w.seconds)+' · 場上友軍 '+(names(1)+(G.stun?0:1))+' 人 · 敵軍 '+names(-1)+' 人')+
  '<div class="grid">'+Orders.map((o,i)=>button('order:'+i,o,i===w.command?'selected':'')).join('')+'</div>'+
- '<p>推進會前往當前目標。集火會集中攻擊你鎖定嘅敵人。集合會叫隊友返到你身邊。</p><small>投石車優先攻擊你鎖定嘅目標。齊射冷卻 18 秒。</small>'+
- (w.volley>0?'<small class="block">仲有 '+Math.ceil(w.volley)+' 秒可以齊射</small>':main('volley','投石車齊射'))+
+ '<p>點戰鼓前往鼓台。清走圈內敵兵，手動守住 1.6 秒，全軍回血 35%、強攻 12 秒，齊射即時裝填。每一區一次。七秒內連殺會重置身法。</p><p>推進會前往當前目標。集火會集中攻擊你鎖定嘅敵人。集合會叫隊友返到你身邊。</p><small>撳齊射再點戰場內嘅落點，或者喺呢度即時轟擊鎖定目標。齊射冷卻 18 秒。</small>'+
+ (w.volley>0?'<small class="block">仲有 '+Math.ceil(w.volley)+' 秒可以齊射</small>':main('fireNow','直接齊射'))+
  row(button('close','繼續戰鬥','main'),button('autoStart','自動戰鬥',''))+
  '<small>敵軍戰敗 '+w.kills+' 人次　·　友軍戰敗 '+w.downs+' 人次</small>'+button('retreat','撤軍'),'command')
 }
@@ -186,6 +226,7 @@ function siegeSummary(v){
  open(v.won?v.defend?'成功守城':'奪城稱王':v.defend?'城池失守':'攻城失利',panorama('赤沙城','城主行會 · '+guildTag(S,D.owner))+
  '<h2>戰功 +'+v.merit+'　·　用時 '+battleTime(v.time)+'</h2>'+
  '<small class="block">擊敗 '+v.kills+' 人次　·　友軍戰敗 '+v.downs+' 人次</small>'+
+ '<p>親手擊敗 '+v.personal+' 人 · 最高 '+v.best+' 連殺 · 奪鼓 '+v.drums+' 次</p>'+
  trophyStrip(v.prizes)+(v.won?'<p>六件至尊裝備已收取。金幣 +'+fmt(v.reward*8000)+'，靈玉 +'+v.reward*100+'。去行會大廳可以領取 '+fmt(D.tax)+' 金幣城稅。</p>':
  '<p>身上裝備保留。下次試下組滿隊，喺敵軍聚集時用投石車齊射。</p>')+
  row(button('guild','行會大廳',''),button('siege',v.won?'準備守城':'再戰赤沙城','main'))+
@@ -206,13 +247,20 @@ function socialAction(k,i){
  if(['auto','autoStart','autoStop','mini','close','sound'].includes(k))return false
  if(F.war&&k==='order'&&Orders[i]){
  F.war.command=i;close();toast('軍令 · '+Orders[i])
+ }else if(F.war&&k==='drum'){
+ const ok=F.seekDrum();close();toast(ok?'前往戰鼓 · 清場守住 1.6 秒':G.stun?'復活後先可以用':'呢區已經擂鼓')
  }else if(F.war&&k==='volley'){
+ const w=F.war
+ if(!G.stun&&w.volley<=0)w.aim=!w.aim
+ close();toast(G.stun?'復活後先可以用':w.volley>0?'裝填中 · '+Math.ceil(w.volley)+' 秒':w.aim?'點戰場揀落點 · 再撳齊射取消':'已取消瞄準')
+ }else if(F.war&&k==='fireNow'){
+ F.war.aim=false
  let ok=F.volley();close();toast(ok?'投石車齊射！':G.stun?'復活後先可以用':'投石車裝填中 · '+Math.ceil(F.war.volley)+' 秒')
  }else if(F.war&&k==='retreat'){
  open('確定撤軍？','<p>撤軍當戰敗，對手會佔領赤沙城。保留身上裝備。</p>'+button('quitWar','確定撤軍')+main('close','繼續戰鬥'),'retreat')
  }else if(F.war&&k==='quitWar')F.end(false)
  else if(F.duel&&k==='giveUp'){
- open('確認認輸？','<div class="risk">認輸同落敗一樣，會隨機跌一件身上裝備。</div>'+button('forfeit','確認認輸')+main('close','繼續對戰'),'giveUp')
+ open('確認認輸？','<div class="risk">'+(F.duel.round?'認輸會失去未收嘅擂台獎勵，保留身上裝備。':'認輸同落敗一樣，會隨機跌一件身上裝備。')+'</div>'+button('forfeit','確認認輸')+main('close','繼續對戰'),'giveUp')
  }else if(F.duel&&k==='forfeit')F.finishPK(false)
  else warReport()
  return true
@@ -239,10 +287,19 @@ function socialAction(k,i){
  case 'tactic':D.order=i;for(let v of F.list)if(v.side){v.think=0;v.goal=null}crewScreen();break
  case 'peer':viewPeer(i);break
  case 'claims':claims();break
+ case 'ring':ringHall();break
+ case 'ringStart':case 'ringNext':
+ if(F.ringStart(k==='ringNext')){close();toast('手動迎戰 · 避開紅光再反擊')}
+ else ringHall()
+ break
+ case 'ringBank':{
+ const prize=F.bankRing()
+ if(prize)open('擂台戰利品',ringRewards(prize),'ringPrize')
+ break}
  case 'pk':pkHall();break
  case 'outside':G.cancel();G.enter(S.returnTo||0);pkHall();break
  case 'challenge':challenge(F.list[i]);break
- case 'fight':if(F.startPK(F.list[i])){close();toast('決鬥開始 · 避開紅圈');save()}else pkHall();break
+ case 'fight':if(F.startPK(F.list[i])){close();toast('決鬥開始 · 避開紅光');save()}else pkHall();break
  case 'reclaim':reclaimScreen();break
  case 'ransom':F.reclaim(i);preload();reclaimScreen();break
  case 'siege':warRoom();break

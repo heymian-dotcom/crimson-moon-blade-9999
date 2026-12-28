@@ -89,7 +89,7 @@ class CrownBattle{
   this.hearts=mode==='rush'?world.s.crown.run.hearts:CrownSeals[seal].lives
   this.startHearts=this.hearts
   this.segment=0;this.step=0;this.broken=0;this.combo=0;this.perfect=0
-  this.elapsed=0;this.limit=[95,140,180][rank];this.result=null
+  this.elapsed=0;this.limit=mode==='drill'?60:[95,140,180][rank];this.result=null
   this.cue=null;this.lastMiss=null;this.destination=null
   this.phase='ready';this.duration=this.left=.94
   this.notice=()=>{}
@@ -420,7 +420,8 @@ class CrownBattle{
   this.notice('impact',{...c,ok,at,hero:posePoint(h),actor:posePoint(b)})
   b.pose=3;b.air=0;g.chasing=null;this.queued=null
   if(!ok){
-   this.hearts--;this.combo=0
+   if(this.mode!=='drill')this.hearts--
+   this.combo=0
    this.lastMiss={kind:c.kind,early:!!c.early}
    const angle=c.kind==='sweep'?sweepAngle(c,c.progress):c.rays?c.rays[c.contact??Math.floor(c.rays.length*.5)].angle:aimAngle(c.from,h)
    this.recoil={age:0,from:posePoint(h),to:inRing(radialPoint(h,angle,1.13))}
@@ -466,7 +467,11 @@ class CrownBattle{
   if(m.life>minHP)return
   const wasRaging=this.enraged
   this.segment++
-  if(m.life===0)this.finish(true,'won')
+  if(m.life===0&&this.mode==='drill'){
+   this.segment=0;this.step=0;m.life=m.max
+   this.chains=crownSchedule(this.region,this.rank,this.random)
+   this.recover(true)
+  }else if(m.life===0)this.finish(true,'won')
   else{
    this.recover(true)
    if(!wasRaging&&this.enraged)this.notice('enrage',m)
@@ -572,7 +577,7 @@ function cashRush(world){
  return Array.from({length:run.pool},(_,i)=>crownDrop(world,run.order[i%run.index],rushOrder[run.index-1],true))
 }
 function settleCrown(world,battle){
- if(!battle.result||battle.paid)return null
+ if(!battle.result||battle.paid||battle.mode==='drill')return null
  const {region,rank,mode,result,seal,hearts}=battle,s=world.s
  const book=crownLedger(s),run=mode==='rush'?book.run:null
  if(mode==='gate'&&(!world.kingReady||world.region!==region||world.gateRank!==rank))return null

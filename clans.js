@@ -2,6 +2,8 @@
 const GuildNames=['赤虎盟','蒼龍會','碧羽堂']
 const GuildColors=['#ff9872','#85caff','#89efba']
 const WarriorNames='孤城客 紅袖夜行 斬風 刀下留情 小魚仙 秋水 道玄 天涯過客 流星雨 金刀王 不醉無歸 青衣客 煙雨江南 風滿樓 我係大佬 雪無痕 逆水行舟 霜月 阿七 龍城老兵 飛雲 夜半打鐵 紫電 真武'.split(' ')
+const RingFoes=[0,4,8,13,16,20]
+const RivalArts=['裂地衝鋒','十字天火','噬魂陣']
 const SiegeNames=['奪城','血戰','霸業']
 const RivalLevels=['新秀','好手','精銳','高手','名將','霸主']
 const RivalThreat=[1,1.05,1.15,1.24,1.37,1.54]
@@ -107,6 +109,76 @@ class Fellowship{
   this.g.rerate()
   return gear
  }
+ // Six manual fights. The field, roster, and pending rewards are independent
+ // of the combatants in the ring. A page reload always resumes on the field.
+ ringReady(){
+  let g=this.g
+  return !(this.war||this.duel||g.contest||g.expedition||g.stun||g.wait)
+ }
+ ringStart(next=false){
+  const g=this.g
+  if(!this.ringReady()||next&&!this.purse)return false
+  const round=next?this.purse.round+1:1
+  if(round>RingFoes.length)return false
+  const hp=next?Math.min(1,this.purse.hp+.28):1
+  this.purse=null
+  for(const item of g.pickups)g.collect(item)
+  g.pickups=[];g.cancel()
+  const home={}
+  for(const key of ['land','hero','home','title','mobs','nodes','braziers','escort','beast','roamer','wild','leader','hp','healCd','rage','cds','invul','guard','walls','zones','rest','petCd'])home[key]=g[key]
+  const L=new Terrain(853+round,g.r,6,true,0),cx=L.w>>1,cy=L.h>>1
+  L.grid.fill(1);L.free=[];L.props=[];L.roads=[];L.ring=point(cx,cy)
+  for(let x=-7;x<=7;x++)for(let y=-6;y<=6;y++){
+   if(Math.abs(x)+Math.abs(y)>11)continue
+   L.grid[cx+x+(cy+y)*L.w]=0;L.free.push(point(cx+x,cy+y))
+  }
+  for(const k of [-1,1]){
+   for(const j of [-1,1])L.props.push({x:cx+k*6,y:cy+j*6,kind:'fort5',w:3.7})
+   for(let y=-4;y<=4;y+=2)L.props.push({x:cx+8*k,y:cy+y,kind:'fort1',w:2.8})
+  }
+  L.start=point(cx-1,cy+1.4);L.gate=point(cx+1.65,cy-1.5)
+  const v=this.member(RingFoes[round-1],L.gate)
+  const roster=this.list;this.list=[v]
+  this.duel={round,roster,home,v,seconds:45,mobs:g.mobs,returnPos:{seed:g.land.seed,x:g.hero.x,y:g.hero.y}}
+  g.land=L;g.home=L.start;g.hero={...L.start};g.title='連斬擂台 · 第 '+round+' 戰'
+  g.nodes=[];g.braziers=[];g.escort=g.leader=g.wild=g.roamer=null
+  g.mobs=[v];g.cds=[0,0,0,0,0];g.rage=50;g.guard=0;g.invul=.3;g.rest=60
+  g.hp=Math.ceil(g.max*hp);g.healCd=60;g.zones=[];g.target=v;g.combo=0
+  g.resetClass();g.resetEdge()
+  v.side=-1;v.attack=1;v.cast=1.45;v.force=.8+round*.115
+  v.life=v.max=Math.round(g.atk*(162000+round*39000))
+  g.emit('enter')
+  return true
+ }
+ ringFinish(won,timeout){
+  const g=this.g,u=this.duel,D=this.data,round=u.round,hp=g.hp/g.max
+  this.list=u.roster;this.duel=null
+  g.cancel();g.resetEdge();g.target=null;g.stun=0;g.combo=0
+  Object.assign(g,u.home)
+  const record=D.ring??={wins:0,best:0}
+  if(won){
+   record.wins++;record.best=Math.max(record.best,round)
+   this.purse={round,hp}
+  }
+  const prize=won&&round===RingFoes.length?this.bankRing():null
+  g.emit('enter')
+  g.emit('ringResult',{round,won,hp,timeout,prize,name:u.v.name})
+ }
+ bankRing(){
+  if(!this.purse||this.duel)return null
+  const {round}=this.purse,g=this.g,prizes=[]
+  this.purse=null
+  const gold=round*round*300,jade=round*7
+  for(let i=0;i<Math.ceil(round/2);i++){
+   const rank=g.tier+round+2,grade=round>=3?5:4
+   const gear={job:g.s.job,set:g.region,grade,slot:(round+i*2)%6,rank,mod:rand(6),power:Math.round((rank*8+30)*(1.18+.06*round))}
+   g.collect({g:gear,gold:i?0:gold,jade:i?0:jade,xp:0,pk:true})
+   prizes.push(gear)
+  }
+  if(this.clan>=0)this.data.marks[this.clan]+=round*3
+  this.log('擂台連勝 '+round+' 場 · 收下 '+prizes.length+' 件戰利品')
+  return {prizes,gold,jade}
+ }
  startPK(v){
  if(!this.eligible(v))return false
  const g=this.g
@@ -117,13 +189,19 @@ class Fellowship{
  v.max=v.life=Math.round(factor*(195000+46500*challenge))
  v.force=RivalThreat[challenge]
  Object.assign(v,{side:-1,flash:0,attack:.6,cast:2,stopped:0,path:[],goal:null,poison:0,dead:0,origin:point(v.x,v.y)})
- g.mobs=[v];g.tap(v,v);g.auto=1;g.invul=0
+ if(dist(v,g.hero)>5.5){
+  const spot=g.land.free.find(p=>dist(p,g.hero)>3&&dist(p,g.hero)<4.2&&g.land.clear(g.hero,p))
+  if(spot)Object.assign(v,spot)
+ }
+ g.mobs=[v];g.target=v;g.resetEdge();g.invul=0;g.combo=0
  g.hp=g.max;g.healCd=0;g.cds.fill(0)
  this.log('挑戰 '+v.name+' · 勝方可獲裝備')
  return true
  }
  finishPK(won,timeout=false){
  if(!this.duel)return
+ if(this.duel.round)return this.ringFinish(won,timeout)
+ this.g.resetEdge()
  const v=this.duel.v,g=this.g,D=this.data
  g.mobs=this.duel.mobs;this.duel=null;g.cancel();g.target=null;g.walls=[];g.zones=[]
  v.side=0;v.goal=null;v.path=[];v.poison=0;v.life=v.max;v.dead=won?16:0
@@ -286,21 +364,56 @@ class Fellowship{
  if(dist(v,this.g.hero)<12)this.g.emit('peerSwing',{v,target})
  }
  duelAI(v,dt){
- let g=this.g,h=g.hero
- if(!this.walk(v,h,v.job?3.15:1.36,dt,3.4))return
- if(v.attack<=0){
- this.swing(v,h)
- g.harm(g.max*(.113+.010*(v.id%6))*v.force,v)
- }
- if(v.cast<=0&&this.duel){
- v.cast=4.5;g.zone(h,v.job===1?2.15:1.58,g.max*.295*v.force,1.35,1,v)
- if(v.job===1&&v.id%6===5)g.zone(point(h.x+1,h.y),1.15,g.max*.13,2.6,0,v)
- if(v.job===2)v.life=Math.min(v.max,v.life+v.max*.06)
- }
+  const g=this.g,u=this.duel,h=g.hero,rage=v.life<v.max*.4
+  const t=u.tell
+  if(t){
+   if((t.left-=dt)>0)return
+   u.tell=null;v.cast=rage?3.05:4.15
+   const hit=t.lanes.some(p=>pathDistance(h,p.a,p.b)<=p.r)
+   if(!v.job)Object.assign(v,t.lanes[0].b)
+   this.swing(v,h)
+   g.emit('rivalArt',t)
+   const before=g.hp
+   if(hit)g.harm(g.max*(rage?.39:.32)*v.force,v)
+   if(this.duel!==u)return
+   if(v.job===2&&g.hp<before)v.life=Math.min(v.max,v.life+v.max*.085)
+   if(!hit||g.hp>=before||g.guard>0){u.open=1.28;v.attack=1.45;g.emit('news','避開殺招 · 追擊！')}
+   return
+  }
+  if(u.open>0){u.open-=dt;return}
+  if(v.cast<=0&&dist(v,h)<5.6&&g.land.clear(v,h)){
+   // All impact checks use these frozen endpoints, including the displayed width.
+   const a=point(v.x,v.y),p=point(h.x,h.y),lanes=[]
+   if(!v.job){
+    let b=p
+    const angle=Math.atan2(p.y-a.y,p.x-a.x)
+    for(let i=.2;i<2;i+=.2){
+     const q=point(p.x+i*Math.cos(angle),p.y+i*Math.sin(angle))
+     if(!g.land.pass(q.x,q.y)||!g.land.clear(a,q))break
+     b=q
+    }
+    lanes.push({a,b,r:1.04})
+   }else if(v.job===1){
+    for(const [x,y] of [[3.3,0],[0,3.3]])lanes.push({a:point(p.x-x,p.y-y),b:point(p.x+x,p.y+y),r:.74})
+   }else lanes.push({a:p,b:p,r:2.25})
+   const total=(rage?.92:1.23)+(v.job===2?.15:0)
+   u.tell={name:RivalArts[v.job],left:total,total,lanes,job:v.job}
+   v.face=h.x>=v.x?1:-1;v.moving=false
+   g.emit('windup',u.tell)
+   return
+  }
+  if(v.job&&dist(v,h)<2&&v.attack>.4){
+   g.move(v,v.x-h.x,v.y-h.y,dt*2.55);return
+  }
+  if(!this.walk(v,h,v.job?3.55:1.92,dt,rage?4.1:3.5))return
+  if(v.attack<=0){
+   this.swing(v,h)
+   g.harm(g.max*(rage?.137:.102)*v.force,v)
+  }
  }
  tick(dt){
  const g=this.g
- if(this.duel&&(this.duel.seconds-=dt)<=0)this.finishPK(false,true)
+ if(this.duel&&(this.duel.seconds-=dt)<=0)return this.finishPK(false,true)
  if(this.war)return this.battle(dt)
  this.thinkBoss+=dt
  if(!this.duel)this.spread(dt)
@@ -309,7 +422,7 @@ class Fellowship{
  if(v.dead){v.dead=Math.max(0,v.dead-dt);continue}
  v.attack-=dt;v.think-=dt;v.patrol-=dt;v.cast-=dt
  v.attacking=Math.max(0,v.attacking-dt);v.flash=Math.max(0,v.flash-dt)
- if(v.stopped>0){v.stopped-=dt;continue}
+ if(v.stopped>0&&!this.duel?.tell){v.stopped-=dt;continue}
  if(g.contest&&(v.invader||v.side===1))g.contest.act(v,dt)
  else if(v.outpost&&!v.side&&!this.duel)outpostStep(g,v,dt)
  else if(v.side===-1)this.duelAI(v,dt)
@@ -383,7 +496,8 @@ class Fellowship{
  L.start=point(c,37);L.gate=point(c,27)
  for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++)if(L.pass(x,y))L.free.push(point(x,y))
  const limit=defend?[95,130,160][difficulty]:[240,210,185][difficulty]
- const w=this.war={seconds:limit,limit,difficulty,defend,volley:0,fired:0,stage:0,c,hold:0,flag:point(c,20),throne:point(c,8),kills:0,downs:0,hits:0,command:0,
+ const w=this.war={seconds:limit,limit,difficulty,defend,volley:0,fired:0,stage:0,c,
+ boost:0,drums:0,personal:0,best:0,streak:0,last:-100,drum:null,hold:0,flag:point(c,20),throne:point(c,8),kills:0,downs:0,hits:0,command:0,
  rival:D.owner>=0&&D.owner!==this.clan?D.owner:(this.clan+1)%3,returnPos:{x:g.hero.x,y:g.hero.y,seed:g.land.seed},returnMode:g.s.raid,fire:8}
  if(defend)L.start=point(c,29)
  g.land=L;g.title='赤沙城';g.hero={...L.start};g.home={...L.start};g.hp=g.max;g.invul=3;g.rage=100
@@ -406,7 +520,7 @@ class Fellowship{
  if(side===-1)g.mobs.push(v)
  }
  }
- g.auto=1;g.emit('enter');this.log('戰鼓響起！'+guildTag(s,this.clan)+(defend?' 鎮守赤沙城':' 進攻赤沙城'))
+ this.placeDrum();g.resetEdge();g.auto=1;g.emit('enter');this.log('戰鼓響起！'+guildTag(s,this.clan)+(defend?' 鎮守赤沙城':' 進攻赤沙城'))
  return true
  }
  get waypoint(){
@@ -429,7 +543,33 @@ class Fellowship{
  if(w.stage&&dist(g.hero,p)>3.1)return p
  return m||p
  }
- takeDown(m){
+ placeDrum(){
+  const w=this.war
+  const x=w.c+(w.stage===1?3.5:-3.5),y=[31,22,10][w.stage]
+  w.drum={x,y,stage:w.stage,progress:0,blocked:false}
+ }
+ drumStep(dt){
+  const g=this.g,w=this.war
+  w.boost=Math.max(0,w.boost-dt)
+  if(w.drum.stage!==w.stage)this.placeDrum()
+  const d=w.drum
+  if(d.claimed)return
+  const inside=!g.stun&&!g.auto&&dist(g.hero,d)<=1.55
+  d.blocked=inside&&this.list.some(v=>v.side<0&&!v.dead&&dist(v,d)<=1.55)
+  d.progress=clamp(d.progress+(inside&&!d.blocked?dt:-dt*.55),0,1.6)
+  if(d.progress<1.6)return
+  d.claimed=true;w.drums++;w.boost=12;w.volley=0
+  g.hp=Math.min(g.max,g.hp+g.max*.35)
+  for(const v of this.list)if(!v.dead&&v.side===1)v.life=Math.min(v.max,v.life+v.max*.35)
+  g.emit('warCry',d);g.emit('message','戰鼓！全軍回血 · 齊射就緒 · 12 秒強攻')
+ }
+ seekDrum(){
+  const w=this.war,d=w?.drum
+  if(!d||d.claimed||this.g.stun)return false
+  this.g.tap(d)
+  return true
+ }
+ takeDown(m,personal=false){
  const w=this.war,g=this.g
  if(!w){if(this.duel?.v===m)this.finishPK(true);return}
  if(m.dead)return
@@ -447,6 +587,16 @@ class Fellowship{
  m.dead=m.side===1?8:[13,10,7][w.difficulty]
  g.emit('peerDown',m)
  if(m.side<0){
+ if(personal&&!g.auto){
+  w.personal++
+  w.streak=g.clock-w.last<=7?w.streak+1:1
+  w.best=Math.max(w.best,w.streak);w.last=g.clock
+  if(w.streak>=2){
+   g.rage=Math.min(100,g.rage+25);g.cds[4]=0
+   g.emit('edge',{target:m,kind:w.streak+' 連殺',strong:true})
+   g.emit('message',w.streak+' 連殺！身法重置 · 怒氣 +25')
+  }
+ }
  w.kills++;g.emit('news',m.name+' 戰敗 · 戰功 +2')
  if(w.kills%3===0)g.drop(m,1)
  }else w.downs++
@@ -469,7 +619,7 @@ class Fellowship{
  let target=g.nearest(this.list,v,a=>a.side!==v.side&&!a.dead&&dist(v,a)<5.4&&L.clear(v,a))
  if(!ally&&!g.stun&&dist(v,h)<5&&L.clear(v,h)&&(!target||dist(v,h)<dist(target,v)||v.slot%3===0))target=h
  if(ally&&w.command===1&&g.target&&!g.target.dead&&dist(g.target,v)<6&&L.clear(v,g.target))target=g.target
- if(!w.defend&&ally&&w.stage===0&&(!target||w.command===1))target=w.gate
+ if(!w.defend&&ally&&w.stage===0&&!target&&w.command!==2)target=w.gate
  if(w.defend&&!ally&&w.stage===0&&(!target||v.slot%3===0))target=w.gate
  if(ally&&w.command===2&&dist(v,h)>4)target=null
  if(v.job===2&&v.cast<=0){
@@ -497,22 +647,24 @@ class Fellowship{
  g.harm(g.max*(crit?.128:.056)*(1+w.difficulty*.22),v)
  }else{
  let damage=g.atk*(crit?18500:10200)*(ally?this.bonus:1.3+w.difficulty*.34)*(v.party?1.27:1)
+ if(ally&&w.boost>0)damage*=1.42
  if(target.structure)damage*=.71
  target.life-=damage;target.flash=.12
  if(target.life<=0)this.takeDown(target)
  }
  }
- volley(){
+ volley(at=null){
  const {g,war:w}=this
  if(!w||w.volley>0||g.stun)return false
  const gateFirst=!w.stage&&!w.defend
- let mark=g.target&&!g.target.dead&&dist(g.target,g.hero)<7?g.target:gateFirst?w.gate:g.nearest(this.list,g.hero,e=>e.side===-1&&!e.dead)
+ if(at&&(!Number.isFinite(at.x+at.y)||dist(at,g.hero)>10))return false
+ let mark=at||(g.target&&!g.target.dead&&dist(g.target,g.hero)<7?g.target:gateFirst?w.gate:g.nearest(this.list,g.hero,e=>e.side===-1&&!e.dead))
  if(!mark)mark=this.waypoint
  w.volley=18;w.fired++
  const center=point(mark.x,mark.y)
  g.emit('volley',center)
  for(let foe of [...g.mobs])if(!foe.dead&&dist(foe,center)<4.25){
- g.hit(foe,Math.round(g.atk*(foe.structure?430000:119000)),true)
+ g.hit(foe,Math.round(g.atk*(foe.structure?430000:119000)),true,false,true)
  }
  this.log('投石車齊射 · '+(mark.name||'集火目標'),false)
  return true
@@ -520,8 +672,10 @@ class Fellowship{
  battle(dt){
  const w=this.war,g=this.g
  if(w.ended)return
+ if(g.stun){w.aim=false;w.streak=0}
  w.seconds-=dt;w.volley=Math.max(0,w.volley-dt)
  if(w.seconds<=0){this.end(w.defend);return}
+ this.drumStep(dt)
  for(let v of this.list)this.battleAI(v,dt)
  this.spread(dt)
  if(w.stage===0)w.gate.flash=Math.max(0,w.gate.flash-dt)
@@ -551,7 +705,7 @@ class Fellowship{
  const g=this.g,D=this.data,w=this.war
  if(!w||w.ended)return
  w.ended=true;g.cancel()
- let reward=w.difficulty+1,merit=w.kills*2+(won?80*reward:w.defend?0:w.stage*10)
+ let reward=w.difficulty+1,merit=w.kills*2+w.drums*12+w.best*2+(won?80*reward:w.defend?0:w.stage*10)
  D.marks[this.clan]+=merit;D.renown+=merit
  D.owner=won?this.clan:w.rival
  const prizes=[]
@@ -562,7 +716,7 @@ class Fellowship{
  }
  for(let o of g.pickups)g.collect(o)
  g.pickups=[]
- const summary={won,prizes,merit,kills:w.kills,downs:w.downs,time:w.limit-w.seconds,hits:w.hits,reward,defend:w.defend}
+ const summary={won,prizes,merit,drums:w.drums,best:w.best,personal:w.personal,kills:w.kills,downs:w.downs,time:w.limit-w.seconds,hits:w.hits,reward,defend:w.defend}
  this.log(won?(w.defend?'成功守城！':'赤沙城易主！')+guildTag(this.s,D.owner)+' 稱王':w.defend?'守城失敗 · 城池失守':'攻城失敗 · 守軍保住赤沙城')
  this.s.pos=w.returnPos;this.s.pendingDrops=[]
  this.war=null

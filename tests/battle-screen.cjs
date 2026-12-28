@@ -19,11 +19,11 @@ function device(touch=true){
  const screen=new Function('window','document','navigator','matchMedia','requestAnimationFrame',
   source+'\nreturn BattleScreen')(win,doc,{maxTouchPoints:0},()=>({matches:touch}),cb=>frames.push(cb))
  function flush(){while(frames.length)frames.shift()()}
- function fire(type,target,count=1){
+ function fire(type,target,count=1,timeStamp=0){
   const {fn,opts}=handlers[type]
   assert.equal(opts.passive,false)
   let prevented=false
-  fn({target:{closest:q=>q.split(',').includes(target)},touches:Array(count),cancelable:true,preventDefault(){prevented=true}})
+  fn({timeStamp,target:{closest:q=>q.split(',').includes(target)},touches:Array(count),cancelable:true,preventDefault(){prevented=true}})
   return prevented
  }
  return {view,stage,screen,fire,flush,win}
@@ -42,6 +42,15 @@ test('battle touches consume native zoom without suppressing panel scrolling, no
  assert(!fire('touchmove','#panel'))
  assert(!fire('dblclick','input'))
  assert(!fire('dblclick','#privateCode'))
+})
+test('rapid changes between buttons suppress smart zoom on touchstart only inside battle',()=>{
+ const {fire}=device()
+ assert(!fire('touchstart','#joystick',1,500))
+ assert(fire('touchstart','.skill',1,650))
+ assert(fire('touchstart','canvas#game',1,735))
+ assert(!fire('touchstart','#settings',1,750))
+ assert(!fire('touchstart','.skill',1,1250))
+ assert(fire('touchstart','.skill',2,1900))
 })
 test('a zoomed, panned or restored tab keeps the same logical aim and boss bounds',()=>{
  const {stage,screen,view,win,flush}=device()
