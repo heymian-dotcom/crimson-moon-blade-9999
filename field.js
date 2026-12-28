@@ -479,7 +479,7 @@ class Adventure{
  if(this.contest||this.social?.street?.battle)return false
  const s=this.s;if(!this.open(n,d,h))return false
  if(this.pickups)for(let o of this.pickups)this.collect(o)
- if(!restore&&s.journey?.depth)Realm.extract(this)
+ if(!restore&&s.journey?.depth&&typeof Realm!=='undefined')Realm.extract(this)
  this.realm=null;this.legend=null;this.worldEvent=-1
  s.n=n;s.raid=d;s.hard=h
  if(!d)s.returnTo=n
@@ -746,7 +746,7 @@ class Adventure{
  const s=this.s
  if(!Jobs[id]||this.social?.street?.battle||this.social?.war||this.social?.duel||this.contest)return
  startJourney(s);s.chosen=true
- if(s.job===id)return
+ if(s.job===id){this.rerate();return}
  for(let o of this.pickups)this.collect(o)
  this.pickups=[];s.pendingDrops=[]
  s.loadouts[s.job]=Object.fromEntries(loadoutFields.map(k=>[k,s[k]]))
@@ -942,6 +942,7 @@ class Adventure{
  }
  if(victim&&!victim.dead&&!this.cds[0]){
   const manualRing=this.social.duel?.round
+  if(this.press&&!this.auto)this.manualAttack()
   this.skill(0,null,this.press)
   if(manualRing)this.cancelNav()
  }
@@ -950,7 +951,7 @@ class Adventure{
  cancelNav(){this.hunting=false;this.chasing=null;this.goTo=null;this.way=[];this.follow=null;this.intent=null}
  resetEdge(){
  this.divine?.clear()
- this.slides?.clear();this.link=-1;this.ember=null;this.slowUntil=0;this.comboId=-1;this.chargedUntil=0
+ this.slides?.clear();this.sweepAngle=null;this.nextDodge=0;this.link=-1;this.ember=null;this.slowUntil=0;this.comboId=-1;this.chargedUntil=0
  this.parryUntil=this.counterUntil=this.chainUntil=-1;this.chain=0
  }
  // Only fresh input and a held attack may build the chain. Chasing and
@@ -1028,8 +1029,16 @@ class Adventure{
  if(m){this.face=m.x>=h.x?1:-1;this.target=m}
  if(i===2){
  if(!m)m=this.nearest(this.mobs,h,a=>!a.dead&&dist(a,h)<5.8&&this.land.clear(a,h))
- if(j===1)this.castWall(at)
- if(j===2)this.summon()
+ if(j===1){
+  this.castWall(at)
+  const wall=this.walls.at(-1)
+  if(manual)for(const v of this.mobs)
+   if(!v.dead&&wall.segments.some(p=>dist(p,v)<wall.radius&&this.land.clear(p,v)))this.stagger(v,12)
+ }
+ if(j===2){
+  this.summon()
+  if(manual&&m)this.stagger(m,12)
+ }
  if(this.s.relic===5)for(let e of this.mobs.filter(e=>!e.dead&&dist(h,e)<6&&this.land.clear(h,e)).slice(0,3)){
  this.emit('lightning',e);this.hit(e,Math.round(this.atk*14000),true)
  }
@@ -1369,7 +1378,7 @@ class Adventure{
  for(const m of this.mobs)if(m.assault&&!m.overlord)this.cancelStrike(m)
  const streetDefeat=!!this.social.street?.battle
  if(this.social.street?.red)this.social.street.fell(m)
- if(this.s.journey?.depth)Realm.extract(this,true)
+ if(this.s.journey?.depth&&typeof Realm!=='undefined')Realm.extract(this,true)
  this.hp=0;this.stun=3*(1-Math.min(.75,this.bonuses?.[12]||0));this.resetEdge();this.press=false;this.zones=[];this.cancelNav()
  if(this.contest)this.contest.knockout(m)
  else if(!streetDefeat&&!this.social.duel?.round)this.emit('message','力竭 · 3 秒後回營復活')
@@ -1663,12 +1672,15 @@ class Adventure{
  }
  charge(seconds,a){
   if(this.stun||this.wait||this.auto||this.clock<this.chargedUntil)return
-  const full=seconds>=.85
+  if(!Number.isFinite(a))return
+  const full=seconds>=.85,counter=this.counterUntil>=this.clock
+  if(counter){this.counterUntil=-1;this.rage=Math.min(100,this.rage+22)}
   this.manualAttack();this.strike=.32;this.chargedUntil=this.clock+1.1
   this.emit('cleave',{...this.hero,a,angles:[a],reach:4})
   for(const v of this.mobs){
    if(v.dead||dist(v,this.hero)>4||Math.cos(aimAngle(this.hero,v)-a)<.35||!this.land.clear(this.hero,v))continue
-   const d=Math.round((full?48000:22500)*this.atk)
+   let d=Math.round((full?48000:22500)*this.atk*(counter?2.45:1))
+   if(this.bonuses)d=Relics.strike(this,v,d,counter,0)
    this.stagger(v,full?60:30);this.hit(v,d,true);this.impulse(v,a,full?13:9,d)
   }
  }

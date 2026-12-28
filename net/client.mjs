@@ -159,7 +159,7 @@ function render(now){
  const px=Math.min(2,devicePixelRatio)
  if(canvas.width!==Math.round(w*px)||canvas.height!==Math.round(h*px)){canvas.width=Math.round(w*px);canvas.height=Math.round(h*px)}
  ctx.setTransform(px,0,0,px,0,0)
- const t=Math.min(.2,(now-stamp)/1000)
+ const t=Math.min(.2,Math.max(0,(now-stamp)/1000))
  me.px+=dx*dt*4.6+(me.x+t*dx*4.6-me.px)*.18
  me.py+=dy*dt*4.6+(me.y+t*dy*4.6-me.py)*.18
  ctx.fillStyle='#171917';ctx.fillRect(0,0,w,h)
@@ -185,7 +185,7 @@ function render(now){
  }
  effects=effects.filter(a=>now-a.born<480)
  for(const a of effects){
-  const x=X(a.x),y=Y(a.y),q=(now-a.born)/480
+  const x=X(a.x),y=Y(a.y),q=Math.max(0,(now-a.born)/480)
   ctx.globalAlpha=1-q;ctx.lineWidth=6;ctx.beginPath()
   ctx.arc(x,y-u*.45,u*(.35+q)*(a.fx==='skill'?2:1),q*4,q*4+(a.fx==='hit'?2.9:6.28))
   if(a.fx==='skill'||a.fx==='impact'){

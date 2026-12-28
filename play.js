@@ -267,7 +267,7 @@ function resetInputs(){
  if(crownFight){crownFight.g.press=false;crownFight.g.joy=point(0,0);crownPainter.aimAt=null}
  chargeDrag=dragCast=null;P.aimAt=null;G.press=false;
  for(const b of document.querySelectorAll('.skill.pressed'))b.classList.remove('pressed')
- G.joy=point(0,0);joyId=downId=null;keys={};$('knob').style.transform='none'
+ G.joy=point(0,0);G.press=false;G.sweepAngle=null;chargeDrag=null;joyId=downId=null;keys={};$('knob').style.transform='none'
 }
 function open(title,body,id='info',canClose=true){
  if(id!=='arts')showcase=null

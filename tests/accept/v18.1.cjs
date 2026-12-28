@@ -70,3 +70,15 @@ test('hit stop bounded in rolling window',()=>{
  for(let i=0;i<50;i++)total+=g.freeze(.06,i*.019)
  assert(total>0&&total<=.140001)
 })
+test('charge takes a banked riposte exactly once and respects its own cooldown',()=>{
+ const g=hero();g.mobs=[]
+ const m=g.spawn({...g.hero,x:g.hero.x+.4},1)
+ m.life=m.max=1e8;g.counterUntil=g.clock+1.25
+ g.charge(1,0);assert(g.counterUntil<g.clock)
+ const hp=m.life;g.charge(1,0);assert.equal(hp,m.life)
+})
+for(const j of [1,2])test('main technique builds posture only once on cast, job '+j,()=>{
+ const g=hero(j);g.mobs=[]
+ const m=g.spawn({...g.hero,x:g.hero.x+.5},1);m.life=m.max=1e8;g.target=m
+ g.manualSkill(2,m);assert.equal(m.posture,12);g.classTick(.05);assert.equal(m.posture,12)
+})
