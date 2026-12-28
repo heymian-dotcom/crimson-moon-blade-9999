@@ -303,7 +303,7 @@ function drawTrial(a,w,h,dt){
 }
 function renderFitting(dt){
  if(!stage)return
- const {canvas,p}=stage,{width:w,height:h}=canvas.getBoundingClientRect()
+ const {canvas,p}=stage,{clientWidth:w,clientHeight:h}=canvas
  if(!w||!h)return
  if(w!==stage.w||h!==stage.h){
   stage.w=w;stage.h=h

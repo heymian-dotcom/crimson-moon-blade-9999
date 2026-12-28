@@ -1,0 +1,31 @@
+/* Apply the rule to hit targets themselves. Clipped icons and nested
+   buttons can otherwise be separate gesture boundaries in WebKit. */
+html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+main{transform-origin:0 0;overscroll-behavior:none}
+#play>:not(#shade),#play>:not(#shade) *,
+main#game>:not(#veil),main#game>:not(#veil) *{touch-action:none}
+/* Preserve scrolling, selection and paste inside panels. iOS zooms when
+   focusing smaller controls, including the transparent journal picker. */
+@media(pointer:coarse){
+ #panel .filters select{font-size:max(16px,.93em)}
+ #panel .pagePicker select{font-size:16px}
+}
+
+/* In short landscape viewports keep the right column clear of the ultimate. */
+@media (min-aspect-ratio:11/10) and (max-height:570px){
+ #right{font-size:min(var(--em),3.3vh)}
+ #right :is(#dailyDoor,#fieldDoor,#kingDoor){
+  position:absolute;right:calc(100% + .6em);margin:0;width:8.65em;
+  height:3.1em;min-height:0;white-space:nowrap;justify-content:center;font-size:max(10px,.88em)
+ }
+ #dailyDoor{top:0}
+ #fieldDoor{top:3.52em}
+ #kingDoor{top:7.04em}
+ #play:not(.inFieldHunt) #guildCall.nearKing{
+  position:absolute;right:calc(100% + .6em);top:10.56em;margin:0;width:8.65em;font-size:max(10px,.88em)
+ }
+ #play:not(.showdown) #controls{font-size:min(1.22vw,2.85vh)}
+}
+@media (orientation:landscape) and (max-height:420px){
+ .inFieldHunt #guildCall{position:absolute;right:calc(100% + .6em);top:.4em}
+}

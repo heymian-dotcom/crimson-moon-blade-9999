@@ -7,13 +7,13 @@ class CrownPainter extends Painter{
  layout(w,h){
   this.w=w;this.h=h
   const wide=w>h*1.1,short=wide&&h<=600
-  const top=$('kingHud').getBoundingClientRect().bottom+6
+  const top=BattleScreen.rect($('kingHud')).bottom+6
   this.hudBottom=top
-  this.rowBottom=$('kingRow').getBoundingClientRect().bottom+4
-  const bottom=wide?h-6:Math.min($('controls').getBoundingClientRect().top,$('joystick').getBoundingClientRect().top)-5
+  this.rowBottom=BattleScreen.rect($('kingRow')).bottom+4
+  const bottom=wide?h-6:Math.min(BattleScreen.rect($('controls')).top,BattleScreen.rect($('joystick')).top)-5
   const height=bottom-top
-  const left=wide?$('joystick').getBoundingClientRect().right:0
-  const right=wide?$('dash').getBoundingClientRect().left:w
+  const left=wide?BattleScreen.rect($('joystick')).right:0
+  const right=wide?BattleScreen.rect($('dash')).left:w
   const cx=wide?(left+right)*.5:w*.5
   this.u=Math.min((right-left)/9.2,height/8.32,116)
   this.v=this.u*(short?.73:.79)

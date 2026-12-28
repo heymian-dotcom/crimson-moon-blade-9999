@@ -1,12 +1,14 @@
-# 赤月斬魂 · 跨裝置存檔 V14
+# 赤月斬魂 · V15
 
-**Netlify**　[跨裝置存檔](https://crimson-moon-blade-9999.netlify.app/?v=14#save)　·　[怪獸圖鑑](https://crimson-moon-blade-9999.netlify.app/?v=14#bestiary)　·　[裝備圖鑑](https://crimson-moon-blade-9999.netlify.app/?v=14#codex)　·　[自動升級](https://crimson-moon-blade-9999.netlify.app/?v=14#growth)　·　[今日三王](https://crimson-moon-blade-9999.netlify.app/?v=14#daily)
+**Netlify**　[進入遊戲](https://crimson-moon-blade-9999.netlify.app/?v=15)　·　[跨裝置存檔](https://crimson-moon-blade-9999.netlify.app/?v=15#save)　·　[怪獸圖鑑](https://crimson-moon-blade-9999.netlify.app/?v=15#bestiary)　·　[裝備圖鑑](https://crimson-moon-blade-9999.netlify.app/?v=15#codex)　·　[自動升級](https://crimson-moon-blade-9999.netlify.app/?v=15#growth)　·　[今日三王](https://crimson-moon-blade-9999.netlify.app/?v=15#daily)
 
-**GitHub Pages**　[跨裝置存檔](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#save)　·　[怪獸圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#bestiary)　·　[裝備圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#codex)　·　[自動升級](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#growth)　·　[今日三王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#daily)
+**GitHub Pages**　[進入遊戲](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15)　·　[跨裝置存檔](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#save)　·　[怪獸圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#bestiary)　·　[裝備圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#codex)　·　[自動升級](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#growth)　·　[今日三王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#daily)
+
+V15 修正 Safari 戰鬥期間連撳、雙指操作引起嘅意外放大。遊戲會自動校正可見範圍、觸控位置同拖動瞄準。手機橫屏時異境獵場同首領入口移到小地圖左邊，留空右下角畀技能掣。
 
 第一次搬角色，請喺原本有存檔嗰部機、嗰個瀏覽器同網址開遊戲，撳右上角「存檔」。兩個網址嘅本機進度分開保存，可以用同一組私人讀檔碼喺兩邊接住玩。
 
-[即刻截擊敵會](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#rally)　·　[揀地圖守王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#field)　·　[睇行會搶王實戰](https://heymian-dotcom.github.io/crimson-moon-blade-9999/guild-war.mp4)　·　[由主線開始](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14)
+[即刻截擊敵會](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#rally)　·　[揀地圖守王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#field)　·　[睇行會搶王實戰](https://heymian-dotcom.github.io/crimson-moon-blade-9999/guild-war.mp4)　·　[由主線開始](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15)
 
 手機同電腦瀏覽器都玩到嘅單人動作 RPG。由六境野外打到九層副本，再同電腦玩家組隊攻城。
 
@@ -54,12 +56,12 @@
 
 | 直接去搶王 | 點拆招 |
 | --- | --- |
-| [赤月城外 · 赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#field-dragon) | 等佢起跳先閃開爪印，再穿過龍息之間嘅空隙。 |
-| [霜河驛 · 霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#field-wolf) | 打橫閃第一撲，留力避第二撲。 |
-| [忘川古渡 · 冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#field-serpent) | 大浪到之前，行入寫住「生」嘅位置。 |
-| [沙海綠洲 · 浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#field-phoenix) | 點熄三粒鳳卵，反震破防。 |
-| [桃花塢 · 九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#field-fox) | 睇實真身同兩個分身，避開交叉射嚟嘅狐火。 |
-| [南天門 · 滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#field-emperor) | 等天劍鎖定位置先走，或者撳亮金光嘅防技擋劍。 |
+| [赤月城外 · 赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#field-dragon) | 等佢起跳先閃開爪印，再穿過龍息之間嘅空隙。 |
+| [霜河驛 · 霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#field-wolf) | 打橫閃第一撲，留力避第二撲。 |
+| [忘川古渡 · 冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#field-serpent) | 大浪到之前，行入寫住「生」嘅位置。 |
+| [沙海綠洲 · 浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#field-phoenix) | 點熄三粒鳳卵，反震破防。 |
+| [桃花塢 · 九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#field-fox) | 睇實真身同兩個分身，避開交叉射嚟嘅狐火。 |
+| [南天門 · 滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#field-emperor) | 等天劍鎖定位置先走，或者撳亮金光嘅防技擋劍。 |
 
 以上係各境起點。已經喺同一境野外嘅話，會就地開戰。想指定另一張已解鎖嘅野外地圖，撳「各圖戰報」再揀地圖。
 
@@ -78,7 +80,7 @@
 | 法師 | 拖放火牆封路，召喚冰風暴 | 直列火牆變成十字火海 |
 | 道士 | 召喚神獸、施毒、治癒 | 神獸由幼獅進化成每擊噴火嘅龍獸 |
 
-[試穿天帝裝備](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#trial)　·　[三職技能對比片](https://heymian-dotcom.github.io/crimson-moon-blade-9999/evolution.html)
+[試穿天帝裝備](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#trial)　·　[三職技能對比片](https://heymian-dotcom.github.io/crimson-moon-blade-9999/evolution.html)
 
 ## 開始玩
 
@@ -114,12 +116,12 @@
 
 | 挑戰首領 | 留意佢點出招 |
 | --- | --- |
-| [赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#dragon) | 先伏低儲力再飛撲，閃開落點，再避散射龍息 |
-| [霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#wolf) | 繞側撲咬，打橫走出冰爪路徑，十字斬就斜走 |
-| [冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#serpent) | 行入青色「生」字陣，等海嘯過去 |
-| [浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#phoenix) | 直接點熄每一粒鳳卵，留意佢展翅射火羽 |
-| [九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#fox) | 三個分身之中，只點腳下寫住金色「真」字嗰個 |
-| [滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=14#emperor) | 天劍會追住你，等防技掣亮金光，撳護體、魔法盾或者治癒術擋劍 |
+| [赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#dragon) | 先伏低儲力再飛撲，閃開落點，再避散射龍息 |
+| [霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#wolf) | 繞側撲咬，打橫走出冰爪路徑，十字斬就斜走 |
+| [冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#serpent) | 行入青色「生」字陣，等海嘯過去 |
+| [浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#phoenix) | 直接點熄每一粒鳳卵，留意佢展翅射火羽 |
+| [九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#fox) | 三個分身之中，只點腳下寫住金色「真」字嗰個 |
+| [滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=15#emperor) | 天劍會追住你，等防技掣亮金光，撳護體、魔法盾或者治癒術擋劍 |
 
 試煉、修羅、煉獄各有過關、無傷、速勝三粒星，可以分開幾次攞，合共 54 星。首勝開通「六王連戰」，每勝一場即袋裝備。下一場之前可以補命、加碼，或者即刻開匣收手。輸咗只會失去未開嘅連戰寶匣。
 
@@ -141,4 +143,4 @@ Netlify 沿用同一個已連接站點、`netlify.toml` 同 `netlify/functions/g
 
 讀檔碼由瀏覽器用 Web Crypto 產生，分開派生存取憑證同 AES-GCM 金鑰。伺服器收到存取憑證同密文，資料存入原站點 Netlify Blobs 嘅 `hero-saves`。以強一致讀取、版本比對同有條件寫入避免覆蓋新檔。QR Code 用本機 `qrcode-generator` 產生，授權見 `vendor/qrcode-LICENSE.txt`。
 
-用 `node --test tests/attacks.cjs tests/challenge.cjs tests/equipment.cjs tests/field-kings.cjs tests/world-kings.cjs tests/outlands.cjs tests/guide.cjs tests/saves.cjs` 檢查戰鬥、地圖、存檔、定時刷新、行會召集、搶王、PK 掉裝、連戰同掛機門檻。長程平衡測試用 `node tests/campaign.cjs 0`，職業編號 0、1、2 分別代表戰士、法師、道士，加上 `team` 可以模擬組隊。
+用 `node --test tests/attacks.cjs tests/challenge.cjs tests/equipment.cjs tests/field-kings.cjs tests/world-kings.cjs tests/outlands.cjs tests/guide.cjs tests/saves.cjs tests/battle-screen.cjs` 檢查觸控、縮放、戰鬥、地圖、存檔、定時刷新、行會召集、搶王、PK 掉裝、連戰同掛機門檻。長程平衡測試用 `node tests/campaign.cjs 0`，職業編號 0、1、2 分別代表戰士、法師、道士，加上 `team` 可以模擬組隊。

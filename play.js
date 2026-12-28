@@ -176,9 +176,13 @@ function preload(initial=false){
  }))
 }
 function fit(){
- let {width:w,height:h}=$('play').getBoundingClientRect()
+ let {clientWidth:w,clientHeight:h}=$('play')
+ if(!w||!h)return
  let scale=Math.min(devicePixelRatio||1,2,Math.sqrt(3100000/(w*h)))
- $('game').width=Math.round(w*scale);$('game').height=Math.round(h*scale);C.setTransform(scale,0,0,scale,0,0)
+ const canvas=$('game'),width=Math.round(w*scale),height=Math.round(h*scale)
+ // A visual-only zoom must not reset the world or reframe a boss fight.
+ if(P.w===w&&P.h===h&&canvas.width===width&&canvas.height===height)return
+ canvas.width=width;canvas.height=height;C.setTransform(scale,0,0,scale,0,0)
  P.resize(w,h)
  crownPainter?.layout(w,h)
 }
@@ -505,7 +509,8 @@ function castInput(i,at){
  G.manualAttack();G.skill(i,at)
 }
 function moveStick(e){
- let b=$('joystick').getBoundingClientRect(),x=e.clientX-b.x-b.width/2,y=e.clientY-b.y-b.height/2,r=Math.hypot(x,y)
+ const b=BattleScreen.rect($('joystick')),p=BattleScreen.point(e)
+ let x=p.x-b.left-b.width/2,y=p.y-b.top-b.height/2,r=Math.hypot(x,y)
  let scale=Math.min(b.width*.35,r)/(r||1)
  $('knob').style.transform='translate('+x*scale+'px,'+y*scale+'px)'
  controlled().joy=r<5?point(0,0):point(x/r,y/r)
@@ -529,7 +534,7 @@ for(let b of document.querySelectorAll('[data-s]')){
  if(menu||!ready||e.button!==0)return
  e.preventDefault();initSound();let id=+b.dataset.s
  if(S.job===1&&id===2&&!controlled().cds[2]){
- dragCast={id:e.pointerId,x:e.clientX,y:e.clientY}
+ dragCast={id:e.pointerId,...BattleScreen.point(e)}
  b.setPointerCapture(e.pointerId);return
  }
  if(!id){downId=e.pointerId;controlled().press=true;controlled().intent=null;b.setPointerCapture(e.pointerId)}
@@ -537,15 +542,17 @@ for(let b of document.querySelectorAll('[data-s]')){
  }
  b.onpointermove=e=>{
  if(!dragCast||e.pointerId!==dragCast.id)return
- if(Math.hypot(e.clientX-dragCast.x,e.clientY-dragCast.y)>14)activeView().aimAt=activeView().world(e.clientX,e.clientY)
+ const {x,y}=BattleScreen.point(e)
+ if(Math.hypot(x-dragCast.x,y-dragCast.y)>14)activeView().aimAt=activeView().world(x,y)
  }
  b.onclick=e=>{if(!e.detail&&!menu&&ready)castInput(+b.dataset.s)}
 }
 $('game').onpointerdown=e=>{
  if(!ready||menu||e.button!==0)return
  e.preventDefault();initSound()
- if(crownFight){crownFight.tap(crownPainter.world(e.clientX,e.clientY));return}
- let p=P.world(e.clientX,e.clientY),h=G.hero
+ const {x,y}=BattleScreen.point(e)
+ if(crownFight){crownFight.tap(crownPainter.world(x,y));return}
+ let p=P.world(x,y),h=G.hero
  const near=(o,w)=>Math.abs(o.x-p.x)<w*.48&&p.y>o.y-w*1.24&&p.y<o.y+.26
  if(fieldTap(p,near))return
  let m=G.nearest(G.mobs,point(p.x,p.y+.5),a=>!a.dead&&near(a,a.structure?4.4:a.boss?2.65:a.player?1.52:a.elite?1.8:1.38))
@@ -638,7 +645,7 @@ function settle(){
  loop()
  }
  try{
- worker=new Worker('idle.js?v=14')
+ worker=new Worker('idle.js?v=15')
  worker.onmessage=e=>{snap=e.data.state;el('progress',e.data.percent+'%');if(e.data.done)finish(snap)}
  worker.onerror=fallback;worker.postMessage({state:S,...debt})
  }catch{fallback()}

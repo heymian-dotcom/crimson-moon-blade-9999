@@ -144,7 +144,7 @@ async function startKing(options){
  $('kingHud').hidden=false
  html('kingBars',f.chains.map(()=>'<span><i></i></span>').join(''))
  el('kingName',f.boss.name+' · '+(mode==='gate'?throneNames[rank]:CrownRanks[rank]))
- close();p.layout(P.w,P.h);p.draw(0);kingHud()
+ close();kingHud();p.layout(P.w,P.h);p.draw(0)
 }
 function kingHud(){
  const f=crownFight,g=f.g,c=f.cue

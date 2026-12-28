@@ -46,7 +46,7 @@ function sfx(kind){
 function soundIcon(){html('sound','<svg viewBox="0 0 32 32"><path d="M4 12h5l7-6v20l-7-6H4z" fill="currentColor"/><path d="'+(S.mute?'M21 12l8 8m0-8-8 8':'M20 10q6 6 0 12M24 6q10 10 0 20')+'"/></svg>');$('sound').ariaLabel=S.mute?'開啟聲音':'靜音'}
 $('sound').onclick=()=>{S.mute=!S.mute;save();if(S.mute)music.pause();else audioStart();soundIcon()}
 function fit(){
- const r=$('game').getBoundingClientRect();W=r.width;H=r.height;D=Math.min(2,devicePixelRatio||1)
+ const r=$('game');W=r.clientWidth;H=r.clientHeight;D=Math.min(2,devicePixelRatio||1)
  $('fx').width=W*D;$('fx').height=H*D;c.setTransform(D,0,0,D,0,0)
  function point(id){let a=$(id),w=Math.min(a.offsetWidth,a.offsetHeight);return {x:a.offsetLeft+a.offsetWidth/2,y:a.offsetTop+a.offsetHeight-w*.46,w}}
  anchor=point('player');foe=point('enemy')
