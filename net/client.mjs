@@ -184,3 +184,37 @@ controls.push(()=>{
   for(const v of bag.items)line('#'+v.id+'　'+(v.rank>1?'神兵':'靈兵')+' · 攻擊 +'+v.power+(v.listed?' · 寄賣中':''))
  })
 })
+controls.push(()=>{
+ button('行會攻城',()=>{
+  dialog('赤月峰 · 城主爭奪')
+  if(!bag.clan){
+   const a=line('','input');a.maxLength=8;a.placeholder='新行會名（2 至 8 字）'
+   button('創立行會',()=>{send('guild',{name:a.value});$('modal').close()})
+   for(const g of bag.guilds)action('加入 '+g.name,'guild',{guild:g.id})
+   button('更新名單',()=>{send('refresh');$('modal').close()})
+  }else{
+   line('行會 #'+bag.clan+'　入場即開紅。先擊殺五隻怪物，然後守住赤月峰中心王座 30 秒。每場最長 25 分鐘。')
+   action('參戰','siege')
+  }
+  line('本季英傑').className='group'
+  for(const r of bag.top)line(r.name+'　'+r.score+' 分')
+ })
+ button('交易',()=>{
+  dialog('交易行 · '+bag.silver+' 銀票')
+  line('稅率 8%　新帳號首七日不可交易。面交請先選取附近玩家。')
+  if(!bag.market)line('市場封存 · 尚待連續十四日對帳及覆核')
+  if(bag.trade||bag.market){
+   const price=line('','input');price.type='number';price.value='100'
+   for(const v of bag.items)if(!v.listed){
+    const create=id=>{send('offer',{item:v.id,price:Number(price.value),id});$('modal').close()}
+    if(bag.market)button('寄賣 #'+v.id,()=>create(0))
+    if(bag.trade&&selected)button('面交 #'+v.id,()=>create(selected))
+   }
+  }
+  for(const o of bag.offers){
+   const own=o.seller===id
+   action((own?'撤單':'買入')+' #'+o.item+' · '+o.price,own?'withdraw':'buy',{order:o.id})
+  }
+  button('更新掛單',()=>{send('refresh');$('modal').close()})
+ })
+})
