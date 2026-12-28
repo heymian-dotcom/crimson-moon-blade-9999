@@ -217,7 +217,7 @@ git fetch --unshallow || true
 V18.0 要等擁有者說「發佈」，再照以下步驟做。之後每版的步驟見 [ROAD_TO_V24](ROAD_TO_V24.md) 第 3.2 節，只沿用這裏第 3 步的推送指令。發佈安排以 [`AGENTS.md`](../AGENTS.md) 為準。
 
 1. 先確認連得到兩個正式網址，連不到就停下告訴擁有者（見第 4 節「Codex 雲端環境」）。Netlify 是免費方案而剩餘少於 30 點，亦要先問擁有者。再跑一次第 4 節的測試及驗收，不用再套用修補檔。
-2. 開始寫 `docs/RELEASE_LOG.md`（格式見 ROAD_TO_V24 第 6 節），推上工作分支，等 GitHub Actions 通過。
+2. 開始寫 `docs/RELEASE_LOG.md`（格式見 ROAD_TO_V24 第 6 節），第 3 節第 9 項改為「🟡 擁有者已說發佈，下一步：推上並核對」，推上工作分支，等 GitHub Actions 通過。
 3. 同一個 commit 推上兩條分支。現時 `main` 與 `gh-pages` 是同一個 commit，所以只需要快進：
 
    ```bash
