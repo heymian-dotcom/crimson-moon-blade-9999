@@ -1,0 +1,43 @@
+diff --git a/play.js b/play.js
+index 1e049e8..b0f398e 100644
+--- a/play.js
++++ b/play.js
+@@ -6,6 +6,18 @@ let storeOK=true,broken=false,durable=false,owed=null
+ const standalone=navigator.standalone===true||!!window.matchMedia?.('(display-mode: standalone)').matches
+ if(!drill)SaveDesk.init(key)
+ function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{storeOK=false;return null}}
++// 換版本時先把存檔原文抄一份，只留最近三份。空間不足就刪最舊一份再試一次，仍失敗就略過，不可阻止載入。
++const appBuild='24.1'
++function keepUpgradeCopy(saved){
++ const head=key+'-up-',raw=localStorage.getItem(key),name=head+(saved.build||'old')
++ const when=k=>{try{return JSON.parse(localStorage.getItem(k)).away?.time||0}catch{return 0}}
++ const copies=()=>Object.keys(localStorage).filter(k=>k.startsWith(head)).sort((a,b)=>when(a)-when(b))
++ try{localStorage.setItem(name,raw)}catch{
++  const old=copies()[0]
++  if(old){localStorage.removeItem(old);localStorage.setItem(name,raw)}
++ }
++ for(const k of copies().slice(0,-3))localStorage.removeItem(k)
++}
+ function loadHero(){
+  const saved=read(key)
+  if(!saved)return saveBase(read('moonblade-1')||{})
+@@ -15,6 +27,7 @@ function loadHero(){
+   const copy=key+'-before-v13'
+   if(!localStorage.getItem(copy))localStorage.setItem(copy,JSON.stringify(saved))
+  }catch{}
++ if(saved.chosen&&saved.build!==appBuild){try{keepUpgradeCopy(saved)}catch{}saved.build=appBuild}
+  if(saved.chosen)startJourney(saved,true)
+  return saved
+ }
+diff --git a/rescue.js b/rescue.js
+index 02d6781..e0afe62 100644
+--- a/rescue.js
++++ b/rescue.js
+@@ -79,6 +79,7 @@ const Rescue=(()=>{
+   if(has&&!missing){
+    if(read(get(key+'-cloud'))?.code)add('button','由雲端讀返存檔',fromCloud)
+    for(const [k,name] of [['-previous','改用讀檔前備份'],['-before-v13','改用 V13 升級前備份']]){const raw=get(key+k);if(raw&&read(raw))add('button',name+who(raw),()=>put(raw))}
++   try{for(const k of Object.keys(localStorage).filter(k=>k.startsWith(key+'-up-')).sort().reverse()){const raw=get(k);if(raw&&read(raw))add('button','改用升級前備份 '+k.slice((key+'-up-').length)+who(raw),()=>put(raw))}}catch{}
+    if((torn()||!started())&&typeof saveBase==='function')add('button','開新角色',fresh)
+   }
+   document.body.appendChild(box)

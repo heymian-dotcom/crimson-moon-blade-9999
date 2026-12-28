@@ -1,0 +1,15 @@
+(node:20001) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  count: 40,
+  seconds: 1800,
+  joins: 50,
+  rejoined: 10,
+  frames: 715970,
+  bytes: 4348766521,
+  minFrames: 17897,
+  ticks: 35801,
+  online: 40,
+  heroes: 40
+}
+exit=0

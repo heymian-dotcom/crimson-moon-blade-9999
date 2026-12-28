@@ -1,0 +1,31 @@
+diff --git a/realm.css b/realm.css
+index c5786ac..7b4291c 100644
+--- a/realm.css
++++ b/realm.css
+@@ -43,7 +43,7 @@ svg{width:61%;stroke:var(--gold);fill:none;stroke-width:1.9;stroke-linejoin:roun
+ #shortcuts{bottom:var(--bottom);left:50%;transform:translateX(-50%);gap:1.25em}
+ #shortcuts button{text-align:center;letter-spacing:.06em}
+ #shortcuts i{display:block;width:3.55em;aspect-ratio:1;background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(1px 3px 4px black)}
+-#joystick{left:calc(var(--side) + 2.1em);bottom:calc(var(--bottom) + 2.1em);width:9em;aspect-ratio:1;border-radius:50%;background:radial-gradient(#12090a44 32%,#3a2a1b44 34% 62%,#ba945547 64%,#1a10095c 66%);border:1px solid #fbe8b6a6;box-shadow:0 0 0 3px #14120f61,inset 0 0 18px #150c06bf;touch-action:none}
++#joystick{left:max(32px,calc(var(--side) + 2.1em));bottom:calc(var(--bottom) + 2.1em);width:9em;aspect-ratio:1;border-radius:50%;background:radial-gradient(#12090a44 32%,#3a2a1b44 34% 62%,#ba945547 64%,#1a10095c 66%);border:1px solid #fbe8b6a6;box-shadow:0 0 0 3px #14120f61,inset 0 0 18px #150c06bf;touch-action:none}
+ #joystick:before{content:'';position:absolute;inset:7%;background:repeating-conic-gradient(from -8deg,#ffe3a785 0 16deg,transparent 16deg 90deg);border-radius:100%;mask:radial-gradient(transparent 58%,#000 60%);-webkit-mask:radial-gradient(transparent 58%,#000 60%)}
+ #knob{position:absolute;inset:29%;border-radius:100%;border:1px solid #ebcc89cb;background:radial-gradient(ellipse at 40% 27%,#dfbb7caa,#482e17bb 67%,#1a1206bb);box-shadow:0 0 0 2px #180e08b8,0 4px 8px #0007}
+ #auto{bottom:calc(var(--bottom) + 13em);left:calc(var(--side) + 2em);gap:.55em;color:#ffdf9b;background:linear-gradient(#34281bdc,#120e0bde);border:1px solid #cfa25d;padding:.28em .95em .28em .38em;border-radius:30px;box-shadow:0 2px 7px #0009;white-space:nowrap}
+@@ -124,7 +124,7 @@ svg{width:61%;stroke:var(--gold);fill:none;stroke-width:1.9;stroke-linejoin:roun
+ #focus .gauge{height:.86em}
+ #shortcuts{gap:3vw;font-size:min(3.32vw,2vh)}
+ #shortcuts i{width:3.44em}
+-#joystick{left:calc(var(--side) + .3em);bottom:calc(var(--bottom) + 5.9em);width:8.5em}
++#joystick{left:max(32px,calc(var(--side) + .3em));bottom:calc(var(--bottom) + 5.9em);width:8.5em}
+ #auto{left:calc(var(--side) + .45em);bottom:calc(var(--bottom) + 16em);font-size:min(3.25vw,1.96vh)}
+ #controls{font-size:min(2.8vw,1.74vh);bottom:calc(var(--bottom) + 7.7em);right:calc(var(--side) + .3em)}
+ .skill span{font-size:1.16em}
+@@ -147,7 +147,7 @@ svg{width:61%;stroke:var(--gold);fill:none;stroke-width:1.9;stroke-linejoin:roun
+ #mini{width:7em}
+ #mission{margin-top:.98em}
+ #mission small{display:none}
+-#joystick{bottom:calc(var(--bottom) + .5em);width:8em;left:calc(var(--side) + .8em)}
++#joystick{bottom:calc(var(--bottom) + .5em);width:8em;left:max(32px,calc(var(--side) + .8em))}
+ #auto{bottom:calc(var(--bottom) + 9.6em);left:var(--side)}
+ #controls{font-size:1.22vw}
+ #feed{bottom:calc(var(--bottom) + 1em);left:24%;max-width:23vw}

@@ -1,0 +1,18 @@
+
+> accept
+> node docs/review-v17/evidence/accept-v18.0.cjs && node --test tests/accept/*.cjs
+
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+✓ 存檔     十個歷史版本的存檔可以載入，並可倒退
+✓ 測試     現有 11 個測試檔全部通過
+✓ 版本     所有版本號一致（V24）
+✗ 腳本     掛機 未能完成　⟶ page.goto: Page crashed
+✗ 腳本     重複領取 未能完成　⟶ page.goto: Page crashed
+✗ 腳本     裝備 未能完成　⟶ page.goto: Page crashed
+✗ 腳本     背包不氾濫 未能完成　⟶ page.goto: Page crashed
+✗ 腳本     錯誤恢復 未能完成　⟶ page.goto: Page crashed
+✗ 腳本     壞檔 未能完成　⟶ page.goto: Page crashed
+✗ 腳本     存檔提示 未能完成　⟶ page.goto: Page crashed
+✗ 腳本     光暈 未能完成　⟶ page.goto: Page crashed
+
+通過 3／11

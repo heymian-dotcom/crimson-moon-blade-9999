@@ -1,0 +1,13 @@
+diff --git a/archive.js b/archive.js
+index 843a257..8c43d00 100644
+--- a/archive.js
++++ b/archive.js
+@@ -110,6 +110,8 @@ const HeroArchive=(()=>{
+    need(['gold','jade','k','boss','drops','xp'].every(k=>int(s[k]))&&(!s.hard||s.raid))
+    inspect(s)
+    discardMismatchedUndo(s)
++   // 未來版本的裝備先轉為封存再檢查，與本機載入同一規則；寫入的仍是原文 raw。
++   if(s.schema)upgradeSave(s)
+    kit(s,s.job)
+    if(s.artFocus!==undefined)need(mapOf(s.artFocus,i=>i===-1||int(i,5)))
+    if(s.autoArt!==undefined)need(typeof s.autoArt==='boolean')

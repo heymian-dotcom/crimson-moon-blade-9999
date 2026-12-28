@@ -1,0 +1,13 @@
+{
+  count: 100,
+  seconds: 40,
+  joins: 125,
+  rejoined: 25,
+  frames: 39725,
+  bytes: 559306065,
+  minFrames: 395,
+  ticks: 796,
+  online: 100,
+  heroes: 100
+}
+exit=0

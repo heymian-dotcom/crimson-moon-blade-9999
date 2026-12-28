@@ -1,0 +1,1321 @@
+
+> test
+> node --test tests/attacks.cjs tests/battle-screen.cjs tests/challenge.cjs tests/equipment.cjs tests/field-kings.cjs tests/guide.cjs tests/outlands.cjs tests/rivals.cjs tests/saves.cjs tests/version.cjs tests/accept/v*.cjs tests/street.cjs tests/world-kings.cjs tests/net/*.mjs
+
+TAP version 13
+# Subtest: fixed step reproduces a fight across refresh rates
+ok 1 - fixed step reproduces a fight across refresh rates
+  ---
+  duration_ms: 1038.288569
+  type: 'test'
+  ...
+# Subtest: impulse mass, wall impact and 10000 safe trajectories
+ok 2 - impulse mass, wall impact and 10000 safe trajectories
+  ---
+  duration_ms: 136.162253
+  type: 'test'
+  ...
+# Subtest: timed block, perfect evade, automatic play and time carry
+ok 3 - timed block, perfect evade, automatic play and time carry
+  ---
+  duration_ms: 65.806926
+  type: 'test'
+  ...
+# Subtest: interrupt, posture, charged blow and execution
+ok 4 - interrupt, posture, charged blow and execution
+  ---
+  duration_ms: 4.156748
+  type: 'test'
+  ...
+# Subtest: combo 0 / 0
+ok 5 - combo 0 / 0
+  ---
+  duration_ms: 8.316026
+  type: 'test'
+  ...
+# Subtest: combo 0 / 1
+ok 6 - combo 0 / 1
+  ---
+  duration_ms: 7.358749
+  type: 'test'
+  ...
+# Subtest: combo 0 / 2
+ok 7 - combo 0 / 2
+  ---
+  duration_ms: 11.327205
+  type: 'test'
+  ...
+# Subtest: combo 1 / 0
+ok 8 - combo 1 / 0
+  ---
+  duration_ms: 21.721431
+  type: 'test'
+  ...
+# Subtest: combo 1 / 1
+ok 9 - combo 1 / 1
+  ---
+  duration_ms: 24.083529
+  type: 'test'
+  ...
+# Subtest: combo 1 / 2
+ok 10 - combo 1 / 2
+  ---
+  duration_ms: 11.380441
+  type: 'test'
+  ...
+# Subtest: combo 2 / 0
+ok 11 - combo 2 / 0
+  ---
+  duration_ms: 7.719016
+  type: 'test'
+  ...
+# Subtest: combo 2 / 1
+ok 12 - combo 2 / 1
+  ---
+  duration_ms: 6.608418
+  type: 'test'
+  ...
+# Subtest: combo 2 / 2
+ok 13 - combo 2 / 2
+  ---
+  duration_ms: 12.930138
+  type: 'test'
+  ...
+# Subtest: hit stop bounded in rolling window
+ok 14 - hit stop bounded in rolling window
+  ---
+  duration_ms: 9.549028
+  type: 'test'
+  ...
+# Subtest: charge takes a banked riposte exactly once and respects its own cooldown
+ok 15 - charge takes a banked riposte exactly once and respects its own cooldown
+  ---
+  duration_ms: 25.959158
+  type: 'test'
+  ...
+# Subtest: main technique builds posture only once on cast, job 1
+ok 16 - main technique builds posture only once on cast, job 1
+  ---
+  duration_ms: 8.831967
+  type: 'test'
+  ...
+# Subtest: main technique builds posture only once on cast, job 2
+ok 17 - main technique builds posture only once on cast, job 2
+  ---
+  duration_ms: 3.910915
+  type: 'test'
+  ...
+# Subtest: PK pricing is stable, only one potion and one danger tell
+ok 18 - PK pricing is stable, only one potion and one danger tell
+  ---
+  duration_ms: 169.840889
+  type: 'test'
+  ...
+# Subtest: siege opens in manual mode with a map budget
+ok 19 - siege opens in manual mode with a map budget
+  ---
+  duration_ms: 14.25615
+  type: 'test'
+  ...
+# Subtest: chapter caps bank experience, breaking the gate pays once
+ok 20 - chapter caps bank experience, breaking the gate pays once
+  ---
+  duration_ms: 24.408376
+  type: 'test'
+  ...
+# Subtest: idle drops exclude supreme, veteran gift cannot be claimed twice
+ok 21 - idle drops exclude supreme, veteran gift cannot be claimed twice
+  ---
+  duration_ms: 49.946644
+  type: 'test'
+  ...
+# Subtest: 24 affix ranges, manual-only top tier, one shared roll for mirrors
+ok 22 - 24 affix ranges, manual-only top tier, one shared roll for mirrors
+  ---
+  duration_ms: 14.905628
+  type: 'test'
+  ...
+# Subtest: manual pity, duplicates, resonance and unbinding
+ok 23 - manual pity, duplicates, resonance and unbinding
+  ---
+  duration_ms: 18.393929
+  type: 'test'
+  ...
+# Subtest: 飲血狂刀 · activate, awaken, combat and reload
+ok 24 - 飲血狂刀 · activate, awaken, combat and reload
+  ---
+  duration_ms: 17.379826
+  type: 'test'
+  ...
+# Subtest: 血獄修羅甲 · activate, awaken, combat and reload
+ok 25 - 血獄修羅甲 · activate, awaken, combat and reload
+  ---
+  duration_ms: 25.700971
+  type: 'test'
+  ...
+# Subtest: 渴血指環 · activate, awaken, combat and reload
+ok 26 - 渴血指環 · activate, awaken, combat and reload
+  ---
+  duration_ms: 23.468429
+  type: 'test'
+  ...
+# Subtest: 冥河之翼 · activate, awaken, combat and reload
+ok 27 - 冥河之翼 · activate, awaken, combat and reload
+  ---
+  duration_ms: 11.290908
+  type: 'test'
+  ...
+# Subtest: 一刀九九九九 · activate, awaken, combat and reload
+ok 28 - 一刀九九九九 · activate, awaken, combat and reload
+  ---
+  duration_ms: 25.618524
+  type: 'test'
+  ...
+# Subtest: 孤星冠 · activate, awaken, combat and reload
+ok 29 - 孤星冠 · activate, awaken, combat and reload
+  ---
+  duration_ms: 17.878933
+  type: 'test'
+  ...
+# Subtest: 裂魄戒 · activate, awaken, combat and reload
+ok 30 - 裂魄戒 · activate, awaken, combat and reload
+  ---
+  duration_ms: 19.073126
+  type: 'test'
+  ...
+# Subtest: 殘月佩 · activate, awaken, combat and reload
+ok 31 - 殘月佩 · activate, awaken, combat and reload
+  ---
+  duration_ms: 22.595597
+  type: 'test'
+  ...
+# Subtest: 鎮嶽重刀 · activate, awaken, combat and reload
+ok 32 - 鎮嶽重刀 · activate, awaken, combat and reload
+  ---
+  duration_ms: 3.027154
+  type: 'test'
+  ...
+# Subtest: 荊棘帝鎧 · activate, awaken, combat and reload
+ok 33 - 荊棘帝鎧 · activate, awaken, combat and reload
+  ---
+  duration_ms: 2.54185
+  type: 'test'
+  ...
+# Subtest: 不退之冠 · activate, awaken, combat and reload
+ok 34 - 不退之冠 · activate, awaken, combat and reload
+  ---
+  duration_ms: 6.323838
+  type: 'test'
+  ...
+# Subtest: 回山佩 · activate, awaken, combat and reload
+ok 35 - 回山佩 · activate, awaken, combat and reload
+  ---
+  duration_ms: 8.78722
+  type: 'test'
+  ...
+# Subtest: 燎原法杖 · activate, awaken, combat and reload
+ok 36 - 燎原法杖 · activate, awaken, combat and reload
+  ---
+  duration_ms: 6.32364
+  type: 'test'
+  ...
+# Subtest: 不滅火種 · activate, awaken, combat and reload
+ok 37 - 不滅火種 · activate, awaken, combat and reload
+  ---
+  duration_ms: 2.405909
+  type: 'test'
+  ...
+# Subtest: 焚天法袍 · activate, awaken, combat and reload
+ok 38 - 焚天法袍 · activate, awaken, combat and reload
+  ---
+  duration_ms: 10.177974
+  type: 'test'
+  ...
+# Subtest: 灰燼之翼 · activate, awaken, combat and reload
+ok 39 - 灰燼之翼 · activate, awaken, combat and reload
+  ---
+  duration_ms: 2.153452
+  type: 'test'
+  ...
+# Subtest: 九霄雷杖 · activate, awaken, combat and reload
+ok 40 - 九霄雷杖 · activate, awaken, combat and reload
+  ---
+  duration_ms: 1.759943
+  type: 'test'
+  ...
+# Subtest: 導電魔戒 · activate, awaken, combat and reload
+ok 41 - 導電魔戒 · activate, awaken, combat and reload
+  ---
+  duration_ms: 5.17411
+  type: 'test'
+  ...
+# Subtest: 雷池法冠 · activate, awaken, combat and reload
+ok 42 - 雷池法冠 · activate, awaken, combat and reload
+  ---
+  duration_ms: 5.561397
+  type: 'test'
+  ...
+# Subtest: 蓄雷靈鏈 · activate, awaken, combat and reload
+ok 43 - 蓄雷靈鏈 · activate, awaken, combat and reload
+  ---
+  duration_ms: 1.561297
+  type: 'test'
+  ...
+# Subtest: 玄冰鏡冠 · activate, awaken, combat and reload
+ok 44 - 玄冰鏡冠 · activate, awaken, combat and reload
+  ---
+  duration_ms: 13.536523
+  type: 'test'
+  ...
+# Subtest: 絕對零度 · activate, awaken, combat and reload
+ok 45 - 絕對零度 · activate, awaken, combat and reload
+  ---
+  duration_ms: 11.04095
+  type: 'test'
+  ...
+# Subtest: 霜語之戒 · activate, awaken, combat and reload
+ok 46 - 霜語之戒 · activate, awaken, combat and reload
+  ---
+  duration_ms: 1.491736
+  type: 'test'
+  ...
+# Subtest: 百獸令 · activate, awaken, combat and reload
+ok 47 - 百獸令 · activate, awaken, combat and reload
+  ---
+  duration_ms: 1.404793
+  type: 'test'
+  ...
+# Subtest: 獸魂道袍 · activate, awaken, combat and reload
+ok 48 - 獸魂道袍 · activate, awaken, combat and reload
+  ---
+  duration_ms: 1.674026
+  type: 'test'
+  ...
+# Subtest: 血脈靈戒 · activate, awaken, combat and reload
+ok 49 - 血脈靈戒 · activate, awaken, combat and reload
+  ---
+  duration_ms: 2.245248
+  type: 'test'
+  ...
+# Subtest: 雙生道符 · activate, awaken, combat and reload
+ok 50 - 雙生道符 · activate, awaken, combat and reload
+  ---
+  duration_ms: 2.268216
+  type: 'test'
+  ...
+# Subtest: 千蛛毒劍 · activate, awaken, combat and reload
+ok 51 - 千蛛毒劍 · activate, awaken, combat and reload
+  ---
+  duration_ms: 2.308206
+  type: 'test'
+  ...
+# Subtest: 瘟疫道冠 · activate, awaken, combat and reload
+ok 52 - 瘟疫道冠 · activate, awaken, combat and reload
+  ---
+  duration_ms: 6.050418
+  type: 'test'
+  ...
+# Subtest: 化骨道袍 · activate, awaken, combat and reload
+ok 53 - 化骨道袍 · activate, awaken, combat and reload
+  ---
+  duration_ms: 1.375966
+  type: 'test'
+  ...
+# Subtest: 鴆羽仙翼 · activate, awaken, combat and reload
+ok 54 - 鴆羽仙翼 · activate, awaken, combat and reload
+  ---
+  duration_ms: 7.595006
+  type: 'test'
+  ...
+# Subtest: 赤月殘鐮 · activate, awaken, combat and reload
+ok 55 - 赤月殘鐮 · activate, awaken, combat and reload
+  ---
+  duration_ms: 2.246742
+  type: 'test'
+  ...
+# Subtest: 奪命鎖鏈 · activate, awaken, combat and reload
+ok 56 - 奪命鎖鏈 · activate, awaken, combat and reload
+  ---
+  duration_ms: 3.263885
+  type: 'test'
+  ...
+# Subtest: 無面鬼面 · activate, awaken, combat and reload
+ok 57 - 無面鬼面 · activate, awaken, combat and reload
+  ---
+  duration_ms: 3.621944
+  type: 'test'
+  ...
+# Subtest: 貪狼之戒 · activate, awaken, combat and reload
+ok 58 - 貪狼之戒 · activate, awaken, combat and reload
+  ---
+  duration_ms: 8.957514
+  type: 'test'
+  ...
+# Subtest: 破界天工佩 · activate, awaken, combat and reload
+ok 59 - 破界天工佩 · activate, awaken, combat and reload
+  ---
+  duration_ms: 1.428648
+  type: 'test'
+  ...
+# Subtest: shadow exports only a bounded combat summary and rejects other origins
+ok 60 - shadow exports only a bounded combat summary and rejects other origins
+  ---
+  duration_ms: 44.799835
+  type: 'test'
+  ...
+# Subtest: v2 envelope survives migration, mirror copies share an id, unknown sets kept
+ok 61 - v2 envelope survives migration, mirror copies share an id, unknown sets kept
+  ---
+  duration_ms: 25.938957
+  type: 'test'
+  ...
+# Subtest: typed local commands preserve target and bound diagonal movement
+ok 62 - typed local commands preserve target and bound diagonal movement
+  ---
+  duration_ms: 7.605051
+  type: 'test'
+  ...
+# Subtest: one day catch-up on one map does not mutate neighbours
+ok 63 - one day catch-up on one map does not mutate neighbours
+  ---
+  duration_ms: 1.451635
+  type: 'test'
+  ...
+# Subtest: outdoor legend 無首將軍・關朔 telegraphs and requires manual play
+ok 64 - outdoor legend 無首將軍・關朔 telegraphs and requires manual play
+  ---
+  duration_ms: 19.483811
+  type: 'test'
+  ...
+# Subtest: outdoor legend 鏡中人 telegraphs and requires manual play
+ok 65 - outdoor legend 鏡中人 telegraphs and requires manual play
+  ---
+  duration_ms: 7.807208
+  type: 'test'
+  ...
+# Subtest: outdoor legend 連弩攻城樓 telegraphs and requires manual play
+ok 66 - outdoor legend 連弩攻城樓 telegraphs and requires manual play
+  ---
+  duration_ms: 7.147499
+  type: 'test'
+  ...
+# Subtest: outdoor legend 霜嗥狼群 telegraphs and requires manual play
+ok 67 - outdoor legend 霜嗥狼群 telegraphs and requires manual play
+  ---
+  duration_ms: 15.811989
+  type: 'test'
+  ...
+# Subtest: outdoor legend 墨淵冰鯨 telegraphs and requires manual play
+ok 68 - outdoor legend 墨淵冰鯨 telegraphs and requires manual play
+  ---
+  duration_ms: 14.544004
+  type: 'test'
+  ...
+# Subtest: outdoor legend 時霜鐘魂 telegraphs and requires manual play
+ok 69 - outdoor legend 時霜鐘魂 telegraphs and requires manual play
+  ---
+  duration_ms: 9.187977
+  type: 'test'
+  ...
+# Subtest: outdoor legend 判官・墨無赦 telegraphs and requires manual play
+ok 70 - outdoor legend 判官・墨無赦 telegraphs and requires manual play
+  ---
+  duration_ms: 1.653604
+  type: 'test'
+  ...
+# Subtest: outdoor legend 擺渡骨舟 telegraphs and requires manual play
+ok 71 - outdoor legend 擺渡骨舟 telegraphs and requires manual play
+  ---
+  duration_ms: 10.439876
+  type: 'test'
+  ...
+# Subtest: outdoor legend 無面戲班 telegraphs and requires manual play
+ok 72 - outdoor legend 無面戲班 telegraphs and requires manual play
+  ---
+  duration_ms: 2.17417
+  type: 'test'
+  ...
+# Subtest: outdoor legend 吞舟沙鯊 telegraphs and requires manual play
+ok 73 - outdoor legend 吞舟沙鯊 telegraphs and requires manual play
+  ---
+  duration_ms: 0.942879
+  type: 'test'
+  ...
+# Subtest: outdoor legend 煉獄鑄師 telegraphs and requires manual play
+ok 74 - outdoor legend 煉獄鑄師 telegraphs and requires manual play
+  ---
+  duration_ms: 0.988201
+  type: 'test'
+  ...
+# Subtest: outdoor legend 雙生日蝕 telegraphs and requires manual play
+ok 75 - outdoor legend 雙生日蝕 telegraphs and requires manual play
+  ---
+  duration_ms: 6.742858
+  type: 'test'
+  ...
+# Subtest: outdoor legend 夢蝶夫人 telegraphs and requires manual play
+ok 76 - outdoor legend 夢蝶夫人 telegraphs and requires manual play
+  ---
+  duration_ms: 0.636149
+  type: 'test'
+  ...
+# Subtest: outdoor legend 千藤公主 telegraphs and requires manual play
+ok 77 - outdoor legend 千藤公主 telegraphs and requires manual play
+  ---
+  duration_ms: 0.463998
+  type: 'test'
+  ...
+# Subtest: outdoor legend 狐市莊家 telegraphs and requires manual play
+ok 78 - outdoor legend 狐市莊家 telegraphs and requires manual play
+  ---
+  duration_ms: 8.424615
+  type: 'test'
+  ...
+# Subtest: outdoor legend 天罰量尺 telegraphs and requires manual play
+ok 79 - outdoor legend 天罰量尺 telegraphs and requires manual play
+  ---
+  duration_ms: 0.503088
+  type: 'test'
+  ...
+# Subtest: outdoor legend 天機棋聖 telegraphs and requires manual play
+ok 80 - outdoor legend 天機棋聖 telegraphs and requires manual play
+  ---
+  duration_ms: 5.752734
+  type: 'test'
+  ...
+# Subtest: outdoor legend 墜星巨神 telegraphs and requires manual play
+ok 81 - outdoor legend 墜星巨神 telegraphs and requires manual play
+  ---
+  duration_ms: 0.575006
+  type: 'test'
+  ...
+# Subtest: outdoor legend 赤月吞日 telegraphs and requires manual play
+ok 82 - outdoor legend 赤月吞日 telegraphs and requires manual play
+  ---
+  duration_ms: 0.494164
+  type: 'test'
+  ...
+# Subtest: outdoor legend 屠城魔將・斷罪 telegraphs and requires manual play
+ok 83 - outdoor legend 屠城魔將・斷罪 telegraphs and requires manual play
+  ---
+  duration_ms: 0.674189
+  type: 'test'
+  ...
+# Subtest: outdoor legend 黃泉獵頭人 telegraphs and requires manual play
+ok 84 - outdoor legend 黃泉獵頭人 telegraphs and requires manual play
+  ---
+  duration_ms: 1.680396
+  type: 'test'
+  ...
+# Subtest: outdoor legend 無名劍客 telegraphs and requires manual play
+ok 85 - outdoor legend 無名劍客 telegraphs and requires manual play
+  ---
+  duration_ms: 0.846338
+  type: 'test'
+  ...
+# Subtest: outdoor legend 貪食寶箱・饕餮 telegraphs and requires manual play
+ok 86 - outdoor legend 貪食寶箱・饕餮 telegraphs and requires manual play
+  ---
+  duration_ms: 0.845214
+  type: 'test'
+  ...
+# Subtest: outdoor legend 影盟主 telegraphs and requires manual play
+ok 87 - outdoor legend 影盟主 telegraphs and requires manual play
+  ---
+  duration_ms: 8.694279
+  type: 'test'
+  ...
+# Subtest: failed extraction loses only unbanked loot; banking is idempotent
+ok 88 - failed extraction loses only unbanked loot; banking is idempotent
+  ---
+  duration_ms: 3.161952
+  type: 'test'
+  ...
+# Subtest: built fort 1 has a walkable route to the throne after breach
+ok 89 - built fort 1 has a walkable route to the throne after breach
+  ---
+  duration_ms: 18.737348
+  type: 'test'
+  ...
+# Subtest: built fort 2 has a walkable route to the throne after breach
+ok 90 - built fort 2 has a walkable route to the throne after breach
+  ---
+  duration_ms: 16.544669
+  type: 'test'
+  ...
+# Subtest: the dragon leaps along a physical arc, plants, and knocks back on contact only
+ok 91 - the dragon leaps along a physical arc, plants, and knocks back on contact only
+  ---
+  duration_ms: 33.311273
+  type: 'test'
+  ...
+# Subtest: a redirect after a committed leap is not tracked or punished
+ok 92 - a redirect after a committed leap is not tracked or punished
+  ---
+  duration_ms: 40.62388
+  type: 'test'
+  ...
+# Subtest: short-term memory distinguishes motion, repeated dodges, and a stationary hero
+ok 93 - short-term memory distinguishes motion, repeated dodges, and a stationary hero
+  ---
+  duration_ms: 0.596025
+  type: 'test'
+  ...
+# Subtest: the hunter changes its response to different play styles at the same turn
+ok 94 - the hunter changes its response to different play styles at the same turn
+  ---
+  duration_ms: 117.341056
+  type: 'test'
+  ...
+# Subtest: charge and missiles hit while travelling, even if one step would tunnel through a moving target
+ok 95 - charge and missiles hit while travelling, even if one step would tunnel through a moving target
+  ---
+  duration_ms: 46.377136
+  type: 'test'
+  ...
+# Subtest: a sweep clears behind its blade and all classes can dash behind the pivot
+ok 96 - a sweep clears behind its blade and all classes can dash behind the pivot
+  ---
+  duration_ms: 43.617613
+  type: 'test'
+  ...
+# Subtest: the parry window follows real time-to-contact and rewards precision, never a pre-cast
+ok 97 - the parry window follows real time-to-contact and rewards precision, never a pre-cast
+  ---
+  duration_ms: 113.810122
+  type: 'test'
+  ...
+# Subtest: attacking a grounded tell can chip armor but cannot skip a bar or the enraged phase
+ok 98 - attacking a grounded tell can chip armor but cannot skip a bar or the enraged phase
+  ---
+  duration_ms: 18.870982
+  type: 'test'
+  ...
+# Subtest: world strikes have travel, one contact and a visible blow, and never continue after death
+ok 99 - world strikes have travel, one contact and a visible blow, and never continue after death
+  ---
+  duration_ms: 8.999721
+  type: 'test'
+  ...
+# Subtest: wild and map bosses consider obstacles and withhold attacks from ineligible auto fighters
+ok 100 - wild and map bosses consider obstacles and withhold attacks from ineligible auto fighters
+  ---
+  duration_ms: 14.363381
+  type: 'test'
+  ...
+# Subtest: battle touches consume native zoom without suppressing panel scrolling, normal clicks or text selection
+ok 101 - battle touches consume native zoom without suppressing panel scrolling, normal clicks or text selection
+  ---
+  duration_ms: 5.641299
+  type: 'test'
+  ...
+# Subtest: rapid changes between buttons suppress smart zoom on touchstart only inside battle
+ok 102 - rapid changes between buttons suppress smart zoom on touchstart only inside battle
+  ---
+  duration_ms: 0.414764
+  type: 'test'
+  ...
+# Subtest: a zoomed, panned or restored tab keeps the same logical aim and boss bounds
+ok 103 - a zoomed, panned or restored tab keeps the same logical aim and boss bounds
+  ---
+  duration_ms: 0.976915
+  type: 'test'
+  ...
+# Subtest: keyboard height changes at normal scale and desktop zoom leave the stage alone
+ok 104 - keyboard height changes at normal scale and desktop zoom leave the stage alone
+  ---
+  duration_ms: 6.508756
+  type: 'test'
+  ...
+# Subtest: all six lords have a fair solution for all classes at every rank
+ok 105 - all six lords have a fair solution for all classes at every rank
+  ---
+  duration_ms: 1976.484331
+  type: 'test'
+  ...
+# Subtest: no action and face-tanking with maximum equipment cannot win or collect a reward
+ok 106 - no action and face-tanking with maximum equipment cannot win or collect a reward
+  ---
+  duration_ms: 273.370255
+  type: 'test'
+  ...
+# Subtest: only an actual gate duel clears an unfinished chapter, once, even with a guild team
+ok 107 - only an actual gate duel clears an unfinished chapter, once, even with a guild team
+  ---
+  duration_ms: 726.122796
+  type: 'test'
+  ...
+# Subtest: old victories and saves between the last blow and the quest reward are preserved
+ok 108 - old victories and saves between the last blow and the quest reward are preserved
+  ---
+  duration_ms: 4.08819
+  type: 'test'
+  ...
+# Subtest: rush checkpoints persist and reward or lose only the unclaimed bonus
+ok 109 - rush checkpoints persist and reward or lose only the unclaimed bonus
+  ---
+  duration_ms: 176.665481
+  type: 'test'
+  ...
+# Subtest: an early parry costs a heart and the identical attack can be learned and retried
+ok 110 - an early parry costs a heart and the identical attack can be learned and retried
+  ---
+  duration_ms: 2.16145
+  type: 'test'
+  ...
+# Subtest: touch drill lasts one minute through defeats and boss kills, without settlement
+ok 111 - touch drill lasts one minute through defeats and boss kills, without settlement
+  ---
+  duration_ms: 18.678184
+  type: 'test'
+  ...
+# Subtest: all 18 gates respect worn equipment and cannot be skipped by a group or passive growth
+ok 112 - all 18 gates respect worn equipment and cannot be skipped by a group or passive growth
+  ---
+  duration_ms: 916.489015
+  type: 'test'
+  ...
+# Subtest: qualifying equipment summons a physical leader and clears each of the 18 gates by combat
+ok 113 - qualifying equipment summons a physical leader and clears each of the 18 gates by combat
+  ---
+  duration_ms: 1412.840614
+  type: 'test'
+  ...
+# Subtest: removing one item or switching class cancels eligibility during combat
+ok 114 - removing one item or switching class cancels eligibility during combat
+  ---
+  duration_ms: 2.176685
+  type: 'test'
+  ...
+# Subtest: underpowered map and wild bosses resist auto, pet, and ally damage until a manual attack
+ok 115 - underpowered map and wild bosses resist auto, pet, and ally damage until a manual attack
+  ---
+  duration_ms: 4.731102
+  type: 'test'
+  ...
+# Subtest: equipment threshold applies exactly, checks slots and ignores unused inventory
+ok 116 - equipment threshold applies exactly, checks slots and ignores unused inventory
+  ---
+  duration_ms: 0.302427
+  type: 'test'
+  ...
+# Subtest: stash sells by grade, then absence of an art, then power and refunds the exact price
+ok 117 - stash sells by grade, then absence of an art, then power and refunds the exact price
+  ---
+  duration_ms: 0.451245
+  type: 'test'
+  ...
+# Subtest: stash with 40 locks sells only the incoming loose piece and keeps a locked one
+ok 118 - stash with 40 locks sells only the incoming loose piece and keeps a locked one
+  ---
+  duration_ms: 0.765371
+  type: 'test'
+  ...
+# Subtest: swapIn moves a displaced piece back just once and removes the incoming copy after reload
+ok 119 - swapIn moves a displaced piece back just once and removes the incoming copy after reload
+  ---
+  duration_ms: 0.175599
+  type: 'test'
+  ...
+# Subtest: swapIn from the library with a full bag never sells even the weakest piece
+ok 120 - swapIn from the library with a full bag never sells even the weakest piece
+  ---
+  duration_ms: 0.244072
+  type: 'test'
+  ...
+# Subtest: letGo ignores copies in each inventory, saves locks and arts, and pays once for ordinary gear
+ok 121 - letGo ignores copies in each inventory, saves locks and arts, and pays once for ordinary gear
+  ---
+  duration_ms: 4.515982
+  type: 'test'
+  ...
+# Subtest: reclaim keeps a displaced art in the bag when a stronger piece returns to the library
+ok 122 - reclaim keeps a displaced art in the bag when a stronger piece returns to the library
+  ---
+  duration_ms: 1.030222
+  type: 'test'
+  ...
+# Subtest: each job retains its own recycling undo through class changes and reloads
+ok 123 - each job retains its own recycling undo through class changes and reloads
+  ---
+  duration_ms: 5.490915
+  type: 'test'
+  ...
+# Subtest: all 36 outdoor locations keep the terrain, wild bounty, quest and real roster in play
+ok 124 - all 36 outdoor locations keep the terrain, wild bounty, quest and real roster in play
+  ---
+  duration_ms: 3389.07944
+  type: 'test'
+  ...
+# Subtest: on-foot entry neither teleports the hero nor fences off the rest of the map
+ok 125 - on-foot entry neither teleports the hero nor fences off the rest of the map
+  ---
+  duration_ms: 20.734829
+  type: 'test'
+  ...
+# Subtest: walking to a king uses normal movement on all 36 maps and waits for the first attack
+ok 126 - walking to a king uses normal movement on all 36 maps and waits for the first attack
+  ---
+  duration_ms: 2782.833742
+  type: 'test'
+  ...
+# Subtest: a fractional final step clears map navigation and fires a destination action exactly once
+ok 127 - a fractional final step clears map navigation and fires a destination action exactly once
+  ---
+  duration_ms: 28.047626
+  type: 'test'
+  ...
+# Subtest: a wandering king can be engaged with a targeted spell, but walking past and farming are safe
+ok 128 - a wandering king can be engaged with a targeted spell, but walking past and farming are safe
+  ---
+  duration_ms: 38.43111
+  type: 'test'
+  ...
+# Subtest: finishing a nearby quest during the hunt cannot swallow an immediate map change
+ok 129 - finishing a nearby quest during the hunt cannot swallow an immediate map change
+  ---
+  duration_ms: 54.147028
+  type: 'test'
+  ...
+# Subtest: PK is opt-in, leaves the king attacking, respects teammates and guild and never creates a duel
+ok 130 - PK is opt-in, leaves the king attacking, respects teammates and guild and never creates a duel
+  ---
+  duration_ms: 51.800244
+  type: 'test'
+  ...
+# Subtest: the king damages rivals and can switch targets in the middle of a free-for-all
+ok 131 - the king damages rivals and can switch targets in the middle of a free-for-all
+  ---
+  duration_ms: 26.460313
+  type: 'test'
+  ...
+# Subtest: a real rival can beat the final hitter, reserve priority gear and carry it away
+ok 132 - a real rival can beat the final hitter, reserve priority gear and carry it away
+  ---
+  duration_ms: 27.736224
+  type: 'test'
+  ...
+# Subtest: a carrier drops the original item on the ground once, with a timed recovery window
+ok 133 - a carrier drops the original item on the ground once, with a timed recovery window
+  ---
+  duration_ms: 20.30053
+  type: 'test'
+  ...
+# Subtest: interception locks on to the loot carriers and a direct tap can still override it
+ok 134 - interception locks on to the loot carriers and a direct tap can still override it
+  ---
+  duration_ms: 22.560529
+  type: 'test'
+  ...
+# Subtest: no vacuum, chapter change, save or party contribution can duplicate a contested drop
+ok 135 - no vacuum, chapter change, save or party contribution can duplicate a contested drop
+  ---
+  duration_ms: 20.607033
+  type: 'test'
+  ...
+# Subtest: PK loss goes into the recoverable guild ledger once; a monster death is safe
+ok 136 - PK loss goes into the recoverable guild ledger once; a monster death is safe
+  ---
+  duration_ms: 33.625819
+  type: 'test'
+  ...
+# Subtest: all 18 chapter gates support on-map victory, preserve the solo book and pay once
+ok 137 - all 18 chapter gates support on-map victory, preserve the solo book and pay once
+  ---
+  duration_ms: 246.099877
+  type: 'test'
+  ...
+# Subtest: low gear cannot use a party to clear a gate; high gear disables auto immediately when removed
+ok 138 - low gear cannot use a party to clear a gate; high gear disables auto immediately when removed
+  ---
+  duration_ms: 10.164645
+  type: 'test'
+  ...
+# Subtest: a gated map never shows both a roaming and a sweep version of its king
+ok 139 - a gated map never shows both a roaming and a sweep version of its king
+  ---
+  duration_ms: 1.110731
+  type: 'test'
+  ...
+# Subtest: a previous manual strike cannot break the next king’s shield
+ok 140 - a previous manual strike cannot break the next king’s shield
+  ---
+  duration_ms: 38.094944
+  type: 'test'
+  ...
+# Subtest: a fallen solo hero loses standing until revived, and PK after the kill cannot rewrite priority
+ok 141 - a fallen solo hero loses standing until revived, and PK after the kill cannot rewrite priority
+  ---
+  duration_ms: 10.582144
+  type: 'test'
+  ...
+# Subtest: chasing a loose prize requires contact; walking through a locked one does not collect it
+ok 142 - chasing a loose prize requires contact; walking through a locked one does not collect it
+  ---
+  duration_ms: 29.416485
+  type: 'test'
+  ...
+# Subtest: 120 permanent species have portraits, nonempty habitats and distinct identifiers
+ok 143 - 120 permanent species have portraits, nonempty habitats and distinct identifiers
+  ---
+  duration_ms: 8.154721
+  type: 'test'
+  ...
+# Subtest: 36 fields, 36 dungeons and 36 nightmares retain native species and gain local wildlife
+ok 144 - 36 fields, 36 dungeons and 36 nightmares retain native species and gain local wildlife
+  ---
+  duration_ms: 320.429134
+  type: 'test'
+  ...
+# Subtest: daily rares move at Hong Kong midnight, with a reachable starter map for each one
+ok 145 - daily rares move at Hong Kong midnight, with a reachable starter map for each one
+  ---
+  duration_ms: 14.511767
+  type: 'test'
+  ...
+# Subtest: sightings, actual kills and rival kills are different events
+ok 146 - sightings, actual kills and rival kills are different events
+  ---
+  duration_ms: 4.609402
+  type: 'test'
+  ...
+# Subtest: three different telegraphed attacks, two guaranteed high grade drops, no outland loot
+ok 147 - three different telegraphed attacks, two guaranteed high grade drops, no outland loot
+  ---
+  duration_ms: 9.155502
+  type: 'test'
+  ...
+# Subtest: old saves import only documented wins once, including each job and overlapping gates
+ok 148 - old saves import only documented wins once, including each job and overlapping gates
+  ---
+  duration_ms: 12.846559
+  type: 'test'
+  ...
+# Subtest: catalog pagination and discovery filters cover all 432 pieces and 120 species
+ok 149 - catalog pagination and discovery filters cover all 432 pieces and 120 species
+  ---
+  duration_ms: 12.726222
+  type: 'test'
+  ...
+# Subtest: spawned expedition guards and king use expedition keys and do not admit an idle win
+ok 150 - spawned expedition guards and king use expedition keys and do not admit an idle win
+  ---
+  duration_ms: 36.002177
+  type: 'test'
+  ...
+# Subtest: a funded old save automatically levels worn slots and distributes level points once
+ok 151 - a funded old save automatically levels worn slots and distributes level points once
+  ---
+  duration_ms: 18.062779
+  type: 'test'
+  ...
+# Subtest: gold floors, independent switches, empty slots and manual spending are respected
+ok 152 - gold floors, independent switches, empty slots and manual spending are respected
+  ---
+  duration_ms: 10.893553
+  type: 'test'
+  ...
+# Subtest: nightmare automation checks the actual drops even when the smith has unlimited material
+ok 153 - nightmare automation checks the actual drops even when the smith has unlimited material
+  ---
+  duration_ms: 6.941415
+  type: 'test'
+  ...
+# Subtest: automatic upgrades leave enough gold to undo recycling across jobs for five minutes
+ok 154 - automatic upgrades leave enough gold to undo recycling across jobs for five minutes
+  ---
+  duration_ms: 1.639668
+  type: 'test'
+  ...
+# (node:10383) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 12 maps, novice sanctuary, consent, party protection, kill and shield
+ok 155 - 12 maps, novice sanctuary, consent, party protection, kill and shield
+  ---
+  duration_ms: 9.85834
+  type: 'test'
+  ...
+# Subtest: PvE rewards are entered once in the equipment ledger
+ok 156 - PvE rewards are entered once in the equipment ledger
+  ---
+  duration_ms: 2.984608
+  type: 'test'
+  ...
+# Subtest: fast map selection waits for recovery, never bypasses red or a pending hit
+ok 157 - fast map selection waits for recovery, never bypasses red or a pending hit
+  ---
+  duration_ms: 5.750976
+  type: 'test'
+  ...
+# (node:10390) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: market default closed, new player restriction, in-flight rollback and no repeat purchase
+ok 158 - market default closed, new player restriction, in-flight rollback and no repeat purchase
+  ---
+  duration_ms: 11.521068
+  type: 'test'
+  ...
+# Subtest: three siege drills with forty combatants: contested point, capture and one payout a day
+ok 159 - three siege drills with forty combatants: contested point, capture and one payout a day
+  ---
+  duration_ms: 66.111766
+  type: 'test'
+  ...
+# (node:10397) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 50 legacy claims are cosmetic, time bounded and do not modify equipment
+ok 160 - 50 legacy claims are cosmetic, time bounded and do not modify equipment
+  ---
+  duration_ms: 20.346563
+  type: 'test'
+  ...
+# Subtest: backup, isolated restore, verify ledger and reopen with previous store
+ok 161 - backup, isolated restore, verify ledger and reopen with previous store
+  ---
+  duration_ms: 66.701564
+  type: 'test'
+  ...
+# (node:10408) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 40 real sockets share one battle, chat, guest reconnect and delete
+ok 162 - 40 real sockets share one battle, chat, guest reconnect and delete
+  ---
+  duration_ms: 544.433736
+  type: 'test'
+  ...
+# Subtest: server time caps offline income and late guard can cancel queued damage
+ok 163 - server time caps offline income and late guard can cancel queued damage
+  ---
+  duration_ms: 16.458299
+  type: 'test'
+  ...
+# Subtest: Hong Kong date at 16:00 UTC, all 18 signatures rotate over six days
+ok 164 - Hong Kong date at 16:00 UTC, all 18 signatures rotate over six days
+  ---
+  duration_ms: 68.889334
+  type: 'test'
+  ...
+# Subtest: migrate all old job libraries, including stolen pieces, without restoring ownership
+ok 165 - migrate all old job libraries, including stolen pieces, without restoring ownership
+  ---
+  duration_ms: 10.678738
+  type: 'test'
+  ...
+# Subtest: 432 distinct equipment names and class weapons, matching art, set powers and monotonic collection
+ok 166 - 432 distinct equipment names and class weapons, matching art, set powers and monotonic collection
+  ---
+  duration_ms: 48.721227
+  type: 'test'
+  ...
+# Subtest: all routes, classes and seals accept real damage, restore home and do not clear story quests
+ok 167 - all routes, classes and seals accept real damage, restore home and do not clear story quests
+  ---
+  duration_ms: 764.684025
+  type: 'test'
+  ...
+# Subtest: huge equipment and NPC damage cannot skip a seal, timeout twice loses the hunt
+ok 168 - huge equipment and NPC damage cannot skip a seal, timeout twice loses the hunt
+  ---
+  duration_ms: 70.720761
+  type: 'test'
+  ...
+# Subtest: no first win without 16% personal contribution, even if allies win the race
+ok 169 - no first win without 16% personal contribution, even if allies win the race
+  ---
+  duration_ms: 42.742737
+  type: 'test'
+  ...
+# Subtest: one daily order per job, one redemption, ascending unlocks, priority for missing slots and reload protection
+ok 170 - one daily order per job, one redemption, ascending unlocks, priority for missing slots and reload protection
+  ---
+  duration_ms: 379.190534
+  type: 'test'
+  ...
+# Subtest: a returning collector can skip to depth six and sidestep the delayed lightning
+ok 171 - a returning collector can skip to depth six and sidestep the delayed lightning
+  ---
+  duration_ms: 35.932343
+  type: 'test'
+  ...
+# Subtest: wrong input cannot clear a seal, and each new attack has world-space collision
+ok 172 - wrong input cannot clear a seal, and each new attack has world-space collision
+  ---
+  duration_ms: 39.946285
+  type: 'test'
+  ...
+# Subtest: only manual attacks chain and a well-timed guard grants just one counter
+ok 173 - only manual attacks chain and a well-timed guard grants just one counter
+  ---
+  duration_ms: 37.568722
+  type: 'test'
+  ...
+# Subtest: all six bouts transfer only the pending prize, honour health carry and restore the field
+ok 174 - all six bouts transfer only the pending prize, honour health carry and restore the field
+  ---
+  duration_ms: 40.0706
+  type: 'test'
+  ...
+# Subtest: cash-out is idempotent, knockout, timeout and surrender protect equipped items
+ok 175 - cash-out is idempotent, knockout, timeout and surrender protect equipped items
+  ---
+  duration_ms: 32.855233
+  type: 'test'
+  ...
+# Subtest: frozen rival attack geometry, sidestep and punish for job 0
+ok 176 - frozen rival attack geometry, sidestep and punish for job 0
+  ---
+  duration_ms: 8.585509
+  type: 'test'
+  ...
+# Subtest: frozen rival attack geometry, sidestep and punish for job 1
+ok 177 - frozen rival attack geometry, sidestep and punish for job 1
+  ---
+  duration_ms: 4.203159
+  type: 'test'
+  ...
+# Subtest: frozen rival attack geometry, sidestep and punish for job 2
+ok 178 - frozen rival attack geometry, sidestep and punish for job 2
+  ---
+  duration_ms: 7.644533
+  type: 'test'
+  ...
+# Subtest: a field rival still pays out gear for an eligible duel
+ok 179 - a field rival still pays out gear for an eligible duel
+  ---
+  duration_ms: 6.045052
+  type: 'test'
+  ...
+# Subtest: siege drum needs manual uncontested control, resets volley once per phase and buffs allies
+ok 180 - siege drum needs manual uncontested control, resets volley once per phase and buffs allies
+  ---
+  duration_ms: 36.044431
+  type: 'test'
+  ...
+# Subtest: file round trip keeps the three jobs, guild, collections, daily hunts and offline timestamp
+ok 181 - file round trip keeps the three jobs, guild, collections, daily hunts and offline timestamp
+  ---
+  duration_ms: 65.593986
+  type: 'test'
+  ...
+# Subtest: a legacy character without the new ledgers loads and pending loot is credited exactly once
+ok 182 - a legacy character without the new ledgers loads and pending loot is credited exactly once
+  ---
+  duration_ms: 44.256883
+  type: 'test'
+  ...
+# Subtest: bad checksum, unknown versions and unusable game fields fail before restore
+ok 183 - bad checksum, unknown versions and unusable game fields fail before restore
+  ---
+  duration_ms: 50.988126
+  type: 'test'
+  ...
+# Subtest: code accepts grouping, lower case and the private camera link but rejects partial input
+ok 184 - code accepts grouping, lower case and the private camera link but rejects partial input
+  ---
+  duration_ms: 1.281347
+  type: 'test'
+  ...
+# Subtest: two origins share an encrypted slot without sending a code or plaintext hero
+ok 185 - two origins share an encrypted slot without sending a code or plaintext hero
+  ---
+  duration_ms: 97.909361
+  type: 'test'
+  ...
+# (node:10429) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: simultaneous creates and updates accept one revision and reject stale clients
+ok 186 - simultaneous creates and updates accept one revision and reject stale clients
+  ---
+  duration_ms: 40.715236
+  type: 'test'
+  ...
+# Subtest: the save service accepts preflight from the game and rejects unsupported requests
+ok 187 - the save service accepts preflight from the game and rejects unsupported requests
+  ---
+  duration_ms: 5.285508
+  type: 'test'
+  ...
+# Subtest: daily quota applies only to new slots and stores a different digest on the next UTC day
+ok 188 - daily quota applies only to new slots and stores a different digest on the next UTC day
+  ---
+  duration_ms: 31.903031
+  type: 'test'
+  ...
+# Subtest: IPv6 quota combines equivalent spellings and devices on one /64 but separates adjacent networks
+ok 189 - IPv6 quota combines equivalent spellings and devices on one /64 but separates adjacent networks
+  ---
+  duration_ms: 19.332201
+  type: 'test'
+  ...
+# Subtest: save client distinguishes the daily slot quota from a temporary rate limit
+ok 190 - save client distinguishes the daily slot quota from a temporary rate limit
+  ---
+  duration_ms: 63.915031
+  type: 'test'
+  ...
+# Subtest: locked and recycled gear round trips with the right job and valid refund
+ok 191 - locked and recycled gear round trips with the right job and valid refund
+  ---
+  duration_ms: 20.465215
+  type: 'test'
+  ...
+# Subtest: wrong-job undo records never block backups or follow the hero through another job change
+ok 192 - wrong-job undo records never block backups or follow the hero through another job change
+  ---
+  duration_ms: 93.099921
+  type: 'test'
+  ...
+# Subtest: open PK is opt-in, stays on the same terrain and protects guild and team
+ok 193 - open PK is opt-in, stays on the same terrain and protects guild and team
+  ---
+  duration_ms: 22.346941
+  type: 'test'
+  ...
+# Subtest: retreat needs four seconds, re-engaging keeps scheduled revenge and solo support
+ok 194 - retreat needs four seconds, re-engaging keeps scheduled revenge and solo support
+  ---
+  duration_ms: 24.818147
+  type: 'test'
+  ...
+# Subtest: normal kills, assists and captain rewards use advertised gear and persist once
+ok 195 - normal kills, assists and captain rewards use advertised gear and persist once
+  ---
+  duration_ms: 32.545165
+  type: 'test'
+  ...
+# Subtest: a lethal player hit loses exactly one item, reclaim by gold or defeating the thief
+ok 196 - a lethal player hit loses exactly one item, reclaim by gold or defeating the thief
+  ---
+  duration_ms: 6.141783
+  type: 'test'
+  ...
+# Subtest: personal kills recover stolen boss drops once, without claiming ally kills
+ok 197 - personal kills recover stolen boss drops once, without claiming ally kills
+  ---
+  duration_ms: 2.457776
+  type: 'test'
+  ...
+# Subtest: quest completion defers to combat and a boss transition retains it
+ok 198 - quest completion defers to combat and a boss transition retains it
+  ---
+  duration_ms: 32.596015
+  type: 'test'
+  ...
+# Subtest: old kit immediately gains all slot gifts, low gear gains quality and forge tiers
+ok 199 - old kit immediately gains all slot gifts, low gear gains quality and forge tiers
+  ---
+  duration_ms: 11.798887
+  type: 'test'
+  ...
+# Subtest: all six abilities affect real targets, trigger their high-grade buffs and cool down
+ok 200 - all six abilities affect real targets, trigger their high-grade buffs and cool down
+  ---
+  duration_ms: 35.052134
+  type: 'test'
+  ...
+# Subtest: binding another roll keeps cooldown, preserves its old skill and survives a reload
+ok 201 - binding another roll keeps cooldown, preserves its old skill and survives a reload
+  ---
+  duration_ms: 22.06659
+  type: 'test'
+  ...
+# Subtest: automatic casts respect boss gates and the auto-skill switch
+ok 202 - automatic casts respect boss gates and the auto-skill switch
+  ---
+  duration_ms: 6.754161
+  type: 'test'
+  ...
+# Subtest: multi-segment bump and a stale worker
+ok 203 - multi-segment bump and a stale worker
+  ---
+  duration_ms: 378.585696
+  type: 'test'
+  ...
+# Subtest: old saves inherit a local clock that advances in the background without paying free loot
+ok 204 - old saves inherit a local clock that advances in the background without paying free loot
+  ---
+  duration_ms: 32.403165
+  type: 'test'
+  ...
+# Subtest: all 36 maps follow a 120s schedule with staggered arrivals, 2–6 distinct rivals and one or two guilds
+ok 205 - all 36 maps follow a 120s schedule with staggered arrivals, 2–6 distinct rivals and one or two guilds
+  ---
+  duration_ms: 38.830652
+  type: 'test'
+  ...
+# Subtest: the intercept shortcut finds real, open battles at all times of the cycle
+ok 206 - the intercept shortcut finds real, open battles at all times of the cycle
+  ---
+  duration_ms: 40.198053
+  type: 'test'
+  ...
+# Subtest: walking, watching or camping takes no action on behalf of the player
+ok 207 - walking, watching or camping takes no action on behalf of the player
+  ---
+  duration_ms: 321.997266
+  type: 'test'
+  ...
+# Subtest: a whole cycle resolves on the current map without starting a hunt or guaranteeing loot
+ok 208 - a whole cycle resolves on the current map without starting a hunt or guaranteeing loot
+  ---
+  duration_ms: 57.996673
+  type: 'test'
+  ...
+# Subtest: an early manual attack does not bring forward any guild arrivals
+ok 209 - an early manual attack does not bring forward any guild arrivals
+  ---
+  duration_ms: 197.179664
+  type: 'test'
+  ...
+# Subtest: the same battle survives a neutral guild choice, travel, a new loadout and multiple reloads
+ok 210 - the same battle survives a neutral guild choice, travel, a new loadout and multiple reloads
+  ---
+  duration_ms: 98.309081
+  type: 'test'
+  ...
+# Subtest: a one-use rally brings actual guildmates in stages with no automatic PK, party changes or duplicates
+ok 211 - a one-use rally brings actual guildmates in stages with no automatic PK, party changes or duplicates
+  ---
+  duration_ms: 259.18688
+  type: 'test'
+  ...
+# Subtest: a full mixed party and custom guild never double-book a rival or overwrite a team slot
+ok 212 - a full mixed party and custom guild never double-book a rival or overwrite a team slot
+  ---
+  duration_ms: 273.832472
+  type: 'test'
+  ...
+# Subtest: real allies can heal, clear a marked rival, then damage the boss only while the manual window is open
+ok 213 - real allies can heal, clear a marked rival, then damage the boss only while the manual window is open
+  ---
+  duration_ms: 56.260434
+  type: 'test'
+  ...
+# Subtest: guild contribution is combined, standing matters, and two priority items belong to the whole winning guild
+ok 214 - guild contribution is combined, standing matters, and two priority items belong to the whole winning guild
+  ---
+  duration_ms: 40.570548
+  type: 'test'
+  ...
+# Subtest: capturing a king blocks repeated rewards for the same spawn and the next wave renews the call
+ok 215 - capturing a king blocks repeated rewards for the same spawn and the next wave renews the call
+  ---
+  duration_ms: 33.117753
+  type: 'test'
+  ...
+# Subtest: calling on foot does not strike, warp, use a prior manual window or open PK, even with strong gear
+ok 216 - calling on foot does not strike, warp, use a prior manual window or open PK, even with strong gear
+  ---
+  duration_ms: 40.202012
+  type: 'test'
+  ...
+1..216
+# tests 216
+# suites 0
+# pass 216
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8638.98504
+exit=0

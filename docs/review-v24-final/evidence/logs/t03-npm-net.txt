@@ -1,0 +1,77 @@
+
+> net
+> node --test tests/net/*.mjs
+
+TAP version 13
+# (node:10501) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 12 maps, novice sanctuary, consent, party protection, kill and shield
+ok 1 - 12 maps, novice sanctuary, consent, party protection, kill and shield
+  ---
+  duration_ms: 8.483213
+  type: 'test'
+  ...
+# Subtest: PvE rewards are entered once in the equipment ledger
+ok 2 - PvE rewards are entered once in the equipment ledger
+  ---
+  duration_ms: 1.496604
+  type: 'test'
+  ...
+# Subtest: fast map selection waits for recovery, never bypasses red or a pending hit
+ok 3 - fast map selection waits for recovery, never bypasses red or a pending hit
+  ---
+  duration_ms: 7.583567
+  type: 'test'
+  ...
+# (node:10507) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: market default closed, new player restriction, in-flight rollback and no repeat purchase
+ok 4 - market default closed, new player restriction, in-flight rollback and no repeat purchase
+  ---
+  duration_ms: 7.332317
+  type: 'test'
+  ...
+# Subtest: three siege drills with forty combatants: contested point, capture and one payout a day
+ok 5 - three siege drills with forty combatants: contested point, capture and one payout a day
+  ---
+  duration_ms: 34.914339
+  type: 'test'
+  ...
+# (node:10508) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 50 legacy claims are cosmetic, time bounded and do not modify equipment
+ok 6 - 50 legacy claims are cosmetic, time bounded and do not modify equipment
+  ---
+  duration_ms: 30.181737
+  type: 'test'
+  ...
+# Subtest: backup, isolated restore, verify ledger and reopen with previous store
+ok 7 - backup, isolated restore, verify ledger and reopen with previous store
+  ---
+  duration_ms: 80.986113
+  type: 'test'
+  ...
+# (node:10522) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 40 real sockets share one battle, chat, guest reconnect and delete
+ok 8 - 40 real sockets share one battle, chat, guest reconnect and delete
+  ---
+  duration_ms: 460.298916
+  type: 'test'
+  ...
+# Subtest: server time caps offline income and late guard can cancel queued damage
+ok 9 - server time caps offline income and late guard can cancel queued damage
+  ---
+  duration_ms: 9.960296
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 752.897468
+exit=0

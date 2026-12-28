@@ -1,0 +1,13 @@
+diff --git a/field.js b/field.js
+index f336189..7495f76 100644
+--- a/field.js
++++ b/field.js
+@@ -992,7 +992,7 @@ class Adventure{
+  this.cds[i]=this.job.cd[i]*(1-(i===4?Math.min(.6,this.traits.dash):i?this.traits.haste:0))
+  if(i===4&&this.divine.empowered===4)this.cds[i]*=.5
+  if(i===0&&this.divine.empowered===5)this.cds[i]*=.65
+- if(!i&&this.auto)this.cds[i]=Math.max(.01,this.cds[i]-(this.overrun||0)-.035)
++ if(!i)this.cds[i]=Math.max(.01,this.cds[i]-(this.overrun||0))
+  if(manual&&this.s.journey){
+   const recent=this.s.journey.fights??=[]
+   recent.push(i,this.hp<this.max*.35?5:6,m?7+Math.min(4,Math.floor(dist(m,this.hero))):11)

@@ -1,0 +1,99 @@
+diff --git a/challenge.js b/challenge.js
+index 0890c0d..09a995e 100644
+--- a/challenge.js
++++ b/challenge.js
+@@ -118,9 +118,9 @@ class CrownBattle{
+  get canParry(){
+   const c=this.cue
+   if(!this.warning||c.blocked||c.early||this.g.cds[1]>0)return false
+-  if(c.kind==='guard')return this.left<=Math.min(.30,c.window)
+-  if(c.rays||c.kind==='sweep')return !this.safe&&this.nextHit<=.30
+-  return !!c.window&&!this.safe&&this.left<=Math.min(.30,c.window)
++  if(c.kind==='guard')return this.left<=Math.min(GuardTime.shield,c.window)
++  if(c.rays||c.kind==='sweep')return !this.safe&&this.nextHit<=GuardTime.shield
++  return !!c.window&&!this.safe&&this.left<=Math.min(GuardTime.shield,c.window)
+  }
+  get nextHit(){
+   const c=this.cue
+@@ -357,13 +357,13 @@ class CrownBattle{
+    g.skill(4);g.joy=joy
+    Object.assign(g.hero,inRing(g.hero))
+    if(g.beast)Object.assign(g.beast,g.hero)
+-   if(!wasSafe&&this.safe&&contact<=.55)cue.perfect=true
++   if(!wasSafe&&this.safe&&contact<=GuardTime.dash)cue.perfect=true
+    return
+   }
+   if(i===1){
+    if(this.warning&&this.mark==='guard'){
+     if(!this.canParry){if(!cue.blocked){cue.early=true;this.resolve(false)}return}
+-    cue.blocked=true;cue.perfect=this.left<=.30
++    cue.blocked=true;cue.perfect=this.left<=GuardTime.shield
+    }else if(this.canParry){
+     // A tap just before contact reflects the active blow. A held shield cannot.
+     cue.blocked=cue.perfect=true
+diff --git a/field.js b/field.js
+index 93a2941..b1b8de3 100644
+--- a/field.js
++++ b/field.js
+@@ -1,4 +1,6 @@
+ 'use strict'
++// 完美格擋及極限閃避的時間窗（秒）。野外、爭王、六王試煉共用，以後只改這裏。
++const GuardTime={shield:.30,dash:.24}
+ const rnd=Math.random, rand=n=>Math.floor(rnd()*n),choose=a=>a[rand(a.length)]
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+ // A destination must count as reached as soon as pathfinding can discard
+@@ -1004,7 +1006,7 @@ class Adventure{
+  if(i===2||i===3)mult*=this.divine.skillBonus
+  if(manual&&(i===1||i===4)){
+   this.dodge=i===4
+-  this.parryUntil=this.clock+(this.acc||0)+(i===1?.30:.24)+(this.bonuses?.[17]||0)/10
++  this.parryUntil=this.clock+(this.acc||0)+(i===1?GuardTime.shield:GuardTime.dash)+(this.bonuses?.[17]||0)/10
+   if(this.dodge&&this.clock<this.nextDodge)this.parryUntil=-1
+  }
+  if(i===4){
+diff --git a/king-skills.js b/king-skills.js
+index 00f6c5b..51b45b1 100644
+--- a/king-skills.js
++++ b/king-skills.js
+@@ -163,7 +163,7 @@ class FieldArts{
+   c.hits.add(p)
+   const a=aimAngle(c.origin,p)
+   if(p===g.hero){
+-   if(!g.auto&&g.clock-f.guardAt<=.30+1e-9){this.reflect();return}
++   if(!g.auto&&g.clock-f.guardAt<=GuardTime.shield+1e-9){this.reflect();return}
+    const solid=g.invul<=0&&g.guard<=0
+    const bonus=1+(this.rage?.21:0)+g.gateRank*.065
+    const armor=clamp(.88+(.11*(g.region+1))/g.atk,.6,1.18)
+@@ -197,11 +197,14 @@ class FieldArts{
+   for(let soul of this.fighters){
+    const before=soul===g.hero?prev:c.last.get(soul)||soul
+    if(p&&!c.hits.has(soul)){
+-    let hit=false
+-    if(c.rays.length)hit=c.rays.some(ray=>projectileContact(ray,old,p,before,soul,c.radius))
+-    else if(c.k==='claw')hit=sweepMargin(c,soul,old,p)<=0&&g.land.clear(c.origin,soul)
+-    else if(p===1)hit=this.clear(c,soul)<=0
+-    if(hit)this.impact(soul,c)
++    const touch=(from,to)=>{
++     if(c.rays.length)return c.rays.some(ray=>projectileContact(ray,old,p,from,to,c.radius))
++     if(c.k==='claw')return sweepMargin(c,to,old,p)<=0&&g.land.clear(c.origin,to)
++     return p===1&&this.clear(c,to)<=0
++    }
++    if(touch(before,soul))this.impact(soul,c)
++    // 瞬步離開後，招式仍然掃過原來位置，同樣算極限閃避。harm() 會判定時間窗，不會扣血。
++    else if(soul===g.hero&&!g.auto&&g.dodge&&g.departure&&g.parryUntil>=g.clock&&touch(g.departure,g.departure))g.harm(1,b)
+     if(this.cue!==c)return
+    }
+    c.last.set(soul,posePoint(soul))
+diff --git a/tests/attacks.cjs b/tests/attacks.cjs
+index a68c25f..0bb7252 100644
+--- a/tests/attacks.cjs
++++ b/tests/attacks.cjs
+@@ -38,7 +38,7 @@ test('the dragon leaps along a physical arc, plants, and knocks back on contact
+ })
+ test('a redirect after a committed leap is not tracked or punished',()=>{
+  const f=battle('fire'),target=posePoint(f.cue)
+- until(f,()=>f.left<.54)
++ until(f,()=>f.left<.23)
+  f.cast(4)
+  assert(f.safe)
+  assert.equal(f.cue.perfect,true)

@@ -1,0 +1,15 @@
+18.1 → V24 → previous OK
+18.2 → V24 → previous OK
+18.3 → V24 → previous OK
+19.0 → V24 → previous OK
+19.1 → V24 → previous OK
+19.2 → V24 → previous OK
+19.3 → V24 → previous OK
+20.0 → V24 → previous OK
+20.1 → V24 → previous OK
+20.2 → V24 → previous OK
+21 → V24 → previous OK
+22 → V24 → previous OK
+23 → V24 → previous OK
+24 → V24 → previous OK
+exit=0

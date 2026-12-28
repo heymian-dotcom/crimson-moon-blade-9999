@@ -1,0 +1,186 @@
+diff --git a/server/frontier.mjs b/server/frontier.mjs
+index 3bc7f90..4ebd5cd 100644
+--- a/server/frontier.mjs
++++ b/server/frontier.mjs
+@@ -85,7 +85,7 @@ export class Frontier extends World{
+   t.hp-=d
+   this.local(p,{kind:'fx',fx:'hit',x:t.x,y:t.y,d,id:p.id})
+   if(t.hp<=0){
+-   t.shield=this.time+60000;t.red=false
++   t.shield=this.time+(t.enlisted?25000:60000);t.red=false
+    const bounty=t.heat*2
+    this.db.atomic(()=>{
+     this.db.run('UPDATE rivalry SET heat=min(100,heat+12),slain=slain+1 WHERE id=?',p.id)
+diff --git a/server/market.mjs b/server/market.mjs
+index ccef535..10ba33f 100644
+--- a/server/market.mjs
++++ b/server/market.mjs
+@@ -106,7 +106,11 @@ export class Season extends Frontier{
+   }
+   if(a.kind==='siege'&&this.flags.siege&&p.clan){
+    if(p.kills<5)return this.message(p,'先擊殺五隻怪物')
+-   if(!this.siege||this.siege.ends<=this.time)this.siege={ends:this.time+1500000,hold:0,leader:0}
++   if(p.shield>this.time)return this.message(p,'庇護中 · '+Math.ceil((p.shield-this.time)/1000)+' 秒後可再參戰')
++   if(!this.siege||this.siege.ends<=this.time)this.siege={ends:this.time+1500000,hold:0,leader:0,roster:new Map()}
++   const roster=this.siege.roster
++   if(!roster.has(p.clan))roster.set(p.clan,new Set())
++   roster.get(p.clan).add(p.id)
+    p.map=maps.length-1;p.x=5;p.y=6;p.red=true;p.enlisted=true;p.until=0
+    this.message(p,'赤月峰 · 爭奪中央王座 30 秒');return
+   }
+@@ -138,16 +142,19 @@ export class Season extends Frontier{
+  areaTick(index,players){
+   const s=this.siege
+   if(!this.flags.siege||index!==maps.length-1||!s||s.ends<=this.time)return
+-  const sides=new Set(players.filter(p=>p.enlisted&&p.red&&p.clan&&distance(p,{x:16,y:11})<3).map(p=>p.clan))
++  const sides=new Set(players.filter(p=>p.enlisted&&p.red&&p.clan&&!(p.shield>this.time)&&distance(p,{x:16,y:11})<3).map(p=>p.clan))
+   if(sides.size!==1){s.hold=Math.max(0,s.hold-1);return}
+   const [owner]=sides
++  // 至少兩個行會、各五個不同帳號參戰，佔領先計算。
++  if([...s.roster.values()].filter(v=>v.size>=5).length<2){if(this.tickNo%200===0)this.local(players[0],{kind:'note',text:'等候對手 · 雙方各要五人'});return}
+   if(s.leader!==owner){s.leader=owner;s.hold=0}
+   if(++s.hold%100===0)this.local(players[0],{kind:'note',text:'行會 #'+owner+' 佔領 '+s.hold/20+' 秒'})
+   if(s.hold<600)return
+   s.ends=this.time
++  const paid=!this.db.one('SELECT 1 x FROM crowns WHERE guild=? AND at>?',owner,this.time-20*3600000)
+   this.db.run('INSERT INTO crowns VALUES(?,?,?)',this.season,owner,this.time)
+   for(const p of players)if(p.enlisted){
+-   if(p.clan===owner)this.db.issue(p.id,100,this.time)
++   if(p.clan===owner&&paid)this.db.issue(p.id,100,this.time)
+    p.enlisted=p.red=false;this.sync(p)
+   }
+   this.local(players[0],{kind:'note',text:'赤月城主 · 行會 #'+owner})
+diff --git a/server/ops.mjs b/server/ops.mjs
+index 24d2b4d..5a97d42 100644
+--- a/server/ops.mjs
++++ b/server/ops.mjs
+@@ -1,6 +1,6 @@
+ import {DatabaseSync,backup} from 'node:sqlite'
+-import {mkdirSync,existsSync,closeSync,openSync} from 'node:fs'
+-import {dirname} from 'node:path'
++import {mkdirSync,existsSync,closeSync,openSync,readdirSync,rmSync} from 'node:fs'
++import {dirname,join} from 'node:path'
+ import {MarketStore,Season} from './market.mjs'
+ import {flags} from './store.mjs'
+ const day=86400000
+@@ -91,6 +91,20 @@ export class LiveWorld extends Season{
+   this.maxLag=0
+  }
+ }
++// 定時備份：每次都是新檔，即時開啟檢查；只刪自己命名規則內最舊的檔。
++export function backups(source,dir,{every=3600000,keep=48}={}){
++ let busy=false
++ const run=async()=>{
++  if(busy)return
++  busy=true
++  try{
++   await snapshot(source,join(dir,Date.now()+'.db'))
++   for(const f of readdirSync(dir).filter(f=>/^\d{13}\.db$/.test(f)).sort().slice(0,-keep))for(const end of ['','-wal','-shm'])rmSync(join(dir,f+end),{force:true})
++  }catch(e){console.error('備份失敗',e)}finally{busy=false}
++ }
++ const timer=setInterval(run,every)
++ return ()=>clearInterval(timer)
++}
+ // Copy to a new file only. Rehearsal never writes over the source or the active world.
+ export async function snapshot(source,dest){
+  if(!existsSync(source))throw Error('找不到原始資料庫')
+diff --git a/server/start.mjs b/server/start.mjs
+index a8ef9a1..3540694 100644
+--- a/server/start.mjs
++++ b/server/start.mjs
+@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto'
+ import {homedir} from 'node:os'
+ import {fileURLToPath} from 'node:url'
+ import {WebSocketServer} from 'ws'
+-import {Operations as Store,LiveWorld as World,snapshot} from './ops.mjs'
++import {Operations as Store,LiveWorld as World,snapshot,backups} from './ops.mjs'
+ export const home=process.env.WORLD_HOME||homedir()+'/.moon-world'
+ export function host({file=':memory:',code=randomUUID(),port=0,live=true}={}){
+  const db=new Store(file),world=new World(db)
+@@ -49,7 +49,7 @@ export function host({file=':memory:',code=randomUUID(),port=0,live=true}={}){
+   server.on('error',reject)
+   server.listen(port,'127.0.0.1',()=>{
+    origin='http://127.0.0.1:'+server.address().port
+-   if(live)timer=setInterval(()=>world.tick(Date.now()),50)
++   if(live)timer=setInterval(()=>{try{world.tick(Date.now())}catch(e){console.error('主迴圈出錯',e)}},50)
+    resolve(origin)
+   })
+  })
+@@ -63,8 +63,9 @@ export function host({file=':memory:',code=randomUUID(),port=0,live=true}={}){
+ if(process.argv[1]===fileURLToPath(import.meta.url)){
+  mkdirSync(home,{recursive:true,mode:0o700})
+  if(existsSync(home+'/world.db'))await snapshot(home+'/world.db',home+'/snapshots/'+Date.now()+'.db')
++ const stopBackups=backups(home+'/world.db',home+'/snapshots',{every:Number(process.env.WORLD_BACKUP_MS)||3600000,keep:48})
+  const code=process.env.WORLD_CODE||randomUUID().slice(0,8)
+  const app=host({code,file:home+'/world.db',port:Number(process.env.PORT||8310)})
+  console.log('本機測試　'+await app.ready+'　測試碼 '+code)
+- for(const signal of ['SIGINT','SIGTERM'])process.once(signal,async()=>{await app.stop();process.exit(0)})
++ for(const signal of ['SIGINT','SIGTERM'])process.once(signal,async()=>{stopBackups();await app.stop();process.exit(0)})
+ }
+diff --git a/server/world.mjs b/server/world.mjs
+index 62375c1..584e985 100644
+--- a/server/world.mjs
++++ b/server/world.mjs
+@@ -130,6 +130,18 @@ export class World{
+   }
+   for(const [index,players] of groups.entries()){
+    if(!players.length)continue
++   try{this.areaStep(index,players,now);this.areas[index].faults=0}catch(e){this.fault(index,players,e)}
++  }
++ }
++ // 一張圖出錯只影響該圖；連續三步都錯就關閉，玩家送回主城。
++ fault(index,players,e){
++  const area=this.areas[index];area.faults=(area.faults||0)+1
++  console.error('地圖 '+index+' 出錯（'+area.faults+'）',e?.stack||e)
++  if(area.faults<3)return
++  for(const p of players){p.map=0;p.x=5;p.y=6;p.pending=[];this.message(p,'該區維修中 · 已送回主城')}
++  area.monsters=[];area.loot=[]
++ }
++ areaStep(index,players,now){
+    const area=this.areas[index]
+    for(const [k,m] of area.monsters.entries()){
+     if(m.dead){if(!--m.dead){m.hp=m.max;m.cd=12}continue}
+@@ -155,12 +167,11 @@ export class World{
+     return o.until>now
+    })
+    this.areaTick?.(index,players)
+-   if(this.tickNo%2)continue
++   if(this.tickNo%2)return
+    const frame={kind:'frame',map:index,tick:this.tickNo,
+     players:players.map(p=>({id:p.id,name:p.name,job:p.job,x:round(p.x),y:round(p.y),hp:p.hp,guard:p.guard,ack:p.ack,cd:p.ability,...this.publicHero?.(p)})),
+     mobs:area.monsters.filter(m=>!m.dead&&(!m.boss||this.flags.boss)).map(m=>({id:m.id,x:round(m.x),y:round(m.y),hp:m.hp,max:m.max,boss:m.boss,wind:m.wind,target:m.wind?m.target:undefined})),loot:area.loot}
+    const payload=JSON.stringify(frame)
+    for(const p of players)p.send(payload)
+-  }
+  }
+ }
+diff --git a/tests/net/market.mjs b/tests/net/market.mjs
+index f7d5630..6d7dd53 100644
+--- a/tests/net/market.mjs
++++ b/tests/net/market.mjs
+@@ -19,7 +19,7 @@ test('market default closed, new player restriction, in-flight rollback and no r
+  assert.equal(db.settle(offer,2,later),1);assert(!db.settle(offer,2,later));assert.equal(db.difference(),0)
+  assert.equal(db.one('SELECT balance FROM purses WHERE id=1').balance,1092)
+ })
+-test('three siege drills with forty combatants: contested point, capture and one payout',t=>{
++test('three siege drills with forty combatants: contested point, capture and one payout a day',t=>{
+  const db=new MarketStore();t.after(()=>db.db.close())
+  const w=new Season(db)
+  const ps=Array.from({length:40},(_,i)=>w.login({name:'城將'+i,job:0},()=>{},()=>{}))
+@@ -27,6 +27,7 @@ test('three siege drills with forty combatants: contested point, capture and one
+   w.command(p,i<2?{kind:'guild',name:'行會'+i}:{kind:'guild',guild:i%2+1})
+   db.run("UPDATE heroes SET kills=5 WHERE id=?",p.id);w.sync(p)
+  }
++ w.time+=6000 // 登入後五秒庇護
+  for(let trial=1;trial<=3;trial++){
+   for(const p of ps){w.command(p,{kind:'siege'});p.x=16;p.y=11}
+   const room=()=>w.areaTick(maps.length-1,ps)
+@@ -34,7 +35,7 @@ test('three siege drills with forty combatants: contested point, capture and one
+   for(const p of ps)if(p.clan===2)p.y=5
+   for(let k=0;k<610;k++)room()
+   assert.equal(db.one('SELECT COUNT(*) n FROM crowns').n,trial)
+-  assert.equal(db.one('SELECT balance FROM purses WHERE id=1').balance,trial*100)
++  assert.equal(db.one('SELECT balance FROM purses WHERE id=1').balance,100)
+  }
+  assert.equal(db.difference(),0)
+ })
