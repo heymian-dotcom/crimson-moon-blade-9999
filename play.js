@@ -99,6 +99,7 @@ function line(t,color='#fff1ba'){
 }
 function push(k,z){
  P.event(k,z)
+ if(k.startsWith('street'))streetEvent(k,z)
  if(fieldEvent(k,z))return
  switch(k){
  case 'star':case 'transform':case 'mantle':case 'skillUp':gearAlert(k,z);break
@@ -116,6 +117,7 @@ function push(k,z){
  case 'lordNear':toast(z.world?.active?guildTag(S,z.world.leader)+' 打緊 '+z.name+' · 點王截擊':z.name+' · 點王或出招爭奪',2.5);break
  case 'volley':sound('boom');break
  case 'siegeResult':siegeSummary(z);sound(z.won?'level':'boom');break
+ case 'divine':monsterSound(['rush','ice','roar','fire','parry','thunder'][z.a],z.a,.76);break
  case 'edge':monsterSound(z.block?'parry':z.strong?'land':'rush',S.job,z.strong?.68:.48);break
  case 'windup':monsterSound('rush',z.job,.6);break
  case 'rivalArt':monsterSound(['land','fire','thunder'][z.job],z.job,.64);break
@@ -172,6 +174,7 @@ function loadList(){
  return Array.from(new Set([...wildlife,...lookAssets(),...huntAssets(G.wild),...huntAssets(G.leader),...sheet('hero'),...(G.social.war||G.social.duel?.round?sheet('fort'):[]),...jobArts,'p00','mage0','dao0','beast0',...relicSlots.map(slot=>gearImg({slot,job:S.job,set:G.region})),'a23','m5',...(G.wild?['w'+G.wild.id]:[]),'t'+G.land.theme,'p'+skin+'0','p'+skin+'1','p'+skin+'2','p'+skin+'3','n'+S.pet,'n'+G.r.guide,'n4','n5','n0','a12','a23','a25','a0','ui3',...G.r.dec.map(i=>'a'+i),...G.r.mobs.map(i=>'m'+i),...(G.leader?['b'+G.leader.id]:[]),...Array.from({length:12},(_,i)=>'r'+i),'wi7','wi12','wui7']))
 }
 function preload(initial=false){
+ DivineFX.warm(G)
  let keys=loadList(),count=0
  if(G.expedition)keys.push(...huntAssets(G.contest.boss),'b'+G.contest.boss.id)
  if(G.roamer)keys.push('b'+G.roamer.id,...huntAssets(G.roamer))
@@ -221,7 +224,7 @@ function hud(dt){
  $('auto').classList.toggle('on',!!a)
  $('auto').lastElementChild.textContent=w||u?a?'自動中・停':w?(w.defend?'自動守城':'自動攻城'):'自動對戰':a&&(G.waitForGear||G.waitingBoss)?'刷裝中・停':a===2?'刷怪中・停':a?'掛機中・停':'自動掛機'
  skillHUD(G)
- fieldHud(dt)
+ fieldHud(dt);redHud();divineHud(G)
  if(toastTime>0&&(toastTime-=dt)<=0)el('toast','')
  feed=feed.filter(f=>(f.time-=dt)>0)
  let markup=feed.map(f=>'<div style="color:'+f.color+'">'+f.t+'</div>').join('')
@@ -252,6 +255,7 @@ function resetInputs(){
  G.joy=point(0,0);joyId=downId=null;keys={};$('knob').style.transform='none'
 }
 function open(title,body,id='info',canClose=true){
+ if(id!=='arts')showcase=null
  if(id!=='fitting')stage=null
  $('shade').classList.toggle('royal',id.startsWith('king'))
  $('shade').classList.toggle('vault',id==='vault')
@@ -265,7 +269,7 @@ function open(title,body,id='info',canClose=true){
 function close(){
  if(menu==='vault')SaveDesk.dismiss()
  if(!S.chosen){classScreen();return}
- stage=null;$('shade').classList.remove('outlands','journal','vault');$('shade').classList.toggle('fitting',false);$('shade').classList.toggle('royal',false)
+ showcase=null;stage=null;$('shade').classList.remove('outlands','journal','vault');$('shade').classList.toggle('fitting',false);$('shade').classList.toggle('royal',false)
  $('shade').classList.toggle('choose',false);menu='';$('shade').hidden=true;last=performance.now();hud(0);save()
 }
 const button=(op,name,cl='wide')=>'<button data-op="'+op+'" class="'+cl+'">'+name+'</button>'
@@ -274,7 +278,7 @@ const row=(...b)=>'<div class="row">'+b.join('')+'</div>'
 const entry=(op,image,title,sub,tag,disabled=false)=>'<button class="entry wide" data-op="'+op+'" '+(disabled?'disabled':'')+'><img alt="" src="'+image+'.webp"><span>'+title+'<small class="block">'+sub+'</small></span><em>'+tag+'</em></button>'
 let choosing=0,dragCast=null
 function classScreen(id=S.job,skill=id?2:0){
- stage=null;$('shade').classList.remove('outlands','journal','vault');$('shade').classList.toggle('fitting',false)
+ showcase=null;stage=null;$('shade').classList.remove('outlands','journal','vault');$('shade').classList.toggle('fitting',false)
  choosing=id
  let cls=Jobs[id]
  menu='classes';resetInputs();$('shade').hidden=false;$('shade').classList.toggle('choose',true)
@@ -313,12 +317,13 @@ function info(){
  open(G.job.name+' · Lv.'+S.level,'<div class="flex"><img src="class'+S.job+'.webp"><div><h2>戰力 '+fmt(G.rating)+'</h2><small>最高氣血 '+fmt(G.max)+'<br>'+G.job.stat+'倍率 ×'+G.atk.toFixed(2)+'<br>經驗 '+S.xp+' / '+cost(S.level)+'</small></div></div>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<hr><h2>征戰 '+duration(S.seconds)+'</h2><p>斬妖 '+fmt(S.k)+' 隻　首領 '+S.boss+' 隻<br>獲得裝備 '+fmt(S.drops)+' 件　通關 '+w+' 區<br>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</p>'+(S.legacy?'<small>承接舊傳 '+S.legacy+' 勝，開局已帶入舊傳金幣、靈玉及勝場加成。</small>':'')+main('gear',suitTitle(G)+' · 查看神裝')+button('fitting','試穿・試招')+button('relics','六境神器')+button('bounty','野外懸賞')+button('settings','操作與設定'))
 }
 function settings(){
- open('赤月斬魂',main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=16&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
+ open('赤月斬魂',main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=17&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
 }
 function modes(){
  open('自動掛機',growthLink()+'<p>自動尋路、追擊、放技、拾取、回血同復活。推搖桿、點地或者再撳掛機就可以接管。</p>'+button('skills',G.job.name+' · 自動技能設定')+button('bossKit','查看打王裝備要求')+entry('mode:1','ui1','自動推圖','裝備達標先會自動打王。未夠裝會先刷怪或推其他關，達標再返去打。',S.mode!==2?'已選':'選用')+entry('mode:2','i0','留圖刷怪','留喺呢張地圖，循環清怪執裝。',S.mode===2?'已選':'選用')+'<hr><small>開住掛機離開時會記錄時間。返嚟可以結算最多 8 小時離線戰鬥，結算用遊戲模擬，手機鎖屏期間唔會持續執行。</small>'+main('autoStart','開始掛機')+button('autoStop','停止掛機'),'modes')
 }
 function toggleAuto(force){
+ if(G.social.street.red){toast('收刀後先可以掛機');return}
  if(G.social.duel?.round){toast('連斬擂台要親手出招');return}
  if(G.contest&&!G.auto&&force!==0&&!G.contest.canAuto){
   G.contest.log(G.expedition?'異境王要親手破印 · 禁止掛機':G.contest.pk?'開 PK 要親自出手':'裝備未達標 · 點戰況睇門檻')
@@ -409,17 +414,25 @@ let slot=0
 const tile=(g,i,selected=false)=>button('slot:'+i,'<img src="'+(g?gearImg(g):gearImg({job:S.job,set:0,slot:i}))+'.webp" style="color:'+(g?Colors[g.grade]:'#6d625a')+';opacity:'+(g?1:.35)+'"><span style="color:'+(g?Colors[g.grade]:'#cab99e')+'">'+(g?gearTitle(g):G.job.parts[i])+'</span><small class="block">'+(g?'戰力 '+g.power:'未裝備')+'　<b class="starNum">★'+G.stars[i]+'</b></small>','item '+(selected?'selected':''))
 function gear(){
  let g=S.equipped[slot],choices=Object.values(S.library).filter(v=>v.slot===slot).sort((a,b)=>b.power-a.power)
- open(G.job.name+'神裝',codexLink()+growthLink()+gearHeader()+'<div class="grid pieces">'+S.equipped.map((o,i)=>tile(o,i,i===slot)).join('')+'</div><h2>'+G.job.parts[slot]+(g?' · '+Qual[g.grade]+' '+itemLabel(g):'')+'</h2>'+starNotes(slot)+'<small>'+ (g?g.rank+' 階　'+['移速 +5%','吸血 +0.4%','氣血 +8%',''+G.job.skills[2]+'傷害提升','暴擊 +4%','攻擊 +4%'][g.mod]:'擊殺妖獸有機會掉落')+'</small>'+row(button('best','一鍵最強','main'),button('bag','背包 '+S.bag.length+'/40',''))+button('wear',S.wear?'自動換裝已開 · 點擊關閉':'自動換裝已關 · 點擊開啟')+button('forge','鍛造升階')+(G.growth.credit?'<hr><small class="good">已按舊戰績補回 '+fmt(G.growth.credit)+' 魂</small>':'')+'<hr><small class="block">每件裝備會加 1 至 6 魂，回收一樣計。換裝保留同部位星數。已穿戴嘅裝備每星加 22 點，每級鍛造加 40 點，連同裝備戰力計入神裝值。</small><hr><small>達到炎龍後，每集 '+soulTurn+' 魂就會換形同提升攻擊。固定外觀可保留造型。</small><hr><small>最強一件保留喺寶庫。PK 跌裝要先取回。集齊同系列兩件氣血 +10%，四件再加攻擊 10%。</small><hr><small class="good">六件套 · '+G.job.set+'（最高同套 '+G.setBonus+'/6）</small><hr><h2>'+G.job.parts[slot]+'寶庫</h2>'+choices.map(v=>entry('equip:'+itemId(v),gearImg(v),Qual[v.grade]+' '+itemLabel(v),v.rank+' 階 · 戰力 '+v.power,v.power===g?.power&&v.set===g.set?'穿戴中':'穿戴')).join('')+(S.job?button('classes','切換職業'):button('looks','經典幻化'))+button('fitting','試穿・試招'),'gear')
+ open(G.job.name+'神裝',armoryButton()+codexLink()+growthLink()+gearHeader()+'<div class="grid pieces">'+S.equipped.map((o,i)=>tile(o,i,i===slot)).join('')+'</div><h2>'+G.job.parts[slot]+(g?' · '+Qual[g.grade]+' '+itemLabel(g):'')+'</h2>'+pieceNote(g)+starNotes(slot)+'<small>'+ (g?g.rank+' 階　'+['移速 +5%','吸血 +0.4%','氣血 +8%',''+G.job.skills[2]+'傷害提升','暴擊 +4%','攻擊 +4%'][g.mod]:'擊殺妖獸有機會掉落')+'</small>'+row(button('best','一鍵最強','main'),button('bag','背包 '+S.bag.length+'/40',''))+button('wear',S.wear?'自動換裝已開 · 點擊關閉':'自動換裝已關 · 點擊開啟')+button('forge','鍛造升階')+(G.growth.credit?'<hr><small class="good">已按舊戰績補回 '+fmt(G.growth.credit)+' 魂</small>':'')+'<hr><small class="block">每件裝備會加 1 至 6 魂，回收一樣計。換裝保留同部位星數。已穿戴嘅裝備每星加 22 點，每級鍛造加 40 點，連同裝備戰力計入神裝值。</small><hr><small>達到炎龍後，每集 '+soulTurn+' 魂就會換形同提升攻擊。固定外觀可保留造型。</small><hr><small>最強一件保留喺寶庫。PK 跌裝要先取回。集齊同系列兩件氣血 +10%，四件再加攻擊 10%。</small><hr><small class="good">六件套 · '+G.job.set+'（最高同套 '+G.setBonus+'/6）</small><hr><h2>'+G.job.parts[slot]+'寶庫</h2>'+choices.map(v=>entry('equip:'+itemId(v),gearImg(v),Qual[v.grade]+' '+itemLabel(v),artDetails(v),sameEquipment(v,g)?'穿戴中':'穿戴')).join('')+(S.job?button('classes','切換職業'):button('looks','經典幻化'))+button('fitting','試穿・試招'),'gear')
+}
+function putOn(g){
+ const old=S.equipped[g.slot]
+ if(sameEquipment(g,old))return
+ const i=S.bag.findIndex(v=>sameEquipment(v,g))
+ if(i>=0)S.bag.splice(i,1)
+ saveVariant(S,old)
+ S.equipped[g.slot]=g
 }
 function equip(g){
- S.equipped[g.slot]=g;G.rerate();preload();sound('block');save()
+ putOn(g);G.rerate();preload();sound('block');save()
 }
 function best(){
- for(let g of Object.values(S.library))if(g.power>(S.equipped[g.slot]?.power||0))S.equipped[g.slot]=g
+ for(let g of Object.values(S.library))if(g.power>(S.equipped[g.slot]?.power||0))putOn(g)
  G.rerate();preload();close();toast('已穿戴各部位最高戰力神裝')
 }
 function bag(){
- open('行囊','<small>已用 '+S.bag.length+' / 40　·　滿袋時會自動回收最舊一件。每款戰力最高嘅裝備會保留喺寶庫。</small>'+row(button('gear','神裝寶庫',''),button('recycle','回收所有未穿戴','main'))+(S.bag.map((g,i)=>entry('bagEquip:'+i,gearImg(g),Qual[g.grade]+' '+itemLabel(g),'戰力 '+g.power+' · '+g.rank+' 階','穿戴')).join('')||'<p>行囊空空。關閉自動換裝可以保留每件掉落。</p>'),'bag')
+ open('行囊','<small>已用 '+S.bag.length+' / 40　·　滿袋時會自動回收最舊一件。每款戰力最高嘅裝備會保留喺寶庫。</small>'+row(button('gear','神裝寶庫',''),button('recycle','回收所有未穿戴','main'))+(S.bag.map((g,i)=>entry('bagEquip:'+i,gearImg(g),Qual[g.grade]+' '+itemLabel(g),artDetails(g),'穿戴')).join('')||'<p>行囊空空。關閉自動換裝可以保留每件掉落。</p>'),'bag')
 }
 function looks(){
  open('經典幻化','<div class="grid">'+ClassicNames.map((n,i)=>button('skin:'+i,'<img src="p'+i+'0.webp">'+n,'item '+(G.classic===i?'selected':''))).join('')+'</div><small>選用經典造型會固定外觀，神裝同招式照常升級。</small>'+main('skin:-1','跟裝變身')+button('fitting','試穿・試招')+button('gear','返回寶庫'),'looks')
@@ -436,16 +449,18 @@ function action(op){
  if(!op||settling||SaveDesk.locked)return
  let [k,id,z]=op.split(':')
  if(drill){
-  if(k==='kingCancel')location.replace('?v=16')
+  if(k==='kingCancel')location.replace('?v=17')
   else if(crownFight)kingAction(k,Number(id),z)
   return
  }
- if(SaveDesk.action(k))return
  const i=Number(id)
+ if(redAction(k,i))return
+ if(SaveDesk.action(k))return
  if(k!=='sound')initSound()
  if(fieldAction(k,i,z))return
  if(kingAction(k,i,z))return
  if(socialAction(k,i,z))return
+ if(artAction(k,i))return
  if(journalAction(k,i,z)||bookAction(k,i,z))return
  switch(k){
  case 'classes':classScreen();break
@@ -481,7 +496,7 @@ function action(op){
  case 'relic':S.relic=i;close();toast('已佩戴 '+Frontiers[i].name);break
  case 'bossKit':bossKitPage();break
  case 'bounty':bounty();break
- case 'hunt':if(!G.wild||G.wild.dead){bounty();break}G.tap(G.wild,G.wild);G.hunting=true;G.auto=G.sweepWild?1:0;close();toast(G.sweepWild?'追擊中 · 推搖桿接管':'親自追擊 · 接近後點普攻或放技',3);break
+ case 'hunt':G.social.street.clear();if(!G.wild||G.wild.dead){bounty();break}G.tap(G.wild,G.wild);G.hunting=true;G.auto=G.sweepWild?1:0;close();toast(G.sweepWild?'追擊中 · 推搖桿接管':'親自追擊 · 接近後點普攻或放技',3);break
  case 'locate':{
  const any=fieldNumbers.filter(j=>wildIndex(j)===i)
  const n=any.find(j=>G.open(j,false,false))
@@ -500,7 +515,7 @@ function action(op){
  case 'slot':slot=i;gear();break
  case 'equip':equip(S.library[i]);gear();break
  case 'bagEquip':{
- let g=S.bag.splice(i,1)[0],old=S.equipped[g.slot];if(old)S.bag.push(old);equip(g);bag();break}
+ let g=S.bag[i],old=S.equipped[g.slot];equip(g);if(old&&!S.bag.some(v=>sameEquipment(v,old))&&!sameEquipment(g,old))S.bag.push(old);bag();break}
  case 'best':best();break
  case 'bag':bag();break
  case 'recycle':S.gold+=S.bag.reduce((a,b)=>a+b.power,0);S.bag=[];bag();break
@@ -596,6 +611,11 @@ for(let b of document.querySelectorAll('[data-s]')){
  }
  b.onclick=e=>{if(!e.detail&&!menu&&ready)castInput(+b.dataset.s)}
 }
+$('awaken').onpointerdown=e=>{
+ if(e.button!==0)return
+ e.preventDefault();castDivine()
+}
+$('awaken').onclick=e=>{if(!e.detail)castDivine()}
 $('game').onpointerdown=e=>{
  if(!ready||menu||e.button!==0)return
  e.preventDefault();initSound()
@@ -610,6 +630,14 @@ $('game').onpointerdown=e=>{
  }
  if(w&&!w.drum.claimed&&dist(p,w.drum)<1.15){G.social.seekDrum();return}
  const near=(o,w)=>Math.abs(o.x-p.x)<w*.48&&p.y>o.y-w*1.24&&p.y<o.y+.26
+ const street=G.social.street
+ if(street.red&&!G.contest){
+  const v=G.nearest(G.social.list,point(p.x,p.y+.55),o=>!o.dead&&near(o,1.58))
+  if(v){
+   if(!street.engage(v))toast(street.hostile(v)?'距離太遠或結算中':'同門同隊友受保護')
+   hud(0);return
+  }
+ }
  if(fieldTap(p,near))return
  let m=G.nearest(G.mobs,point(p.x,p.y+.5),a=>!a.dead&&near(a,a.structure?4.4:a.boss?2.65:a.player?1.52:a.elite?1.8:1.38))
  if(m){G.tap(m,m);if(m.wild)G.hunting=true;return}
@@ -647,6 +675,7 @@ window.addEventListener('keydown',e=>{
   if(cmd)action(cmd)
   return
  }
+ if(k==='v')castDivine()
  if(k==='f')toggleAuto()
  if(k==='g'&&canRallyHere())action('guildCall')
  if(k==='m')mini()
@@ -663,6 +692,8 @@ window.addEventListener('hashchange',()=>{
  bossRequest=requestsKing()
  trialRequest=window.location.hash==='#trial'
  ringRequest=location.hash==='#pk'
+ redRequest=location.hash==='#red'
+ armoryRequest=location.hash==='#arts'
 })
 window.addEventListener('resize',fit)
 window.addEventListener('pagehide',()=>{if(ready&&active)save(true)})
@@ -703,7 +734,7 @@ function settle(){
  loop()
  }
  try{
- worker=new Worker('idle.js?v=16')
+ worker=new Worker('idle.js?v=17')
  worker.onmessage=e=>{snap=e.data.state;el('progress',e.data.percent+'%');if(e.data.done)finish(snap)}
  worker.onerror=fallback;worker.postMessage({state:S,...debt})
  }catch{fallback()}
@@ -723,28 +754,35 @@ function frame(now){
  if(SaveDesk.locked)return
  if(!drill)SaveDesk.tick()
  let dt=clamp((now-last)/1000,0,.12);last=now
- if(!drill&&ready&&active&&huntRequest&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
+ if(!drill&&ready&&active&&huntRequest&&!G.social.street.battle&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
   const command=huntRequest;huntRequest='';action(command)
  }
  if(ready&&active&&(menu==='daily'||menu==='huntInfo'))updateDaily()
- if(!drill&&ready&&active&&fieldRequest!==null&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
+ if(!drill&&ready&&active&&fieldRequest!==null&&!G.social.street.battle&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
   const pick=fieldRequest
   fieldRequest=null
   if(pick===-2)ambush();else if(pick===-1)fieldHall();else enterField(pick)
  }
- if(!drill&&ready&&active&&bossRequest&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
+ if(!drill&&ready&&active&&bossRequest&&S.chosen&&!menu&&!crownFight&&!G.social.street.battle&&!G.contest&&!G.social.war&&!G.social.duel){
   const pick=kingRoutes.indexOf(window.location?.hash)
   bossRequest=false;kingLobby(pick<0?undefined:pick)
+ }
+ if(!drill&&ready&&active&&armoryRequest&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.street.battle&&!G.social.war&&!G.social.duel){
+  armoryRequest=false;armoryPage()
+ }
+ if(!drill&&ready&&active&&redRequest&&S.chosen&&!menu&&!crownFight&&!G.social.street.red&&!G.contest&&!G.social.war&&!G.social.duel){
+  redRequest=false;redLobby()
  }
  if(!drill&&ready&&active&&ringRequest&&S.chosen&&!menu&&!crownFight&&G.social.ringReady()){
   ringRequest=false
   ringHall()
  }
- if(!drill&&ready&&active&&trialRequest&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
+ if(!drill&&ready&&active&&trialRequest&&!G.social.street.battle&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
   trialRequest=false
   dressRoom();setTrial(8)
  }
  if(ready&&active&&menu)pollLords()
+ if(ready&&active&&menu==='arts')renderArmory(dt)
  if(ready&&active&&menu==='fitting')renderFitting(dt)
  if(ready&&active&&!menu)spendBuffer()
  if(ready&&active&&!menu&&crownFight)kingFrame(dt)
@@ -773,7 +811,7 @@ Promise.race([preload(true),new Promise(resolve=>setTimeout(resolve,5500))]).the
  for(let pose of ['swing','stride','sprint'])loadAsset(pose)
  if(!menu&&!S.chosen)classScreen()
  else if(!menu&&S.k===0)toast('推左邊搖桿行路 · 點怪出刀',4)
- else if(!menu&&!SaveDesk.routed&&!huntRequest&&S.k>0&&!S.hasSeenForms&&!ringRequest&&!bossRequest&&fieldRequest===null)gearNotice()
+ else if(!menu&&!SaveDesk.routed&&!huntRequest&&S.k>0&&!S.hasSeenForms&&!armoryRequest&&!redRequest&&!ringRequest&&!bossRequest&&fieldRequest===null)gearNotice()
  else if(!menu&&!S.company.visited)toast('撳底部「行會」組隊攻城 · 點人可以 PK',5)
  requestAnimationFrame(frame)
 })

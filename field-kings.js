@@ -85,7 +85,7 @@ function patrolFieldKing(g,dt){
 // pets, movement, an auto route and an unrelated nearby target do not.
 function tryFieldStrike(g,skill,aim){
  const m=g.roamer
- if(!m||g.auto||g.hunting||g.stun||g.wait||g.social.war||g.social.duel)return false
+ if(!m||g.social.street?.battle||g.auto||g.hunting||g.stun||g.wait||g.social.war||g.social.duel)return false
  if(g.cds[skill]||![0,2,3].includes(skill)||skill===3&&g.rage<100)return false
  if(skill===2&&g.s.job===2)return false
  const range=skill===0?g.job.range:skill===2?g.s.job?5.6:cleaveReach(g.artLevel(2)):skillRange(g.s.job,g.artLevel(3))
@@ -128,7 +128,13 @@ class FieldHunt{
   if(g.contest||g.social.war||g.social.duel||g.wait||g.stun||!g.s.chosen)return false
   stockRoamer(g)
   if(!g.roamer)return false
+  const red=g.social.street?.red&&!warp,pending=g.social.street?.battle?.pending
+  if(g.social.street?.battle)g.social.street.end('轉戰爭王')
+  g.social.street?.clear()
+  g.resetEdge()
   g.contest=new FieldHunt(g,warp,strike)
+  if(pending)g.contest.pendingQuest=true
+  if(red)g.contest.togglePK()
   g.emit('huntBegins',g.contest)
   return true
  }
@@ -617,7 +623,7 @@ class FieldHunt{
   dismissGuild(this)
   this.finalScores=this.labels.map(v=>({id:v.id,name:v.name,icon:v.icon,damage:this.score(v)}))
   for(const v of this.rivals)this.flee(v)
-  this.peace();g.cancel()
+  this.peace();g.cancel();g.resetEdge()
   for(const v of this.rivals){
    if(v.fled)Object.assign(v,g.randPoint(9,g.hero))
    Object.assign(v,v.beforeHunt,{invader:false,seat:null,life:v.beforeHunt.max,dead:v.dead&&!v.fled?12:0,fled:false,pack:null,escape:null,

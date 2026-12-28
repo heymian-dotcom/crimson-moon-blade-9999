@@ -10,13 +10,14 @@ function bossShare(){
  return !theirs?'小隊傷害最高先有神裝':(who===-1?'領先':'落後 '+G.social.list[who].name)+' · '+fmt(Math.abs(theirs-mine))
 }
 function battleBar(){
- let F=G.social,w=F.war,u=F.duel,mode=w?'war'+w.command:u?u.round?'ring':'pk':'field'
+ let F=G.social,w=F.war,u=F.duel,b=F.street.battle,mode=b?'street'+b.orders+b.called:w?'war'+w.command:u?u.round?'ring':'pk':'field'
  if(originalBar===undefined)originalBar=$('shortcuts').innerHTML
  const icon=(op,id,text,selected=false)=>button(op,'<i style="background-image:url('+id+'.webp)"></i><span>'+text+'</span>',selected?'active':'')
  if(mode!==barMode){
  barMode=mode
- $('shortcuts').dataset.mode=w?'war':u?'pk':'field'
- if(w){
+ $('shortcuts').dataset.mode=w||b?'war':u?'pk':'field'
+ if(b)html('shortcuts',redBar(icon,b))
+ else if(w){
  html('shortcuts',Orders.map((cmd,i)=>icon('order:'+i,['crest3','crest4','crest5'][i],cmd,w.command===i)).join('')+
  icon('drum','crest0','<b id="drumText">戰鼓</b>')+icon('volley','fort3','<b id="reload">齊射</b>')+icon('guild','crest7','戰況'))
  }else if(u){
@@ -60,7 +61,7 @@ function guildHall(){
  const tax=D.tax?entry('tax','crest8','領取城稅','金幣 +'+fmt(D.tax),'領取'):''
  const disputes=disputedPlayers().length?entry('claims','crest4','奪寶追擊','挑戰搶走首領掉落嘅對手','追討'):''
  const loot=D.loot.length?entry('reclaim','crest7','失裝追討','仲有 '+D.loot.length+' 件裝備未取回','查看'):''
- open('行會大廳',home+layout+ringDoor()+disputes+choose+entry('fieldHall','crest4','野外爭王','睇各圖戰況，入場發行會令叫同門清場。','戰報')+tax+loot+row(button('battlelog','戰報與排行',''),button('bounty','爭奪首領',''))+'<small class="block">單人世界 · 每張野外地圖有 24 位電腦冒險者</small>','guild')
+ open('行會大廳',home+layout+entry('red','crest4','野外自由 PK','開紅追斬 · 召援清場 · 神裝掉落','開紅')+ringDoor()+disputes+choose+entry('fieldHall','crest4','野外爭王','睇各圖戰況，入場發行會令叫同門清場。','戰報')+tax+loot+row(button('battlelog','戰報與排行',''),button('bounty','爭奪首領',''))+'<small class="block">單人世界 · 每張野外地圖有 24 位電腦冒險者</small>','guild')
 }
 function manageGuild(){
  let F=G.social,D=F.data,i=F.clan
@@ -93,7 +94,7 @@ function viewPeer(i){
  let invite=v.side===1?button('invite:'+i,'請離隊伍'):D.team.length>=4?button('crew','小隊已滿 · 管理隊伍'):main('invite:'+i,'邀請入隊')
  let pk=F.eligible(v)?button('challenge:'+i,'挑戰 PK · 查看賭注'):'<hr><small>'+(S.raid?'副本內唔開放 PK':v.side===1?'隊友之間唔可以 PK':ally?'同一行會唔可以 PK':v.dead?'對手復活中':'等角色復活或任務結算先可以 PK')+'</small>'
  let debt=D.loot.filter(o=>o.id===i).length
- open(v.name,header+invite+pk+(debt?button('reclaim','追回 '+debt+' 件失裝'):'')+row(button('crew','組隊',''),button('pk','PK 名冊',''))+button('guild','行會大廳'),'peer')
+ open(v.name,header+(F.eligible(v)?main('red:'+v.id,'野外開紅 · 就地追斬'):'')+invite+pk+(debt?button('reclaim','追回 '+debt+' 件失裝'):'')+row(button('crew','組隊',''),button('pk','PK 名冊',''))+button('guild','行會大廳'),'peer')
 }
 function disputedPlayers(){
  const F=G.social
@@ -145,7 +146,7 @@ function pkHall(){
  let F=G.social,D=F.data
  let rivals=F.list.filter(v=>v.side!==1&&v.guild!==F.clan).sort((a,b)=>a.id%6-b.id%6||dist(a,G.hero)-dist(b,G.hero))
  open('野外 PK','<h2>單挑 '+D.pk+' 勝 · '+D.loss+' 負</h2><small>敵方由弱至強排列。打贏會爆神裝，輸咗身上隨機跌一件。掛機唔會自動向人挑戰。</small>'+
- ringDoor()+(disputedPlayers().length?button('claims','奪寶追擊 · '+disputedPlayers().length+' 人'):'')+
+ main('red','野外開紅 · 行會混戰')+ringDoor()+(disputedPlayers().length?button('claims','奪寶追擊 · '+disputedPlayers().length+' 人'):'')+
  row(button('guild','行會大廳',''),button('reclaim','失裝追討 '+D.loot.length,'main'))+
  (S.raid?'<p>要喺野外先可以 PK。離開副本會保留進度。</p>'+main('outside','返回野外'):G.stun||G.wait?'<p>角色復活或結算後先可以挑戰。</p>'+main('close','返回戰場'):
  rivals.map(v=>entry('challenge:'+v.id,'hero'+v.icon,v.name+' · '+RivalLevels[v.id%6],jobsLine(v),v.dead?peerNote(v):'挑戰',!!v.dead)).join('')),'pk')

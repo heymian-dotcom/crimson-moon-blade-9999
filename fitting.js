@@ -28,7 +28,7 @@ function prepareOutfit(){
  }
 }
 function gearHud(dt){
- const parent=$('play'),tone=allLooks[G.costume],marker=G.costume+'-'+G.outfit+'-'+G.form+'-'+G.classic+'-'+S.job
+ const parent=$('play'),tone=allLooks[G.costume],marker=G.costume+'-'+G.outfit+'-'+G.form+'-'+G.classic+'-'+S.job+'-'+G.palette.hue
  if(parent.dataset.suit!==marker){
   parent.dataset.suit=marker
   parent.style.setProperty('--aura',tone.hue)

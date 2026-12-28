@@ -89,7 +89,7 @@ const HeroArchive=(()=>{
    }
   }
   function gear(g){
-   return record(g)&&int(g.slot,5)&&int(g.set,setCount-1)&&int(g.grade,5)&&int(g.job??0,2)&&int(g.mod,5)&&int(g.power)&&int(g.rank)
+   return record(g)&&int(g.slot,5)&&int(g.set,setCount-1)&&int(g.grade,5)&&int(g.job??0,2)&&int(g.mod,5)&&int(g.power)&&int(g.rank)&&(g.sigil===undefined||int(g.sigil,5))
   }
   function kit(v){
    need(record(v)&&list(v.equipped,6,g=>g===null||gear(g))&&list(v.forge,6,int)&&list(v.practice,5,int))
@@ -104,6 +104,8 @@ const HeroArchive=(()=>{
    need(['gold','jade','k','boss','drops','xp'].every(k=>int(s[k]))&&(!s.hard||s.raid))
    inspect(s)
    kit(s)
+   if(s.artFocus!==undefined)need(mapOf(s.artFocus,i=>i===-1||int(i,5)))
+   if(s.autoArt!==undefined)need(typeof s.autoArt==='boolean')
    need(record(s.loadouts)&&record(s.quests))
    for(const k of Object.keys(s.loadouts)){need(/^[012]$/.test(k));kit(s.loadouts[k])}
    for(const [k,q] of Object.entries(s.quests)){
@@ -119,8 +121,9 @@ const HeroArchive=(()=>{
    if(s.bestiary)need(mapOf(s.bestiary,v=>int(v.kills)))
    if(s.company){
     const d=s.company
+    if(d.street!==undefined)need(record(d.street)&&['kills','best','clears'].every(k=>int(d.street[k])))
     need(Array.isArray(d.team)&&d.team.every(i=>int(i,WarriorNames.length-1))&&list(d.marks,4,int)&&
-     Array.isArray(d.log)&&Array.isArray(d.loot)&&d.loot.every(v=>gear(v.gear))&&list(d.roster,WarriorNames.length,record)&&
+     Array.isArray(d.log)&&Array.isArray(d.loot)&&d.loot.every(v=>gear(v.gear))&&list(d.roster,WarriorNames.length,v=>record(v)&&(v.defeats===undefined||int(v.defeats)))&&
      typeof d.custom==='string'&&/^[\u3400-\u9fffA-Za-z0-9]{0,8}$/.test(d.custom))
    }
    if(s.worldKings)need(Number.isFinite(s.worldKings.epoch)&&record(s.worldKings.maps))

@@ -30,3 +30,50 @@
 }
 #shortcuts[data-mode=field] button[data-op=guild]{position:relative}
 #shortcuts[data-mode=field] button[data-op=guild]:after{content:'PK';position:absolute;right:-.38em;top:-.1em;font:bold .76em/1.1 system-ui;color:#fff2a5;border:1px solid #f5c574;border-radius:3px;padding:.08em .26em;background:#7c1309;pointer-events:none}
+#redDoor{display:flex;align-items:center;gap:.35em;border:1px solid #f0a373;border-radius:2em;font-size:var(--em);padding:.26em .67em .26em .23em;position:absolute;bottom:calc(var(--bottom) + 13em);left:calc(var(--side) + 11.3em);background:linear-gradient(#622016f0,#1b090dfa);box-shadow:0 2px 7px #0009;color:#ffe2b0}
+#redDoor i{width:1.9em;height:1.9em;background:url('crest4.webp') center/cover;border-radius:50%;border:1px solid #ffac69}
+#redDoor.armed{background:linear-gradient(#de3922,#680b0b);box-shadow:0 0 10px #ff3519}
+#play.showdown #redDoor,#play.inFieldHunt #redDoor,.redBattle :is(#dailyDoor,#kingDoor,#fieldDoor,#guildCall,#cloudDoor){display:none!important}
+.redBattle #mission{border-color:#f04d2d;background:linear-gradient(90deg,#5a0e17eb,#220e15b8 72%,transparent)}
+.redBattle #task{color:#ffecaf}
+#panel .streetIntro .panorama{height:clamp(78px,13vh,132px)}
+#panel .streetIntro .rival img{width:28%;height:clamp(68px,12vh,108px);object-fit:contain}
+#panel .streetIntro .rival{margin-bottom:.5em}
+#panel .streetIntro .rival h2{margin:0}
+#panel .streetIntro .risk{margin:5px 0}
+#panel .boon{color:#ffdd83}
+.redLedger{display:flex;justify-content:space-evenly;text-align:center;gap:.2em;margin:.7em 0;color:#e3c2a1}
+.redLedger b{color:#ffda82;display:block;font:bold 1.6em Georgia}
+@media(max-aspect-ratio:11/10){#redDoor{bottom:calc(var(--bottom) + 16em);font-size:min(3.25vw,1.96vh);left:calc(var(--side) + 9.4em)}}
+@media(max-aspect-ratio:11/10) and (max-height:685px){#redDoor{bottom:calc(var(--bottom) + 14.65em)}}
+@media(min-aspect-ratio:11/10) and (max-height:600px){#redDoor{bottom:calc(var(--bottom) + 9.6em);left:calc(var(--side) + 9.4em)}}
+
+#controls #awaken{right:8.7em;bottom:14.17em;width:4.54em;height:4.54em;border:2px solid var(--rune);box-shadow:0 0 0 3px #624120,0 3px 8px #000}
+#controls #awaken.lit{box-shadow:0 0 0 2px #46261d,0 0 0 3px var(--rune),0 0 14px var(--rune)}
+#awaken.blessed span{color:#ffdd83}
+#awaken.blessed span{background:#451704e6;box-shadow:0 0 6px #ffae24;border:1px solid var(--rune);border-radius:.25em}
+#awaken span{color:var(--rune);font-weight:bold;bottom:-.9em}
+.showdown #awaken{display:none!important}
+#panel .artStrip,#panel .giftRow{align-items:center;display:flex;gap:.7em;text-align:left;background:linear-gradient(120deg,#221419,#1b141bdd),url('a/t0.webp') center/cover;padding:.48em .68em;color:var(--rune);border-left:3px solid var(--rune);margin:6px 0}
+#panel .artStrip img,#panel .giftRow img{border-radius:50%;height:44px;width:44px;border:1px solid var(--rune);box-shadow:0 0 9px #b47d4938}
+#panel .artStrip span,#panel .giftRow span{flex:1}
+#panel .artStrip small,#panel .giftRow small{display:block;font-size:.8em;color:#fceaca}
+#panel .artStrip em,#panel .giftRow em{font-size:.92em;font-style:normal;color:#ffd886}
+#panel .giftRow{width:100%;font-size:.88em;padding:.45em}
+#panel .giftRow img{border-radius:4px;background:#0b0708}
+#panel .pieceGift{background:#140f14ae;border-left:2px solid var(--rune);color:var(--rune);font-size:.96em;padding:.6em .5em;text-align:left;margin-bottom:.42em}
+.artStage{position:relative;overflow:hidden;background:linear-gradient(#150d21a1,#15111a42 60%,#0d0714a0),url('a/t0.webp') center/cover;border:1px solid #a47643;box-shadow:inset 0 0 24px #130c12}
+#artPreview{width:100%;height:auto;display:block;pointer-events:none}
+.artStage span{position:absolute;top:.4em;left:.4em;padding:.24em .5em;background:#13090bda;color:var(--rune);font-size:.84em}
+.artBar{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:.52em 0}
+#panel .artBar button{font-size:clamp(11px,2.9vw,15px);padding:.36em .12em .24em;color:#e7c59a;display:grid;justify-items:center;gap:.23em}
+#panel .artBar button.chosen{border-color:var(--rune);color:var(--rune);background:#1b131e;box-shadow:inset 0 0 0 1px var(--rune)}
+.artBar img{width:85%;max-width:56px;aspect-ratio:1;border-radius:50%}
+#panel .armory h2{color:var(--rune);margin-bottom:4px}
+.armSub{color:#ffdf9f;font-size:.91em;letter-spacing:.06em;margin:1em 0 .65em}
+@media(orientation:landscape) and (max-height:520px){
+ #artPreview{max-height:44vh;object-fit:contain}
+ #controls #awaken{right:14.29em;bottom:10.35em}
+ #panel .artBar button{font-size:12px}
+ .artBar img{width:38px}
+}

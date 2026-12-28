@@ -21,6 +21,8 @@ class Fellowship{
  constructor(g){
  this.g=g;this.s=g.s;this.data=companyData(g.s);this.list=[];this.war=null;this.duel=null;this.thinkBoss=0
  this.field()
+ // The offline worker never constructs a PvP encounter.
+ this.street=typeof StreetBattle==='undefined'?null:new StreetBattle(this)
  }
  get clan(){return this.data.guild}
  get rank(){return Math.min(4,Math.floor((this.data.marks[this.clan]||0)/100))}
@@ -65,14 +67,14 @@ class Fellowship{
  }
  }
  join(i){
- if(this.war||this.duel||this.g.contest)return
+ if(this.street?.battle||this.war||this.duel||this.g.contest)return
  this.data.guild=i
  for(let v of this.list)v.guild=i===3&&v.id%4===1?3:v.id%3
  this.log(i<0?'已離開行會':'加入 '+guildTag(this.s,i))
  }
  invite(i){
  const team=this.data.team
- if(this.duel||this.war||this.g.contest||!this.list[i])return
+ if(this.street?.battle||this.duel||this.war||this.g.contest||!this.list[i])return
  if(team.includes(i))team.splice(team.indexOf(i),1)
  else if(team.length<4)team.push(i)
  this.sync()
@@ -87,7 +89,7 @@ class Fellowship{
  if(v)this.invite(v.id)
  }
  }
- eligible(v){return v&&!this.g.contest&&!this.g.s.raid&&!v.side&&!this.war&&!this.duel&&!v.dead&&v.guild!==this.clan&&!this.g.stun&&!this.g.wait}
+ eligible(v){return v&&!this.street?.battle&&!this.g.contest&&!this.g.s.raid&&!v.side&&!this.war&&!this.duel&&!v.dead&&v.guild!==this.clan&&!this.g.stun&&!this.g.wait}
  parcel(id){return this.data.spoils[this.s.job+':'+id]}
  recoverParcel(v){
   const key=this.s.job+':'+v.id,parcel=this.data.spoils[key]
@@ -97,6 +99,19 @@ class Fellowship{
   this.log('從 '+v.name+' 手上奪回 '+parcel.boss+' 嘅 '+parcel.items.length+' 件裝備')
   return parcel.items
  }
+ recoverClaim(v,slot){
+  const claim=this.data.claims[v.id],g=this.g
+  if(!claim)return []
+  const prizes=[]
+  delete this.data.claims[v.id]
+  for(let i=0;i<2;i++){
+   const rank=claim.tier+4+i
+   const extra={job:this.s.job,set:claim.set,grade:5,slot:(slot+1+(claim.slot+i)%5)%6,rank,mod:(i+v.id)%6,power:Math.round((rank*8+30)*1.48)}
+   const token={x:v.x+(i?1:-1)*.73,y:v.y+.35,age:0,g:extra,gold:0,xp:0,jade:0,pk:true,name:itemLabel(extra)}
+   prizes.push(extra);g.collect(token);token.claimed=true;g.pickups.push(token)
+  }
+  return prizes
+ }
  // Open PK and formal duels share the same recoverable equipment ledger.
  loseTo(v){
   const a=this.s.equipped.filter(Boolean)
@@ -104,7 +119,7 @@ class Fellowship{
   const gear=choose(a),index=itemId(gear)
   this.s.equipped[gear.slot]=null
   const copy=this.s.library[index]
-  if(copy&&copy.power===gear.power&&copy.mod===gear.mod)delete this.s.library[index]
+  if(sameEquipment(copy,gear))delete this.s.library[index]
   this.data.loot.push({job:this.s.job,id:v.id,gear})
   this.g.rerate()
   return gear
@@ -113,11 +128,12 @@ class Fellowship{
  // of the combatants in the ring. A page reload always resumes on the field.
  ringReady(){
   let g=this.g
-  return !(this.war||this.duel||g.contest||g.expedition||g.stun||g.wait)
+  return !(this.street?.battle||this.war||this.duel||g.contest||g.expedition||g.stun||g.wait)
  }
  ringStart(next=false){
   const g=this.g
   if(!this.ringReady()||next&&!this.purse)return false
+  this.street?.clear()
   const round=next?this.purse.round+1:1
   if(round>RingFoes.length)return false
   const hp=next?Math.min(1,this.purse.hp+.28):1
@@ -181,6 +197,7 @@ class Fellowship{
  }
  startPK(v){
  if(!this.eligible(v))return false
+ this.street?.clear()
  const g=this.g
  g.cancel();g.walls=[];g.zones=[];g.guard=0
  this.duel={v,seconds:90,mobs:g.mobs}
@@ -213,16 +230,8 @@ class Fellowship{
  const packet={x:v.x,y:v.y,age:0,g:item,gold:800,xp:100,jade:10,pk:true,name:itemLabel(item)}
  g.emit('peerDown',v);prizes.push(item);g.collect(packet);packet.claimed=true;g.pickups.push(packet)
  note='擊敗 '+v.name+'，爆出 '+Qual[item.grade]+'・'+itemLabel(item)
- const claim=D.claims[v.id]
- if(claim){
- for(let i=0;i<2;i++){
- let rank=claim.tier+4+i
- let extra={job:this.s.job,set:claim.set,grade:5,slot:(slot+1+(claim.slot+i)%5)%6,rank,mod:(i+v.id)%6,power:Math.round((rank*8+30)*1.48)}
- let token={x:v.x+(i?1:-1)*.73,y:v.y+.35,age:0,g:extra,gold:0,xp:0,jade:0,pk:true,name:itemLabel(extra)}
- prizes.push(extra);g.collect(token);token.claimed=true;g.pickups.push(token)
- }
- delete D.claims[v.id];note+='，奪回 '+claim.boss+' 嘅兩件至尊裝備'
- }
+ const claims=this.recoverClaim(v,slot)
+ if(claims.length){prizes.push(...claims);note+='，奪回兩件至尊裝備'}
  const parcel=this.recoverParcel(v)
  if(parcel.length){prizes.push(...parcel);note+='，奪回 '+parcel.length+' 件野外戰利品'}
  const stolen=D.loot.findIndex(l=>l.id===v.id&&l.job===this.s.job)
@@ -415,15 +424,17 @@ class Fellowship{
  const g=this.g
  if(this.duel&&(this.duel.seconds-=dt)<=0)return this.finishPK(false,true)
  if(this.war)return this.battle(dt)
+ if(this.street?.red)this.street.tick(dt)
  this.thinkBoss+=dt
  if(!this.duel)this.spread(dt)
  for(let v of this.list){
  if(!v.side&&g.s.raid&&!v.invader)continue
- if(v.dead){v.dead=Math.max(0,v.dead-dt);continue}
+ if(v.dead){if(!v.street)v.dead=Math.max(0,v.dead-dt);continue}
  v.attack-=dt;v.think-=dt;v.patrol-=dt;v.cast-=dt
  v.attacking=Math.max(0,v.attacking-dt);v.flash=Math.max(0,v.flash-dt)
  if(v.stopped>0&&!this.duel?.tell){v.stopped-=dt;continue}
- if(g.contest&&(v.invader||v.side===1))g.contest.act(v,dt)
+ if(v.street)this.street.act(v,dt)
+ else if(g.contest&&(v.invader||v.side===1))g.contest.act(v,dt)
  else if(v.outpost&&!v.side&&!this.duel)outpostStep(g,v,dt)
  else if(v.side===-1)this.duelAI(v,dt)
  else if(!this.duel){
@@ -461,7 +472,8 @@ class Fellowship{
  siege(difficulty=0,defend=false){
  if(this.g.contest)return false
  const g=this.g,s=this.s,D=this.data
- if(this.clan<0||this.duel||this.war||g.stun||g.wait||defend&&D.owner!==this.clan)return false
+ if(this.street?.battle||this.clan<0||this.duel||this.war||g.stun||g.wait||defend&&D.owner!==this.clan)return false
+ this.street?.clear()
  difficulty=clamp(difficulty,0,2)
  for(let o of g.pickups)g.collect(o)
  g.cancel()
@@ -570,6 +582,7 @@ class Fellowship{
   return true
  }
  takeDown(m,personal=false){
+ if(m.street)return this.street.down(m,personal)
  const w=this.war,g=this.g
  if(!w){if(this.duel?.v===m)this.finishPK(true);return}
  if(m.dead)return

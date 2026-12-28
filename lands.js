@@ -284,19 +284,21 @@ function learnPoint(s,i){
 function autoSpend(s,all=false){
  const plan=growthPlan(s)
  if(!s.chosen||!all&&!plan.forge&&!plan.study)return null
+ // Don't auto-spend the ransom while a gear recovery is pending.
+ const reserve=Math.max(plan.reserve,!all&&s.company?.loot?.some(o=>o.job===s.job)?500:0)
  const oldGold=s.gold,oldJade=s.jade
  let forged=0,trained=0
  for(let steps=0;steps<1024;steps++){
   let used=false
   if(plan.forge||all){
    const pick=nextSmith(s)
-   if(pick&&s.gold-plan.reserve>=pick.gold&&s.jade>=pick.jade){
+   if(pick&&s.gold-reserve>=pick.gold&&s.jade>=pick.jade){
     s.forge[pick.i]++;s.jade-=pick.jade;s.gold-=pick.gold;forged++;used=true
    }
   }
   if(plan.study||all){
    const lesson=nextTraining(s)
-   if(lesson.free&&s.gold-plan.reserve>=lesson.gold&&learnPoint(s,lesson.i)){
+   if(lesson.free&&s.gold-reserve>=lesson.gold&&learnPoint(s,lesson.i)){
     trained++;used=true
    }
   }

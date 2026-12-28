@@ -7,15 +7,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="赤月斬魂"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="face.webp">
-<title>赤月斬魂 · V16</title>
-<link rel="stylesheet" href="realm.css?v=16">
-<link rel="stylesheet" href="crown.css?v=16">
-<link rel="stylesheet" href="field-hunt.css?v=16">
-<link rel="stylesheet" href="outlands.css?v=16">
-<link rel="stylesheet" href="guide.css?v=16">
-<link rel="stylesheet" href="save-desk.css?v=16">
-<link rel="stylesheet" href="battle-screen.css?v=16">
-<link rel="stylesheet" href="combat.css?v=16">
+<title>赤月斬魂 · V17</title>
+<link rel="stylesheet" href="realm.css?v=17">
+<link rel="stylesheet" href="crown.css?v=17">
+<link rel="stylesheet" href="field-hunt.css?v=17">
+<link rel="stylesheet" href="outlands.css?v=17">
+<link rel="stylesheet" href="guide.css?v=17">
+<link rel="stylesheet" href="save-desk.css?v=17">
+<link rel="stylesheet" href="battle-screen.css?v=17">
+<link rel="stylesheet" href="combat.css?v=17">
 </head>
 <body>
 <main id="play">
@@ -61,12 +61,14 @@
 <section id="shortcuts"><button data-op="guild"><i style="background-image:url(crest3.webp)"></i>行會</button><button data-op="atlas"><i style="background-image:url(ui1.webp)"></i>世界</button><button data-op="raids"><i style="background-image:url(ui5.webp)"></i>副本</button><button data-op="gear"><i style="background-image:url(ui0.webp)"></i>神裝</button><button data-op="bestiary"><i style="background-image:url(book.webp)"></i>圖鑑</button><button data-op="growth"><i style="background-image:url(ui2.webp)"></i>升級</button><button data-op="pet"><i style="background-image:url(a/n6.webp)"></i>靈獸</button></section>
 <div id="feed"></div><div id="toast" role="status"></div>
 <div id="joystick"><div id="knob"></div></div>
+<button id="redDoor" data-op="red" hidden><i></i><span id="redLabel">開紅</span></button>
 <button id="auto" data-op="auto"><i>戰</i><span>自動掛機</span></button>
 <section id="controls">
 <button class="skill" id="hit" data-s="0"><i></i><span>普攻</span></button>
 <button class="skill" id="shield" data-s="1"><i></i><span>護體</span></button>
 <button class="skill" id="light" data-s="2"><i></i><span>落雷</span></button>
 <button class="skill" id="ult" data-s="3"><i></i><span>斬魂</span></button>
+<button class="skill" id="awaken" aria-label="神裝戰技" hidden><i></i><span>戰技</span></button>
 <button class="skill" id="dash" data-s="4"><i></i><span>瞬步</span></button>
 </section>
 <div id="trialReadout" hidden></div>
@@ -74,7 +76,7 @@
 <div id="shade" hidden><article id="panel"></article></div>
 <div id="splash"><h1>赤月斬魂</h1><span>戰 士　法 師　道 士</span><div><i id="loaded"></i></div><small>正在開啟赤月大陸</small></div>
 </main>
-<script src="battle-screen.js?v=16"></script>
+<script src="battle-screen.js?v=17"></script>
 <input id="saveFile" type="file" accept=".json,application/json" hidden>
 <section id="tabLock" role="dialog" aria-modal="true" hidden>
  <div><h2>遊戲喺另一個視窗開緊</h2><p id="rescueNote">呢個視窗已暫停，避免蓋過最新存檔。可以先匯出呢一頁嘅進度。</p>
@@ -82,13 +84,15 @@
  <button id="saveRescue">匯出呢頁嘅備份</button></div>
 </section>
 <audio loop id="music" preload="none" src="battle.mp3"></audio>
-<script src="lands.js?v=16"></script><script src="clans.js?v=16"></script><script src="field.js?v=16"></script><script src="hunt.js?v=16"></script><script src="scenery.js?v=16"></script><script src="paint.js?v=16"></script>
-<script src="clan-ui.js?v=16"></script><script src="fitting.js?v=16"></script>
-<script src="challenge.js?v=16"></script><script src="crown-paint.js?v=16"></script><script src="crown-ui.js?v=16"></script>
-<script src="world-kings.js?v=16"></script><script src="guild-rally.js?v=16"></script><script src="field-kings.js?v=16"></script><script src="king-skills.js?v=16"></script><script src="field-effects.js?v=16"></script><script src="field-ui.js?v=16"></script>
-<script src="war-board.js?v=16"></script>
-<script src="outlands.js?v=16"></script><script src="outland-ui.js?v=16"></script>
-<script src="guide.js?v=16"></script>
-<script src="vendor/qrcode.js?v=16"></script><script src="archive.js?v=16"></script><script src="save-desk.js?v=16"></script>
-<script src="drill.js?v=16"></script><script src="play.js?v=16"></script>
+<script src="lands.js?v=17"></script><script src="clans.js?v=17"></script><script src="field.js?v=17"></script><script src="hunt.js?v=17"></script><script src="scenery.js?v=17"></script><script src="paint.js?v=17"></script>
+<script src="clan-ui.js?v=17"></script><script src="fitting.js?v=17"></script>
+<script src="challenge.js?v=17"></script><script src="crown-paint.js?v=17"></script><script src="crown-ui.js?v=17"></script>
+<script src="world-kings.js?v=17"></script><script src="guild-rally.js?v=17"></script><script src="field-kings.js?v=17"></script><script src="king-skills.js?v=17"></script><script src="field-effects.js?v=17"></script><script src="field-ui.js?v=17"></script>
+<script src="war-board.js?v=17"></script>
+<script src="outlands.js?v=17"></script><script src="outland-ui.js?v=17"></script>
+<script src="guide.js?v=17"></script>
+<script src="vendor/qrcode.js?v=17"></script><script src="archive.js?v=17"></script><script src="save-desk.js?v=17"></script>
+<script src="divine-fx.js?v=17"></script><script src="armory.js?v=17"></script>
+<script src="street.js?v=17"></script><script src="red-ui.js?v=17"></script>
+<script src="drill.js?v=17"></script><script src="play.js?v=17"></script>
 </body></html>

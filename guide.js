@@ -21,6 +21,7 @@ function showGrowth(note=''){
  }).join('')
  open('自動升級','<div class="growthFunds">'+job.name+'　Lv.'+S.level+'　·　'+fmt(S.gold)+' 金幣　'+fmt(S.jade)+' 靈玉</div>'+
  (note?'<small class="block good" role="status">'+note+'</small>':'')+
+ (S.company?.loot?.some(o=>o.job===S.job)?'<small class="block good">有失裝未贖回，自動升級會預留最少 500 金幣。手動消費照常。</small>':'')+
  switcher('growForge','自動鍛造',a.forge)+
  '<small class="block">'+(f?'優先升最低部位 · '+job.parts[f.i]+' +'+S.forge[f.i]+' → +'+(S.forge[f.i]+1)+'<br>需要 '+fmt(f.gold)+' 金幣、'+fmt(f.jade)+' 靈玉':'穿上裝備後可以鍛造，換裝保留等級')+'</small>'+
  '<div class="forgeList">'+job.parts.map((n,i)=>button('forgeSlot:'+i,n+' +'+S.forge[i],'')).join('')+'</div>'+
