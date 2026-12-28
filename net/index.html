@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-HK"><head>
+<meta charset="utf-8"><title>赤月斬魂 · 同行江湖</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="net/world.css"></head>
+<body>
+<main id="stage" hidden>
+<canvas id="field"></canvas>
+<header><b id="area">赤月河谷</b><span id="status"></span></header>
+<nav><button id="panel">江湖</button><button id="talk">傳音</button></nav>
+<div id="feed"></div><p id="note"></p>
+<canvas id="pad" width="280" height="280" aria-label="方向搖桿"></canvas>
+<button id="guard">格擋</button><button id="skill">烈火</button><button id="attack">斬</button>
+</main>
+<section id="gate">
+<div class="card">
+<small>赤 月 斬 魂　／　封 測</small><h1>同行江湖</h1>
+<form id="login">
+<input id="code" type="password" placeholder="本機測試碼" maxlength="80" autocomplete="off" required>
+<div id="creation"><input id="name" placeholder="江湖名號（2 至 10 字）" maxlength="10">
+<div class="jobs">
+<button type="button" data-job="0" class="selected"><img src="hero0.webp">戰士</button>
+<button type="button" data-job="1"><img src="hero3.webp">法師</button>
+<button type="button" data-job="2"><img src="hero6.webp">道士</button></div></div>
+<p id="hint"></p>
+<button class="primary" id="join">踏入江湖</button></form>
+<details><summary>測試私隱及存檔</summary>
+<p>只供本機測試。訪客憑證留在此瀏覽器，角色進度、封鎖及舉報資料存於本機伺服器。聊天只在同地圖即時傳送，舉報會保存對方最近一句訊息。唔好輸入真名或聯絡資料。可以喺江湖選單刪除帳號，備份另計。單機裝備與進度分開保存。</p></details>
+</div></section>
+<dialog id="modal"><button class="dismiss" id="back">×</button><h2 id="title"></h2><div id="body"></div></dialog>
+<script type="module" src="net/client.mjs"></script></body></html>

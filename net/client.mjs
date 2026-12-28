@@ -1,0 +1,169 @@
+const $=id=>document.getElementById(id),canvas=$('field'),ctx=canvas.getContext('2d'),pad=$('pad'),stick=pad.getContext('2d')
+const storage='moon-guest-v1'
+let token=localStorage[storage],socket,id,job=0,seq=0,dx=0,dy=0,held=false,paused=false
+let frame,bag={},maps=[],me,selected=0,stamp=0,w,h,u,last=0,controls=[],effects=[],chat=[],noteTimer
+const send=(kind,body={})=>{if(socket?.readyState===1)socket.send(JSON.stringify({kind,...body}))}
+function note(text){$('note').textContent=text;clearTimeout(noteTimer);noteTimer=setTimeout(()=>$('note').textContent='',2600)}
+function connect(){
+ const ws=socket=new WebSocket('ws://'+location.host+'/world')
+ ws.onopen=()=>send('login',{code:$('code').value,token,name:$('name').value,job})
+ ws.onmessage=({data})=>{
+  const a=JSON.parse(data)
+  if(a.kind==='welcome'){
+   id=a.id;token=localStorage[storage]=a.token;maps=a.maps
+   $('gate').hidden=true;$('stage').hidden=false
+   note(a.away?'離線收益　+'+a.away+' 金':'已連線 · 點選玩家或推動搖桿')
+  }
+  if(a.kind==='frame'){
+   const old=me
+   frame=a;me=a.players.find(p=>p.id===id);stamp=performance.now()
+   if(!me)return
+   if(old&&Math.hypot(old.px-me.x,old.py-me.y)<1){
+    me.px=old.px;me.py=old.py
+   }else{me.px=me.x;me.py=me.y}
+   $('area').textContent=maps[a.map]+' · '+a.players.length+' 人'
+   $('skill').textContent=me.cd?(me.cd/20).toFixed(1):['烈火','炎爆','召靈'][me.job]
+   $('status').textContent='氣血 '+me.hp+'　金 '+(bag.coins||0)+'　斬 '+(bag.kills||0)
+  }else if(a.kind==='bag')bag=a
+  else if(a.kind==='note')note(a.text)
+  else if(a.kind==='chat'){chat.push(a.name+'　'+a.text);$('feed').textContent=chat.slice(-3).join('\n')}
+  else if(a.kind==='fx')effects.push({...a,born:performance.now()})
+  else if(a.kind==='deleted'){delete localStorage[storage];location.reload()}
+  else if(a.kind==='denied'){
+   $('hint').textContent='測試碼、名號或訪客記錄有誤'
+   $('gate').hidden=false
+  }
+ }
+ ws.onclose=e=>{
+  if(socket!==ws)return
+  $('join').disabled=false
+  if(e.code===4003)return
+  if(e.code===4001){$('gate').hidden=false;$('hint').textContent='角色已在另一頁登入';return}
+  note('連線中斷 · 正在重連');reset()
+  setTimeout(()=>{if(socket===ws)connect()},1500)
+ }
+}
+$('creation').hidden=!!token
+if(token)$('join').textContent='繼續旅程'
+for(const b of document.querySelectorAll('[data-job]'))b.onclick=()=>{
+ job=+b.dataset.job
+ document.querySelector('.selected')?.classList.remove('selected');b.classList.add('selected')
+}
+$('login').onsubmit=e=>{e.preventDefault();$('join').disabled=true;connect()}
+function move(){send('move',{x:dx,y:dy,seq:++seq})}
+function reset(){dx=dy=0;held=false;move()}
+let pointer
+function steer(e){
+ const r=pad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,n=Math.max(25,Math.hypot(x,y))
+ dx=x/n;dy=y/n;move()
+}
+pad.onpointerdown=e=>{pointer=e.pointerId;pad.setPointerCapture(pointer);steer(e)}
+pad.onpointermove=e=>{if(e.pointerId===pointer)steer(e)}
+pad.onlostpointercapture=()=>{pointer=null;dx=dy=0;move()}
+const attack=skill=>send('attack',{skill,id:selected})
+$('attack').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);held=true;attack(false)}
+$('attack').onlostpointercapture=()=>held=false
+$('guard').onpointerdown=()=>send('guard')
+$('skill').onpointerdown=()=>attack(true)
+document.addEventListener('gesturestart',e=>{if($('gate').hidden)e.preventDefault()},{passive:false})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()})
+setInterval(()=>{if(dx||dy)move();if(held)attack(false)},100)
+function dialog(name){
+ reset();$('title').textContent=name;$('body').replaceChildren()
+ if(!$('modal').open)$('modal').showModal()
+}
+function line(text,tag='p'){
+ const el=document.createElement(tag);el.textContent=text;$('body').append(el);return el
+}
+function button(text,fn){const b=line(text,'button');b.onclick=fn;return b}
+function action(text,kind,args={}){button(text,()=>{send(kind,args);$('modal').close()})}
+$('back').onclick=()=>$('modal').close()
+$('talk').onclick=()=>{
+ dialog('同圖傳音')
+ const a=line('','input');a.placeholder='輸入訊息';a.maxLength=60
+ const go=()=>{send('chat',{text:a.value});$('modal').close()}
+ button('傳送',go);a.onkeydown=e=>{if(e.key==='Enter')go()};a.focus()
+}
+function panel(){
+ dialog(me.name+' · '+maps[frame.map])
+ line('金幣 '+bag.coins+'　斬妖 '+bag.kills+'　氣血 '+me.hp)
+ for(const fn of controls)fn()
+ for(const p of frame.players)if(p.id!==id){
+  line(p.name+'　'+p.hp+' 氣血').className='group'
+  button('選取',()=>{selected=p.id;$('modal').close();note('目標 · '+p.name)})
+  action('封鎖','block',{id:p.id});action('舉報','report',{id:p.id})
+ }
+ button('刪除訪客帳號',()=>{
+  dialog('永久刪除？');line('本機多人角色及裝備將被刪除，單機存檔不受影響。')
+  action('確認刪除 '+me.name,'delete',{confirm:me.name})
+ })
+}
+$('panel').onclick=panel
+const images=new Map()
+function asset(file){
+ if(!images.has(file)){const img=new Image();img.src='/'+file+'.webp';images.set(file,img)}
+ const img=images.get(file)
+ return img.naturalWidth?img:null
+}
+const X=x=>w/2+(x-me.px)*u,Y=y=>h/2+(y-me.py)*u*.76
+function ring(c,x,y,r,color,line=2){
+ c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.lineWidth=line;c.strokeStyle=color;c.stroke()
+}
+function label(text,x,y,color='#fff2cd'){
+ ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#180d09';ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y)
+}
+function sprite(file,x,y,size){
+ const a=asset(file)
+ if(a)ctx.drawImage(a,x-size/2,y-size*.83,size,size*a.height/a.width)
+}
+function render(now){
+ requestAnimationFrame(render)
+ if(!me||!frame)return
+ const dt=Math.min(.05,(now-last)/1000);last=now
+ w=innerWidth;h=innerHeight;u=Math.max(36,Math.min(64,Math.min(w,h)/9))
+ const px=Math.min(2,devicePixelRatio)
+ if(canvas.width!==Math.round(w*px)||canvas.height!==Math.round(h*px)){canvas.width=Math.round(w*px);canvas.height=Math.round(h*px)}
+ ctx.setTransform(px,0,0,px,0,0)
+ const t=Math.min(.2,(now-stamp)/1000)
+ me.px+=dx*dt*4.6+(me.x+t*dx*4.6-me.px)*.18
+ me.py+=dy*dt*4.6+(me.y+t*dy*4.6-me.py)*.18
+ ctx.fillStyle='#171917';ctx.fillRect(0,0,w,h)
+ const tile=asset('a/t'+[1,0,3,6,2,4][frame.map%6])
+ if(tile)for(let x=0;x<32;x+=4)for(let y=0;y<22;y+=4)ctx.drawImage(tile,X(x),Y(y),u*4+1,u*3.04+1)
+ ctx.fillStyle='#0e161942';ctx.fillRect(0,0,w,h)
+ for(const o of frame.loot){ring(ctx,X(o.x),Y(o.y),8,'#f8bc3e',5);label('金',X(o.x),Y(o.y)+4)}
+ for(const m of frame.mobs)if(m.wind){
+  const x=X(m.target.x),y=Y(m.target.y),r=(m.boss?3.3:1.6)*u
+  ctx.fillStyle='#e8473844';ctx.beginPath();ctx.ellipse(x,y,r,.76*r,0,0,7);ctx.fill()
+  ctx.strokeStyle='#ff7651';ctx.lineWidth=2;ctx.stroke()
+  label('避開',x,y)
+ }
+ for(const a of [...frame.mobs,...frame.players].sort((a,b)=>a.y-b.y)){
+  const player=a.job!=null,x=X(a.px??a.x),y=Y(a.py??a.y),size=u*(player?1.64:a.boss?2.65:1.1)
+  if(x<-size||x>w+size||y<-size||y>h+size)continue
+  ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(x,y,size*.34,size*.105,0,0,7);ctx.fill()
+  if(a.guard||a===me||player&&a.id===selected)ring(ctx,x,y-size*.28,size*.5,a.guard?'#98efff':a===me?'#ffe68799':'#ff5441')
+  sprite(player?'hero'+(a.job*3+Math.min(2,a.rank||0)):a.boss?'b'+frame.map:'a/m'+((a.id%3+frame.map*3)%36),x,y+Math.sin(now*.006+a.id)*1.6,size)
+  if(player||a.boss)label(a.name||'赤月領主',x,y-size*.9-8,a.red?'#ff6f55':a===me?'#ffdc7c':'#d3edff')
+  ctx.fillStyle='#291514';ctx.fillRect(x-22,y-size*.9,44,4);ctx.fillStyle=player?'#60e9b9':'#f54936';ctx.fillRect(x-22,y-size*.9,44*a.hp/(a.max||500),4)
+ }
+ effects=effects.filter(a=>now-a.born<480)
+ for(const a of effects){
+  const x=X(a.x),y=Y(a.y),q=(now-a.born)/480
+  ctx.globalAlpha=1-q;ctx.lineWidth=6;ctx.beginPath()
+  ctx.arc(x,y-u*.45,u*(.35+q)*(a.fx==='skill'?2:1),q*4,q*4+(a.fx==='hit'?2.9:6.28))
+  ctx.strokeStyle=a.fx==='impact'?'#f64523':a.fx==='guard'?'#80e8ff':'#ffca62';ctx.stroke()
+  if(a.d)label('-'+a.d,x,y-u*(1+q),'#ffdc6f')
+ }
+ ctx.globalAlpha=1
+ stick.clearRect(0,0,280,280)
+ for(const r of [132,116])ring(stick,140,140,r,'#ffe8ab88',3)
+ stick.beginPath();stick.arc(140+dx*62,140+dy*62,53,0,7);stick.fillStyle='#1b1414c9';stick.fill();stick.stroke()
+}
+canvas.onpointerdown=e=>{
+ if(!me)return
+ const t=frame.players.find(p=>p!==me&&Math.hypot(X(p.x)-e.clientX,Y(p.y)-e.clientY-u*.5)<u)
+ selected=t?.id||0
+ if(t)note('目標 · '+t.name)
+}
+requestAnimationFrame(render)
