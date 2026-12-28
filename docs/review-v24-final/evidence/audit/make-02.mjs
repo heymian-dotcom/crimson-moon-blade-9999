@@ -145,6 +145,8 @@ ROAD_TO_V24 第 3 節規定每版必須符合。以 V24 整體判斷。
 - 主要驗收標準：[ROAD_TO_V24.md](../ROAD_TO_V24.md) 第 2 節各版「內容」及「驗收」。
 - 詳細規格：[GAME_DESIGN_V2](../review-v17/GAME_DESIGN_V2.md)、[EQUIPMENT_V2](../review-v17/EQUIPMENT_V2.md)、[PVP_GUILD_V2](../review-v17/PVP_GUILD_V2.md)、[ECONOMY_BALANCE](../review-v17/ECONOMY_BALANCE.md)、[MMO_ARCHITECTURE](../review-v17/MMO_ARCHITECTURE.md)、[DEVELOPMENT_ROADMAP](../review-v17/DEVELOPMENT_ROADMAP.md)。
 - 開發者聲稱：[RELEASE_LOG](../RELEASE_LOG.md)、[REVIEW_V24](../REVIEW_V24.md)。只作為待驗證的聲稱，沒有當作證據。
+- 開發者改動清單：[changes.json](../review-v24/changes.json) 十四版、261 個檔案項目，逐版與 \`git diff\` 比較，沒有漏寫或多寫（\`74-changes-json.mjs\`）。清單只證明改過哪些檔案，不證明功能完成。
+- 舊版總評：[V17 FINAL_REVIEW](../review-v17/FINAL_REVIEW.md)，用來比較 V17 當時指出的弱點現時改善了多少。
 - 舊問題：[V17 BUG_REPORT](../review-v17/BUG_REPORT.md) 25 項，重新檢查結果在 [03_BUG_REPORT.md](03_BUG_REPORT.md) 第 5 節。
 - 36 件神器、24 種詞綴、24 隻首領在總表只各佔一兩項，逐件逐隻結果在 [06](06_EQUIPMENT_AND_ECONOMY.md) 及 [07](07_BOSS_AND_WORLD.md)。
 - V18.0 已有的 72 張地圖及圖鑑有重新測試，但不是新內容，所以不計分。
