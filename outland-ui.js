@@ -140,7 +140,7 @@ function bookAction(k,i,z){
   case 'wearRelic':if(S.library[i]){equip(S.library[i]);showRelic(i,S.job)}break
   case 'wearSuit':
    if(relicSlots.every(n=>S.library[i*6+n])){
-    S.equipped=relicSlots.map(n=>S.library[i*6+n])
+    for(const n of relicSlots)swapIn(S,S.library[i*6+n])
     G.rerate();preload();sound('block');gear()
    }
    break

@@ -253,9 +253,11 @@ class Fellowship{
  if(!free)s.gold-=500
  this.data.loot.splice(index,1)
  let m=v.gear,i=itemId(m)
- if(!s.library[i]||s.library[i].power<m.power)s.library[i]=m
+ const previous=s.library[i]
+ if(!previous||previous.power<m.power)s.library[i]=m
  if(!s.equipped[m.slot])s.equipped[m.slot]=m
- else{s.bag.unshift(m);if(s.bag.length>40)s.gold+=s.bag.pop().power}
+ else s.bag.unshift(m)
+ letGo(s,previous)
  this.g.rerate();this.log('取回 '+itemLabel(m))
  }
  walk(v,p,range,dt,speed){

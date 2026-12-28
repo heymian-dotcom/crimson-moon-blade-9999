@@ -55,12 +55,35 @@ const canSweepGate=(kit,gate)=>canSweep(kit,bossNeed(gate.n,gate.d,gate.h))
 const cost=l=>80+l*16
 const itemId=g=>g.set*6+g.slot
 const sameEquipment=(a,b)=>!!a&&!!b&&['set','slot','power','rank','grade','mod','sigil'].every(k=>a[k]===b[k])
-// The normal library has one copy per set and slot. Keep displaced PK rolls
-// with a different skill accessible in the same inventory as other trophies.
-function saveVariant(s,old){
- if(old?.sigil==null||sameEquipment(s.library[itemId(old)],old)||s.bag.some(v=>sameEquipment(v,old)))return
- s.bag.unshift(old)
- if(s.bag.length>40)s.gold+=s.bag.pop().power
+// An item leaves the save only by being sold for gold, and a locked item never does.
+const owns=(s,g)=>[...s.equipped,...s.bag,...Object.values(s.library)].some(v=>sameEquipment(v,g))
+const cheaper=(a,b)=>a.grade-b.grade||(a.sigil!=null)-(b.sigil!=null)||a.power-b.power
+// Loot. The bag holds 40: above that the lowest grade is sold first, on a tie a piece
+// without an art, then the weakest. Two at most, so a bag above 40 shrinks slowly.
+// Every open-PK drop carries an art, so arts cannot be exempt: the save would never stop growing.
+function stash(s,g){
+ if(s.bag.some(v=>sameEquipment(v,g))){s.gold+=g.power;return}
+ s.bag.unshift(g)
+ for(let n=0;n<2&&s.bag.length>40;n++){
+  const spare=s.bag.filter(v=>!v.lock)
+  if(!spare.length)return
+  const worst=spare.reduce((a,b)=>cheaper(b,a)<=0?b:a)
+  s.bag.splice(s.bag.indexOf(worst),1);s.gold+=worst.power
+ }
+}
+// Replaced by the game itself: a locked piece or an art goes to the bag as loot, the rest become gold.
+function letGo(s,g){
+ if(!g||owns(s,g))return
+ if(g.lock||g.sigil!=null)stash(s,g);else s.gold+=g.power
+}
+// Replaced by the player: the old piece always goes back to the bag, even a full one.
+function swapIn(s,g){
+ const old=s.equipped[g.slot]
+ if(sameEquipment(g,old))return
+ const i=s.bag.findIndex(v=>sameEquipment(v,g))
+ if(i>=0)s.bag.splice(i,1)
+ s.equipped[g.slot]=g
+ if(old&&!owns(s,old))s.bag.unshift(old)
 }
 const itemLabel=g=>gearTitle(g)+'・'+Masks[g.mod]
 const gearImg=g=>g.set<6?'a/g'+((g.job||0)*36+itemId(g)):
@@ -1096,16 +1119,16 @@ class Adventure{
  soul[g.slot]+=g.grade+1
  const next=soulRank(soul[g.slot]),up=next>prev
  const previous=s.library[id]
- if(!previous||previous.power<g.power){
-  s.library[id]=g
-  if(!sameEquipment(old,previous))saveVariant(s,previous)
- }
- if(s.wear&&(!old||old.power<g.power)){
- saveVariant(s,old)
- s.equipped[g.slot]=g;this.rerate();this.emit('loot',{g,wear:true,increase:this.resolve-before})
+ const better=!previous||previous.power<g.power,wear=s.wear&&(!old||old.power<g.power)
+ if(better)s.library[id]=g
+ if(wear)s.equipped[g.slot]=g
+ if(better)letGo(s,previous)
+ if(wear&&!sameEquipment(old,previous))letGo(s,old)
+ if(wear){
+ this.rerate();this.emit('loot',{g,wear:true,increase:this.resolve-before})
  }else{
  this.rerate()
- if(!s.wear||o.pk||o.trophy){s.bag.unshift(g);if(s.bag.length>40){const gone=s.bag.pop();s.gold+=gone.power}}
+ if(!s.wear||o.pk||o.trophy)stash(s,g)
  else{s.gold+=g.power;s.jade+=g.grade>=3?2:0}
  if(g.grade>=4)this.emit('loot',{g,wear:false,stored:!s.wear||o.pk||o.trophy})
  }

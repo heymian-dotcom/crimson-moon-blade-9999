@@ -107,11 +107,10 @@ function fieldFront(v,f){
   const x=q.x,y=q.y-u*.86-(1-p*p)*3.77*u
   v.light(x,y,1.62*u,'#ffcb68')
   z.projectile(5,x,y,3.7*u,Math.PI/2,.97)
-  ctx.strokeStyle='#fff1be';ctx.lineWidth=1.65;ctx.shadowBlur=6;ctx.shadowColor='#f29cff'
   for(let n=0;n<3;n++){
    ctx.beginPath();ctx.moveTo(x,y)
    for(let j=1;j<13;j++)ctx.lineTo(x+u*(Math.sin(n*3+g.clock*13+j*9)*.33+(n-1)*j*.034),y-j*u*.76)
-   ctx.stroke()
+   for(const [w,color] of [[7,'#f29cff48'],[1.65,'#fff1be']]){ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke()}
   }
  }else if(c.k==='claw'&&p>0){
   ctx.translate(o.x,o.y-.5*u);ctx.scale(u,v.v);ctx.rotate(sweepAngle(c,p))

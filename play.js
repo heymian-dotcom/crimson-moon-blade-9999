@@ -1,7 +1,9 @@
 'use strict'
 const $=id=>document.getElementById(id),el=(id,v)=>{if($(id).textContent!==String(v))$(id).textContent=v},html=(id,v)=>$(id).innerHTML=v
 const fmt=n=>Math.floor(n).toLocaleString('en-US'),key='crimson-six-v2',duration=t=>Math.floor(t/3600)+' 時 '+Math.floor(t%3600/60)+' 分'
-let storeOK=true
+let storeOK=true,broken=false,durable=false,owed=null
+// A home-screen web app on iOS keeps its own storage, apart from Safari.
+const standalone=navigator.standalone===true||!!window.matchMedia?.('(display-mode: standalone)').matches
 if(!drill)SaveDesk.init(key)
 function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{storeOK=false;return null}}
 function loadHero(){
@@ -46,12 +48,14 @@ function snapshot(){
  if(G.contest)saveLord(G.contest)
  S.pendingDrops=G.pickups.map(o=>({...o}))
  S.pos=G.social.war?.returnPos||G.social.duel?.returnPos||{seed:G.land.seed,x:G.hero.x,y:G.hero.y}
- S.away={time:Date.now(),mode:menu&&menu!=='vault'||crownFight||G.contest||G.hunting||G.social.war||G.social.duel?0:G.idleMode}
+ const manual=crownFight||G.contest||G.hunting||G.social.war||G.social.duel||G.social.street?.red
+ S.away=owed?{...owed}:{time:Date.now(),mode:manual?0:G.idleMode}
  return JSON.stringify(G.expedition?{...S,...G.expedition.home}:S)
 }
 function save(urgent=false){
- if(drill||!S.chosen||settling||['away','working','vault'].includes(menu)||!SaveDesk.ownsTab())return
+ if(broken||drill||!S.chosen||settling||['away','working','vault'].includes(menu)||!SaveDesk.ownsTab())return
  SaveDesk.persist(snapshot(),urgent)
+ if(!durable){durable=true;navigator.storage?.persist?.().catch(()=>{})}
 }
 function initSound(){
  if(S.muted||document.hidden)return
@@ -144,7 +148,9 @@ function push(k,z){
  case 'message':toast(z);break
  case 'loot':
  line((z.wear?'穿戴 ':z.stored?'拾取 ':'回收 ')+Qual[z.g.grade]+'・'+itemLabel(z.g)+(z.increase?'　神裝值 +'+z.increase:''),Colors[z.g.grade])
- if(z.wear&&z.g.slot===0)preload();if(z.wear||z.g.grade===5)sound('loot');break
+ if(z.wear&&z.g.slot===0)preload();if(z.wear||z.g.grade===5)sound('loot')
+ if(S.bag.length>=40&&!S.bagHint){S.bagHint=true;toast('行囊已滿，之後會自動回收品階最低嗰件。想留低就去行囊上鎖',6)}
+ break
  case 'level':line('突破至 Lv.'+z,'#82ffd8');sound(k);break
  case 'cut':case 'block':case 'lightning':case 'ultimate':case 'dash':sound(k);break
  case 'clear':if(crownFight)break;stockRoamer(G);save();if(!G.auto)victory();else line('已通關 '+z+'　靈玉 +60');break
@@ -270,7 +276,8 @@ function close(){
  if(menu==='vault')SaveDesk.dismiss()
  if(!S.chosen){classScreen();return}
  showcase=null;stage=null;$('shade').classList.remove('outlands','journal','vault');$('shade').classList.toggle('fitting',false);$('shade').classList.toggle('royal',false)
- $('shade').classList.toggle('choose',false);menu='';$('shade').hidden=true;last=performance.now();hud(0);save()
+ $('shade').classList.toggle('choose',false);menu='';$('shade').hidden=true;last=performance.now();hud(0)
+ if(owed)resume();else save()
 }
 const button=(op,name,cl='wide')=>'<button data-op="'+op+'" class="'+cl+'">'+name+'</button>'
 const main=(op,name)=>button(op,name,'wide main')
@@ -283,10 +290,10 @@ function classScreen(id=S.job,skill=id?2:0){
  let cls=Jobs[id]
  menu='classes';resetInputs();$('shade').hidden=false;$('shade').classList.toggle('choose',true)
  html('panel',(S.chosen?'<button class="close" data-op="close" aria-label="關閉">×</button>':'')+
- '<div class="brand">赤月斬魂</div><h1 class="chooseTitle">選擇職業</h1><div id="roleCards">'+Jobs.map((j,i)=>
+ (!S.chosen&&standalone?'<button class="main" data-op="vault">由 Safari 搬進度過來<small class="block">主畫面版同 Safari 分開儲存，用讀檔碼就可以接返</small></button>':'')+'<div class="brand">赤月斬魂</div><h1 class="chooseTitle">選擇職業</h1><div id="roleCards">'+Jobs.map((j,i)=>
  '<button class="role" aria-pressed="'+(id===i)+'" data-op="select:'+i+'" style="--tint:'+j.tint+'"><div class="art" style="background-image:url(class'+i+'.webp)"></div><strong>'+j.name+'<small>'+j.tag+'</small></strong></button>').join('')+'</div>'+
  '<div class="kit">'+cls.icons.map((n,i)=>'<button aria-pressed="'+(skill===i)+'" data-op="previewSkill:'+i+'"><img src="sk'+n+'.webp">'+cls.skills[i]+'</button>').join('')+'</div>'+
- '<p id="skillDesc">'+cls.desc[skill]+'</p><button id="enterRole" class="main" data-op="enterRole">'+(S.chosen&&id===S.job?'繼續冒險':'選用'+cls.name)+'</button>'+(S.chosen?'<small class="shared">等級、地圖共用　·　裝備各自保存　·　隨時轉職</small>':'<button class="shared resumeGame" data-op="vault">已有角色？讀取存檔</button>'))
+ '<p id="skillDesc">'+cls.desc[skill]+'</p><button id="enterRole" class="main" data-op="enterRole">'+(S.chosen&&id===S.job?'繼續冒險':'選用'+cls.name)+'</button>'+(S.chosen?'<small class="shared">等級、地圖共用　·　裝備各自保存　·　隨時轉職</small>':standalone?'':'<button class="shared resumeGame" data-op="vault">已有角色？讀取存檔</button>'))
 }
 function jobHUD(){
  let j=G.job
@@ -404,8 +411,14 @@ function bounty(){
  return button('locate:'+i,'<img src="a/w'+i+'.webp">'+n+'<small class="block">'+areaName(zone??any)+' · '+(S.wild[i]||0)+' 勝</small>','item')
  }).join('')+'</div>'+button('atlas','世界地圖'),'bounty')
 }
+// Shown once: after a hand-played victory or an idle harvest, whichever comes first.
+function saveHint(){
+ if(SaveDesk.linked||S.saveHint||!Object.values(S.quests).some(q=>q.wins))return ''
+ S.saveHint=true
+ return '<p class="good">Safari 七日冇開過遊戲，可能會清除進度。建立雲端存檔就可以保住角色。</p>'+button('vault','建立雲端存檔')
+}
 function victory(){
- open('大勝 · '+G.title,'<p>'+(S.raid?G.r.lore[S.n%6]+' 你帶住戰利品離開，噩夢難度已開啟。神器「'+G.effect.name+'」可供佩戴。':ending())+'</p><h2>金幣 +'+fmt(5000+G.tier*100)+'　靈玉 +60</h2>'+main('next','前往下一區')+button('gear','檢視神裝')+button('close','留低繼續刷怪'),'win')
+ open('大勝 · '+G.title,saveHint()+'<p>'+(S.raid?G.r.lore[S.n%6]+' 你帶住戰利品離開，噩夢難度已開啟。神器「'+G.effect.name+'」可供佩戴。':ending())+'</p><h2>金幣 +'+fmt(5000+G.tier*100)+'　靈玉 +60</h2>'+main('next','前往下一區')+button('gear','檢視神裝')+button('close','留低繼續刷怪'),'win')
 }
 function blessing(old){
  open('神壇祝福','<p>第 '+G.q.step+' 層已通過。揀一項祝福，效果會累積到呢個副本結束。</p>'+Bless.map((v,i)=>button('bless:'+i+':'+old,v)).join(''),'bless',false)
@@ -414,15 +427,10 @@ let slot=0
 const tile=(g,i,selected=false)=>button('slot:'+i,'<img src="'+(g?gearImg(g):gearImg({job:S.job,set:0,slot:i}))+'.webp" style="color:'+(g?Colors[g.grade]:'#6d625a')+';opacity:'+(g?1:.35)+'"><span style="color:'+(g?Colors[g.grade]:'#cab99e')+'">'+(g?gearTitle(g):G.job.parts[i])+'</span><small class="block">'+(g?'戰力 '+g.power:'未裝備')+'　<b class="starNum">★'+G.stars[i]+'</b></small>','item '+(selected?'selected':''))
 function gear(){
  let g=S.equipped[slot],choices=Object.values(S.library).filter(v=>v.slot===slot).sort((a,b)=>b.power-a.power)
- open(G.job.name+'神裝',armoryButton()+codexLink()+growthLink()+gearHeader()+'<div class="grid pieces">'+S.equipped.map((o,i)=>tile(o,i,i===slot)).join('')+'</div><h2>'+G.job.parts[slot]+(g?' · '+Qual[g.grade]+' '+itemLabel(g):'')+'</h2>'+pieceNote(g)+starNotes(slot)+'<small>'+ (g?g.rank+' 階　'+['移速 +5%','吸血 +0.4%','氣血 +8%',''+G.job.skills[2]+'傷害提升','暴擊 +4%','攻擊 +4%'][g.mod]:'擊殺妖獸有機會掉落')+'</small>'+row(button('best','一鍵最強','main'),button('bag','背包 '+S.bag.length+'/40',''))+button('wear',S.wear?'自動換裝已開 · 點擊關閉':'自動換裝已關 · 點擊開啟')+button('forge','鍛造升階')+(G.growth.credit?'<hr><small class="good">已按舊戰績補回 '+fmt(G.growth.credit)+' 魂</small>':'')+'<hr><small class="block">每件裝備會加 1 至 6 魂，回收一樣計。換裝保留同部位星數。已穿戴嘅裝備每星加 22 點，每級鍛造加 40 點，連同裝備戰力計入神裝值。</small><hr><small>達到炎龍後，每集 '+soulTurn+' 魂就會換形同提升攻擊。固定外觀可保留造型。</small><hr><small>最強一件保留喺寶庫。PK 跌裝要先取回。集齊同系列兩件氣血 +10%，四件再加攻擊 10%。</small><hr><small class="good">六件套 · '+G.job.set+'（最高同套 '+G.setBonus+'/6）</small><hr><h2>'+G.job.parts[slot]+'寶庫</h2>'+choices.map(v=>entry('equip:'+itemId(v),gearImg(v),Qual[v.grade]+' '+itemLabel(v),artDetails(v),sameEquipment(v,g)?'穿戴中':'穿戴')).join('')+(S.job?button('classes','切換職業'):button('looks','經典幻化'))+button('fitting','試穿・試招'),'gear')
+ open(G.job.name+'神裝',armoryButton()+codexLink()+growthLink()+gearHeader()+'<div class="grid pieces">'+S.equipped.map((o,i)=>tile(o,i,i===slot)).join('')+'</div><h2>'+G.job.parts[slot]+(g?' · '+Qual[g.grade]+' '+itemLabel(g):'')+'</h2>'+pieceNote(g)+(g?button('lockWorn',g.lock?'已上鎖　·　點擊解鎖':'上鎖　·　換落嚟唔會被自動回收'):'')+starNotes(slot)+'<small>'+ (g?g.rank+' 階　'+['移速 +5%','吸血 +0.4%','氣血 +8%',''+G.job.skills[2]+'傷害提升','暴擊 +4%','攻擊 +4%'][g.mod]:'擊殺妖獸有機會掉落')+'</small>'+row(button('best','一鍵最強','main'),button('bag','背包 '+S.bag.length+'/40',''))+button('wear',S.wear?'自動換裝已開 · 點擊關閉':'自動換裝已關 · 點擊開啟')+button('forge','鍛造升階')+(G.growth.credit?'<hr><small class="good">已按舊戰績補回 '+fmt(G.growth.credit)+' 魂</small>':'')+'<hr><small class="block">每件裝備會加 1 至 6 魂，回收一樣計。換裝保留同部位星數。已穿戴嘅裝備每星加 22 點，每級鍛造加 40 點，連同裝備戰力計入神裝值。</small><hr><small>達到炎龍後，每集 '+soulTurn+' 魂就會換形同提升攻擊。固定外觀可保留造型。</small><hr><small>最強一件保留喺寶庫。PK 跌裝要先取回。集齊同系列兩件氣血 +10%，四件再加攻擊 10%。</small><hr><small class="good">六件套 · '+G.job.set+'（最高同套 '+G.setBonus+'/6）</small><hr><h2>'+G.job.parts[slot]+'寶庫</h2>'+choices.map(v=>entry('equip:'+itemId(v),gearImg(v),Qual[v.grade]+' '+itemLabel(v),artDetails(v),sameEquipment(v,g)?'穿戴中':'穿戴')).join('')+(S.job?button('classes','切換職業'):button('looks','經典幻化'))+button('fitting','試穿・試招'),'gear')
 }
 function putOn(g){
- const old=S.equipped[g.slot]
- if(sameEquipment(g,old))return
- const i=S.bag.findIndex(v=>sameEquipment(v,g))
- if(i>=0)S.bag.splice(i,1)
- saveVariant(S,old)
- S.equipped[g.slot]=g
+ swapIn(S,g)
 }
 function equip(g){
  putOn(g);G.rerate();preload();sound('block');save()
@@ -431,8 +439,23 @@ function best(){
  for(let g of Object.values(S.library))if(g.power>(S.equipped[g.slot]?.power||0))putOn(g)
  G.rerate();preload();close();toast('已穿戴各部位最高戰力神裝')
 }
+// A loaded save holds separate copies of one item, so mark every copy.
+function toggleLock(g){
+ const on=!g.lock
+ for(const v of [...S.equipped,...S.bag,...Object.values(S.library)])if(sameEquipment(v,g)){if(on)v.lock=true;else delete v.lock}
+}
+function recyclePage(){
+ const loose=S.bag.filter(v=>!v.lock),plain=loose.filter(v=>v.sigil==null),locked=S.bag.length-loose.length
+ const offer=(list,op,name,cl)=>button(op,name+' '+list.length+' 件　·　金幣 +'+fmt(list.reduce((a,b)=>a+b.power,0)),cl)
+ open('確認回收','<p>'+(plain.length?'普通裝備最高係「'+Qual[Math.max(...plain.map(v=>v.grade))]+'」。':'冇普通裝備可以回收。')+(locked?'上鎖嘅 '+locked+' 件會保留。':'')+'五分鐘內可以喺行囊撤銷。</p>'+
+  (plain.length?offer(plain,'recycleYes:0','回收普通裝備','wide main'):'')+
+  (loose.length>plain.length?offer(loose,'recycleYes:1','連帶戰技嘅裝備一齊回收','wide'):'')+button('bag','返回行囊'),'recycle')
+}
 function bag(){
- open('行囊','<small>已用 '+S.bag.length+' / 40　·　滿袋時會自動回收最舊一件。每款戰力最高嘅裝備會保留喺寶庫。</small>'+row(button('gear','神裝寶庫',''),button('recycle','回收所有未穿戴','main'))+(S.bag.map((g,i)=>entry('bagEquip:'+i,gearImg(g),Qual[g.grade]+' '+itemLabel(g),artDetails(g),'穿戴')).join('')||'<p>行囊空空。關閉自動換裝可以保留每件掉落。</p>'),'bag')
+ if(S.recycled&&Date.now()-S.recycled.time>300000)delete S.recycled
+ // Every class has its own bag, so offer the undo only to the class that recycled.
+ const undo=S.recycled?.job===S.job?S.recycled:null
+ open('行囊','<small>已用 '+S.bag.length+' / 40　·　滿袋時會自動回收品階最低嗰件，上鎖嘅唔會。每款戰力最高嘅裝備會保留喺寶庫。</small>'+row(button('gear','神裝寶庫',''),button('recycle','回收裝備','main'))+(undo?button('recycleUndo','撤銷回收 '+undo.items.length+' 件　·　退回金幣 '+fmt(undo.gold)):'')+(S.bag.map((g,i)=>'<div class="row">'+entry('bagEquip:'+i,gearImg(g),Qual[g.grade]+' '+itemLabel(g),artDetails(g),'穿戴')+'<button data-op="lockBag:'+i+'" aria-pressed="'+!!g.lock+'" style="flex:0 0 62px;min-height:48px">'+(g.lock?'已鎖':'上鎖')+'</button></div>').join('')||'<p>行囊空空。關閉自動換裝可以保留每件掉落。</p>'),'bag')
 }
 function looks(){
  open('經典幻化','<div class="grid">'+ClassicNames.map((n,i)=>button('skin:'+i,'<img src="p'+i+'0.webp">'+n,'item '+(G.classic===i?'selected':''))).join('')+'</div><small>選用經典造型會固定外觀，神裝同招式照常升級。</small>'+main('skin:-1','跟裝變身')+button('fitting','試穿・試招')+button('gear','返回寶庫'),'looks')
@@ -514,11 +537,21 @@ function action(op){
  case 'pin':pinOutfit(i);break
  case 'slot':slot=i;gear();break
  case 'equip':equip(S.library[i]);gear();break
- case 'bagEquip':{
- let g=S.bag[i],old=S.equipped[g.slot];equip(g);if(old&&!S.bag.some(v=>sameEquipment(v,old))&&!sameEquipment(g,old))S.bag.push(old);bag();break}
+ case 'bagEquip':equip(S.bag[i]);bag();break
  case 'best':best();break
  case 'bag':bag();break
- case 'recycle':S.gold+=S.bag.reduce((a,b)=>a+b.power,0);S.bag=[];bag();break
+ case 'recycle':recyclePage();break
+ case 'recycleYes':{
+  const items=S.bag.filter(v=>!v.lock&&(i||v.sigil==null)),gold=items.reduce((a,b)=>a+b.power,0)
+  S.bag=S.bag.filter(v=>!items.includes(v));S.gold+=gold;S.recycled={time:Date.now(),job:S.job,items,gold};bag();break}
+ case 'recycleUndo':{
+  const r=S.recycled
+  if(!r||r.job!==S.job||Date.now()-r.time>300000)toast('已經過咗五分鐘，唔可以撤銷')
+  else if(S.gold<r.gold)toast('金幣唔夠退回，未能撤銷')
+  else{S.gold-=r.gold;S.bag.push(...r.items);delete S.recycled}
+  bag();break}
+ case 'lockBag':toggleLock(S.bag[i]);bag();break
+ case 'lockWorn':toggleLock(S.equipped[slot]);gear();break
  case 'wear':S.wear=!S.wear;gear();break
  case 'forgeSlot':slot=i;forge();break
  case 'forge':forge();break
@@ -699,8 +732,12 @@ window.addEventListener('resize',fit)
 window.addEventListener('pagehide',()=>{if(ready&&active)save(true)})
 let debt=null
 function resume(){
- let saved=S.away
- if(!saved||menu||settling||!saved.mode)return
+ let saved=owed||S.away
+ if(!saved||settling||!saved.mode||menu==='away'||menu==='working')return
+ // These pages hold a choice in progress. Settle as soon as they close:
+ // close() would otherwise save and restart the offline clock.
+ if(['vault','classes','bless'].includes(menu)){owed={...saved};return}
+ owed=null
  G.auto=saved.mode
  let seconds=Math.min(28800,Math.floor((Date.now()-saved.time)/1000))
  if(seconds<60)return
@@ -715,7 +752,7 @@ function settle(){
  function finish(state){
  if(end)return;end=true;worker?.terminate();worker=null;settling=false
  S=state;G=new Adventure(S);G.improve();G.auto=debt.mode;G.emit=push;P=new Painter(G,C,art);fit();preload();prepareOutfit();jobHUD()
- open('掛機收穫','<h2>'+G.title+'</h2><p>'+G.job.name+' Lv.'+before.level+' → Lv.'+S.level+'<br>擊倒 '+fmt(S.k-before.k)+' 隻怪物<br>獲得裝備 '+fmt(S.drops-before.drops)+' 件<br>金幣 +'+fmt(S.gold-before.gold+S.autoGrow.spent-before.spent)+growthReceipt(before)+'<br>神裝值 '+fmt(before.resolve)+' → '+fmt(G.resolve)+'<br>'+before.suit+' → '+suitTitle(G)+'　裝備魂 +'+fmt(G.growth.total-before.soul)+'</p>'+(waitingKings(S).length?main('kings',waitingKings(S).length+' 個尾王等你迎戰'):'')+main('close','繼續征途')+button('fitting','試穿・試招'),'reward',false)
+ open('掛機收穫','<h2>'+G.title+'</h2><p>'+G.job.name+' Lv.'+before.level+' → Lv.'+S.level+'<br>擊倒 '+fmt(S.k-before.k)+' 隻怪物<br>獲得裝備 '+fmt(S.drops-before.drops)+' 件<br>金幣 +'+fmt(S.gold-before.gold+S.autoGrow.spent-before.spent)+growthReceipt(before)+'<br>神裝值 '+fmt(before.resolve)+' → '+fmt(G.resolve)+'<br>'+before.suit+' → '+suitTitle(G)+'　裝備魂 +'+fmt(G.growth.total-before.soul)+'</p>'+saveHint()+(waitingKings(S).length?main('kings',waitingKings(S).length+' 個尾王等你迎戰'):'')+main('close','繼續征途')+button('fitting','試穿・試招'),'reward',false)
  }
  let stopped=false
  $('panel').querySelector('button').onclick=()=>{stopped=true;finish(snap)}
@@ -750,8 +787,20 @@ document.addEventListener('visibilitychange',()=>{
  if(!drill&&ready&&SaveDesk.ownsTab()){SaveDesk.wake();resume()}
  }
 })
+let faults=0
 function frame(now){
- if(SaveDesk.locked)return
+ if(SaveDesk.locked||broken)return
+ requestAnimationFrame(frame)
+ try{step(now);faults=0}
+ catch(e){
+  Rescue.note(e)
+  try{P.w=0;fit()}catch{}           // resize to clear the transform an interrupted draw left behind
+  if(++faults<3)return
+  broken=true                     // save() refuses from here on
+  if(Rescue.mayReload())location.reload();else Rescue.show()
+ }
+}
+function step(now){
  if(!drill)SaveDesk.tick()
  let dt=clamp((now-last)/1000,0,.12);last=now
  if(!drill&&ready&&active&&huntRequest&&!G.social.street.battle&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
@@ -797,7 +846,6 @@ function frame(now){
  if(uiWait>=.1){hud(uiWait);uiWait=0}
  if((elapsed+=dt)>5){elapsed=0;save()}
  }
- requestAnimationFrame(frame)
 }
 if(!S.chosen)for(let id of [0,1,2])loadAsset('class'+id)
 fit();speaker();jobHUD();P.draw(0);hud(0)

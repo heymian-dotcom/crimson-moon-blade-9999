@@ -10,7 +10,27 @@ export const config={
  rateLimit:{windowLimit:45,windowSize:60,aggregateBy:['ip']}
 }
 
-export async function handleSave(request,openStore){
+// Mobile networks put many players behind one address, so keep this generous.
+const newSlotsPerDay=60
+// One phone or household holds a whole IPv6 /64, so count that as one address.
+function network(ip){
+ if(ip.includes('.'))return ip.slice(ip.lastIndexOf(':')+1)
+ if(!ip.includes(':'))return ip
+ const [a,b='']=ip.split('::'),head=a.split(':').filter(Boolean),tail=b.split(':').filter(Boolean)
+ return [...head,...Array(Math.max(0,8-head.length-tail.length)).fill('0'),...tail].slice(0,4).map(v=>parseInt(v,16).toString(16)).join(':')
+}
+// Count new slots per network and day. Only a hash that changes daily is kept.
+async function allowNew(db,ip){
+ const day=new Date().toISOString().slice(0,10),key='quota-'+day+'-'+createHash('sha256').update(day+network(ip)).digest('hex')
+ for(let i=0;i<12;i++){
+  const old=await db.getWithMetadata(key,{type:'json'}),n=old?.data.n||0
+  if(n>=newSlotsPerDay)return false
+  if((await db.setJSON(key,{n:n+1},old?{onlyIfMatch:old.etag}:{onlyIfNew:true})).modified)return true
+ }
+ return false
+}
+
+export async function handleSave(request,openStore,ip=''){
  const origin=request.headers.get('origin')
  if(!origins.has(origin))return new Response(null,{status:403})
  const headers={
@@ -53,10 +73,11 @@ export async function handleSave(request,openStore){
   // Two tabs may have read the same revision before either one writes.
   if((old?.data.revision??null)!==revision)return reply({status:'conflict'})
   if(old&&!old.etag)return reply({error:'storage'},503)
+  if(!old&&ip&&!await allowNew(db,ip))return reply({error:'quota'},429)
   const next={revision:randomUUID(),when:Date.now()}
   const result=await db.setJSON(slot,{...next,box},old?{onlyIfMatch:old.etag}:{onlyIfNew:true})
   return reply(result.modified?{status:'ok',...next}:{status:'conflict'})
  }catch{return reply({error:'storage'},503)}
 }
 
-export default request=>handleSave(request,()=>getStore({name:'hero-saves',consistency:'strong'}))
+export default (request,context)=>handleSave(request,()=>getStore({name:'hero-saves',consistency:'strong'}),context.ip)

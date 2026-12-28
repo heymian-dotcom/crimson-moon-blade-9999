@@ -13,10 +13,11 @@ const SaveDesk=(()=>{
   storage:'未能寫入本機，請檢查瀏覽器儲存空間。可以先匯出檔案。',
   invalid:'存檔有損壞或版本唔相容，本機進度已保留。',
   size:'存檔超過大小限制，請先匯出本機檔案。',
-  conflict:'另一部裝置已經更新進度。自動上傳已暫停，請先比較兩份存檔。',
+  conflict:'雲端進度同呢部機唔同。自動上傳已暫停，請先比較兩份存檔。',
   offline:'暫時連唔到雲端，進度仍留喺本機。連線後再試。',
   crypto:'請用支援加密嘅瀏覽器，經 HTTPS 開啟遊戲。',
   rate:'操作太密，請等一分鐘再試。',
+  quota:'呢個網絡今日建立咗太多新存檔。進度仍留喺本機，可以先匯出檔案，聽日再試。',
   copy:'未能自動複製，請長按讀檔碼複製。',
  }
  const failure=e=>messages[e?.message]?e.message:'offline'
@@ -166,6 +167,7 @@ const SaveDesk=(()=>{
    '<div class="saveDivider">本機備份</div>'+
    row(has?button('vaultExport','匯出檔案',''):'',file)+
    (storageGet(backupKey)?button('vaultPrevious','查看讀檔前備份'):'')+
+   (storageGet(localKey+'-broken')?button('vaultBroken','匯出出錯時嘅原始存檔'):'')+
    (connected?button('vaultUnlink','解除呢部機嘅連結','wide quietLink'):'')+
    hint('本機檔案可用 AirDrop 或「檔案」搬去新機。只匯入自己嘅備份。'))
  }
@@ -190,7 +192,7 @@ const SaveDesk=(()=>{
   const s=archive.validate(data.raw)
   inbox=data
   const canReplace=data.pair&&link&&data.pair.code===link.code&&data.pair.revision!==link.revision
-  screen('確認讀檔',notice(data.conflict?'另一部機有新進度。已暫停自動上傳，請揀一份繼續。':'',data.conflict)+
+  screen('確認讀檔',notice(data.conflict?'雲端進度同呢部機唔同。已暫停自動上傳，請揀一份繼續。':'',data.conflict)+
    '<div class="compareSaves">'+profile(s,data.source||'雲端角色',data.pair?.when||s.away?.time)+
    (S.chosen?profile(S,'本機角色',S.away?.time):'')+'</div>'+
    hint((S.chosen?'讀檔前會自動備份目前角色。':'')+(data.pair?'讀取後會連結呢份雲端存檔。':'匯入後只會喺本機玩，原有雲端檔會保留。'))+
@@ -327,6 +329,7 @@ const SaveDesk=(()=>{
    case 'vaultExport':exportFile();break
    case 'vaultImport':$('saveFile').click();break
    case 'vaultPrevious':compare({raw:storageGet(backupKey),source:'讀檔前備份'});break
+   case 'vaultBroken':Rescue.exportRaw();hub('已產生檔案，請保存到「檔案」。');break
    case 'vaultUnlink':
     screen('解除連結',hint('本機角色同雲端進度都會保留。請先記低私人讀檔碼，之後先可以重新連結。')+
      main('vaultCode','查看讀檔碼')+button('vaultDisconnect','確認解除呢部機嘅連結')+goBack())
@@ -339,5 +342,6 @@ const SaveDesk=(()=>{
  return {init,persist,ownsTab,tick,route,wake,action,
   dismiss(){inbox=null;prompt=null},
   get locked(){return blocked||leaving},
+  get linked(){return !!link},
   get routed(){return requestRoute}}
 })()

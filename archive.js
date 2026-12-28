@@ -49,7 +49,7 @@ const HeroArchive=(()=>{
    const response=await fetch(api,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
     headers:{'Content-Type':'application/json'},body,signal:abort.signal,keepalive:urgent&&body.length<=60000})
    if(response.status===413)throw Error('size')
-   if(response.status===429)throw Error('rate')
+   if(response.status===429)throw Error((await response.json().catch(()=>null))?.error==='quota'?'quota':'rate')
    if(!response.ok)throw Error('offline')
    const r=await response.json()
    if(r.status==='same'&&payload.op==='read'&&payload.revision)return null

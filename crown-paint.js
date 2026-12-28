@@ -487,9 +487,9 @@ class CrownPainter extends Painter{
    const a=this.stamp
    a.age+=dt
    c.save();c.globalAlpha=clamp((.83-a.age)*2.8,0,1)
-   c.shadowBlur=10;c.shadowColor='#ca1403'
    const y=Math.min(h-u*.69-5,mid.y+v*(4.66-a.age*.37))
-   this.label(a.text,mid.x,y,a.color,clamp(u*(a.small?.57:.79+.25*Math.exp(-11*a.age)),20,65))
+   const size=clamp(u*(a.small?.57:.79+.25*Math.exp(-11*a.age)),20,65)
+   this.halo(a.text,mid.x,y,size,'#ca1403');this.label(a.text,mid.x,y,a.color,size)
    c.restore()
    if(a.age>.83)this.stamp=null
   }
