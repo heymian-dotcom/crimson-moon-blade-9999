@@ -3,9 +3,13 @@ const {chromium,webkit}=require('playwright')
 test('two mobile browsers can enter, chat, move and use guest controls', {timeout:60000}, async t=>{
  const {host}=await import('../../server/start.mjs')
  const game=host({code:'test-local'}),url=await game.ready
- t.after(()=>game.stop())
- const browser=await (process.env.WEBKIT?webkit:chromium).launch(process.env.WEBKIT?{}:{executablePath:process.env.CHROMIUM})
- t.after(()=>browser.close())
+ // Close the two auto-reconnecting clients before waiting for HTTP
+ // shutdown. Always stop the host, even if launch or browser cleanup fails.
+ let browser
+ t.after(async()=>{
+  try{await browser?.close()}finally{await game.stop()}
+ })
+ browser=await (process.env.WEBKIT?webkit:chromium).launch(process.env.WEBKIT?{}:{executablePath:process.env.CHROMIUM})
  const errors=[]
  const [p,q]=await Promise.all(['霜華','炎雀'].map(async(name,i)=>{
   const page=await browser.newPage({viewport:i?{width:667,height:375}:{width:375,height:667},hasTouch:true,isMobile:true})
