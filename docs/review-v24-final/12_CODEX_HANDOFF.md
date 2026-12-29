@@ -446,7 +446,7 @@ node tools/frame-rate.cjs 3120 3121 5
 | 9 | [24.1-18](11_ROAD_TO_V30.md#t241-18) | 伺服器遇錯不停機 | 0.5 | [08](evidence/trial-patches/08-24.1-16.patch) | 🟡 | M09  本機攻城排除庇護者及限制重複派獎、隔離壞圖並定時驗證備份，待全套驗收 |
 | 9 | [24.1-19](11_ROAD_TO_V30.md#t241-19) | 多人資料定時備份 | 1 | [08](evidence/trial-patches/08-24.1-16.patch) | 🟡 | M09  本機攻城排除庇護者及限制重複派獎、隔離壞圖並定時驗證備份，待全套驗收 |
 | 10 | [24.1-8](11_ROAD_TO_V30.md#t241-8) | 蓄力手勢不打斷普攻 | 0.5 | [09](evidence/trial-patches/09-24.1-8.patch) | 🟡 | M10  蓄力由按鈕邊緣起計四十像素、拖回取消，待全套驗收 |
-| 11 | [24.1-10](11_ROAD_TO_V30.md#t241-10) | 入場即見主角 | 1.5 | [10](evidence/trial-patches/10-24.1-10.patch) | ⬜ | |
+| 11 | [24.1-10](11_ROAD_TO_V30.md#t241-10) | 入場即見主角 | 1.5 | [10](evidence/trial-patches/10-24.1-10.patch) | 🟡 | M11  預載主角及最近怪物、入場顯示進度並設八秒上限，待全套驗收 |
 | 12 | [24.1-15](11_ROAD_TO_V30.md#t241-15) | 升級前自動備份 | 1 | [11](evidence/trial-patches/11-24.1-15.patch) | ⬜ | |
 | 13 | [24.1-11](11_ROAD_TO_V30.md#t241-11) | 搖桿離邊 32 像素 | 0.3 | [12](evidence/trial-patches/12-24.1-11.patch) | ⬜ | |
 | 14 | [24.1-12](11_ROAD_TO_V30.md#t241-12) | 三個模式同一防禦標準，離圈也算極限閃避 | 1.6 | [13](evidence/trial-patches/13-24.1-12.patch) | ⬜ | |

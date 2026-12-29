@@ -26,3 +26,27 @@ test('20 taps, pulls and returns measure charging from the edge',async t=>{
  })
  assert.deepEqual(result,[[0,false,false],[20,false,false],[0,false,false]])
 })
+
+test('first entry shows progress and loads the hero and nearby monsters',async t=>{
+ const app=await serve()
+ t.after(()=>app.close())
+ const browser=await require('playwright')[process.env.WEBKIT?'webkit':'chromium'].launch()
+ t.after(()=>browser.close())
+ const page=await browser.newPage({viewport:{width:393,height:659},isMobile:true,hasTouch:true})
+ if(!process.env.WEBKIT){
+  const cdp=await page.context().newCDPSession(page)
+  await cdp.send('Network.enable')
+  await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:60,downloadThroughput:375000,uploadThroughput:120000})
+ }
+ await page.goto(app.url,{waitUntil:'commit'})
+ await page.waitForFunction(()=>window.document.querySelector('#enterRole'))
+ const start=await page.evaluate(()=>{
+  action('select:2');action('enterRole')
+  return {text:document.querySelector('#enterRole')?.textContent||'',time:performance.now()}
+ })
+ assert.match(start.text,/\d+%/)
+ await page.waitForFunction(()=>menu!=='classes',null,{timeout:6000})
+ assert.ok(await page.evaluate(time=>performance.now()-time<=6000,start.time))
+ await page.waitForFunction(()=>art['form'+atlasFor(G.costume)]&&G.mobs.filter(m=>!m.dead)
+  .sort((a,b)=>dist(a,G.hero)-dist(b,G.hero)).slice(0,3).every(m=>art[m.sprite||'m'+m.id]),null,{timeout:1000})
+})

@@ -314,10 +314,23 @@ function jobHUD(){
  b.title=j.desc[i]
  }
 }
-function chooseRole(){
- let keep=G.auto
+// 入場第一眼要見到的圖：主角外觀、地磚、最近三隻怪。選角畫面一出現就在背後先載。
+function firstLook(){
+ const near=G.mobs.filter(m=>!m.dead).sort((a,b)=>dist(a,G.hero)-dist(b,G.hero)).slice(0,3).map(m=>m.sprite||'m'+m.id)
+ return [...new Set(['form'+atlasFor(G.costume),'t'+G.land.theme,...near])]
+}
+let entering=false
+async function chooseRole(){
+ if(entering)return
+ entering=true
+ let keep=G.auto,done=0
  G.changeJob(choosing)
- G.auto=keep;jobHUD();preload();setTimeout(loadPoses,1200);prepareOutfit();feed=[];P.fx=[];close()
+ G.auto=keep;jobHUD()
+ const first=firstLook(),show=()=>{const b=$('enterRole');if(entering&&b&&done<first.length)b.textContent='載入角色 '+Math.round(100*done/first.length)+'%'}
+ show()
+ await Promise.race([Promise.all(first.map(k=>loadAsset(k).then(()=>{done++;show()}))),new Promise(r=>setTimeout(r,8000))])
+ entering=false
+ preload();setTimeout(loadPoses,1200);prepareOutfit();feed=[];P.fx=[];close()
  toast(['點怪一刀秒殺 · 點頭像轉職','按住火牆拖放指定位置','撳「神獸」召喚 · 再施放可狂暴'][S.job],3)
 }
 function skills(){
@@ -492,7 +505,7 @@ function forge(){
  open('鑄魂鍛造',growthLink()+gearHeader()+'<small>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</small><div class="grid">'+G.job.parts.map((v,i)=>button('forgeSlot:'+i,v+' +'+S.forge[i],slot===i?'selected':'')).join('')+'</div><div class="flex"><img src="ui2.webp"><h2>'+G.job.parts[slot]+' +'+S.forge[slot]+'</h2></div><p>提升攻擊同氣血，換裝保留鍛造等級。每級鍛造喺穿戴時加 40 點神裝值。</p><small>需要 '+fmt(g)+' 金幣 ＋ '+fmt(j)+' 靈玉</small>'+(S.gold>=g&&S.jade>=j?main('upgrade','提升一級'):button('modes','材料不足 · 去刷怪'))+button('gear','神裝寶庫'),'forge')
 }
 function action(op){
- if(!op||settling||SaveDesk.locked)return
+ if(!op||entering||settling||SaveDesk.locked)return
  let [k,id,z]=op.split(':')
  if(drill){
   if(k==='kingCancel')location.replace('?v=24')
@@ -902,7 +915,7 @@ Promise.race([S.chosen||drill?preload(true):Promise.resolve(),new Promise(resolv
  }
  resume();SaveDesk.wake();SaveDesk.tick()
  if(S.chosen||drill)setTimeout(loadPoses,1200)
- if(!menu&&!S.chosen)classScreen()
+ if(!menu&&!S.chosen){classScreen();for(const k of firstLook())loadAsset(k)}
  else if(!menu&&S.k===0)toast('推左邊搖桿行路 · 點怪出刀',4)
  else if(!menu&&!SaveDesk.routed&&!huntRequest&&S.k>0&&!S.hasSeenForms&&!armoryRequest&&!redRequest&&!ringRequest&&!bossRequest&&fieldRequest===null)gearNotice()
  else if(!menu&&!S.company.visited)toast('撳底部「行會」組隊攻城 · 點人可以 PK',5)
