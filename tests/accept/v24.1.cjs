@@ -8,19 +8,24 @@ for(const job of [0,1,2])test('sealed chapters keep farming for five minutes, jo
  for(let n=0;n<36;n++)s.quests['f'+n]={...E.newQuest(),step:6,...(n%6===5?{}:{wins:1,done:true,count:1})}
  s.forge=Array(6).fill(40)
  s.equipped=Array.from({length:6},(_,slot)=>({job,slot,set:slot%3,grade:4,rank:40,power:520,mod:slot}))
- const g=new E.Adventure(s)
- E.startJourney(g.s)
- assert.ok(E.waitingKings(g.s).some(q=>E.canSweepGate(g.kit,q)))
- let enters=0
- g.emit=k=>{if(k==='enter')enters++}
- g.auto=2
- g.waitForGear=true
- g.rerate()
- assert.equal(g.auto,2)
- g.auto=1 // idle.js resumes progression when waiting for gear
- const start=g.s.k
- for(let t=0;t<6000;t++)g.update(.05)
- assert.ok(enters<=20&&g.s.k-start>=150,JSON.stringify({enters,kills:g.s.k-start}))
+ // Recreate the same starting save for staying on the map and resuming
+ // auto-progression in the offline worker.
+ for(const offline of [false,true]){
+  const g=new E.Adventure(structuredClone(s))
+  E.startJourney(g.s)
+  assert.ok(E.waitingKings(g.s).some(q=>E.canSweepGate(g.kit,q)))
+  let enters=0
+  g.emit=k=>{if(k==='enter')enters++}
+  g.auto=2
+  g.waitForGear=true
+  g.rerate()
+  assert.equal(g.auto,2)
+  assert.equal(g.idleMode,1)
+  if(offline)g.auto=g.idleMode
+  const start=g.s.k
+  for(let t=0;t<6000;t++)g.update(.05)
+  assert.ok(enters<=20&&g.s.k-start>=150,JSON.stringify({offline,enters,kills:g.s.k-start}))
+ }
 })
 
 test('holding attack and farming keep the same cadence across refresh rates',()=>{
