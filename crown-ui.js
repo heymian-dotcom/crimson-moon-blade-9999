@@ -7,10 +7,10 @@ const kingTitle=i=>Kings[KingIds[i]]
 const kingTime=t=>Math.floor(Math.ceil(t)/60).toString().padStart(2,'0')+':'+String(Math.ceil(t)%60).padStart(2,'0')
 const kingStars=n=>'<span class="crownStars">'+'★'.repeat(n)+'<i>'+'☆'.repeat(3-n)+'</i></span>'
 const kingArt=(i,inside,cl='')=>'<div class="kingArt '+cl+'" style="--glow:'+CrownLords[i].color+';background-image:linear-gradient(90deg,#090b13fa 0%,#090b13b8 40%,transparent 90%),url('+CrownLords[i].bg+'.webp)"><img alt="" src="b'+KingIds[i]+'.webp"><div>'+inside+'</div></div>'
-function loadoutCheck(need){
+function loadoutCheck(need,sealed=false){
  const kit=G.kit,ok=canSweep(kit,need),weak=G.job.parts[kit.weakest]
  const metric=(label,a,b)=>'<span class="'+(a>=b?'good':'short')+'">'+label+' '+fmt(a)+' / '+fmt(b)+'</span>'
- let tip=ok?'掛機已達標 · 可自動出戰':kit.slots<need.slots?'先穿齊 '+need.slots+' 件裝 · 缺'+weak:
+ let tip=sealed?'野外尾王要親手突破一次，之後先可以掛機':ok?'掛機已達標 · 可自動出戰':kit.slots<need.slots?'先穿齊 '+need.slots+' 件裝 · 缺'+weak:
   kit.base<need.base?'原裝戰力差 '+fmt(need.base-kit.base)+' · 換更強神裝或手動迎戰':
   (kit.power<need.power?'裝力差 '+fmt(need.power-kit.power):'神裝值差 '+fmt(need.resolve-kit.resolve))+' · 優先升'+weak
  return '<div class="gearCheck"><strong>'+tip+'</strong><div>'+metric('裝力',kit.power,need.power)+metric('神裝值',kit.resolve,need.resolve)+(need.base?metric('原裝戰力（未計鍛造）',kit.base,need.base):'')+'</div></div>'
@@ -50,6 +50,7 @@ function kingBoard(){
  }).join('')
  const seals=CrownSeals.map((s,i)=>'<button data-op="seal:'+i+'" aria-pressed="'+(kingSeal===i)+'">'+s.name+' <b>'+s.lives+'♥</b><small>'+s.text+'</small></button>').join('')
  const need=bossNeed(kingMap(region),rank>0,rank===2)
+ const sealed=gate&&sealedGate(S,{n:kingMap(region),d:rank>0})
  const desc=gate?throneNames[rank]+' · '+areaName(kingMap(region),rank>0):lord.art+' · '+(lord.chains.length+rank)+' 段血'
  const stat=rec?'最快 '+rec.best.toFixed(1)+' 秒':'首勝多一件至尊'
  const entrance=gate?'手動迎戰 · '+CrownRanks[rank]:'挑戰'+kingTitle(region)
@@ -58,13 +59,13 @@ function kingBoard(){
  const loot=3+rank+(kingSeal===2?2:0)
  const panel='<div class="kingBoard"><div class="kingPicker"><div class="kingRail">'+rail+'</div>'+
   kingArt(region,'<small>'+desc+'</small><h2>'+kingTitle(region)+'</h2><p>'+lord.line+'</p>')+
-  (gate?loadoutCheck(need)+(options.length>1?'<div class="row">'+routes+'</div>':''):'<div class="kingRanks">'+ranks+'</div>')+
+  (gate?loadoutCheck(need,sealed)+(options.length>1?'<div class="row">'+routes+'</div>':''):'<div class="kingRanks">'+ranks+'</div>')+
   '</div><div class="kingOptions"><div class="kingAside"><span>揀戰印</span><small>'+stat+'</small></div><div class="kingSeals">'+seals+'</div>'+
   '<p class="kingRule">走位避招，或者防技閃金光時反震。破防後放「'+G.job.skills[3]+'」。</p>'+
   '<small class="block">必出 '+loot+' 件神裝或至尊 · 無傷再加一件至尊</small>'+
   (gate?main('fieldGate:'+region+':'+rank,'原圖爭王 · '+kingTitle(region)):'')+
   (gate?button('kingStart','單人試煉 · '+CrownRanks[rank]):main('kingStart',entrance))+
-  (gate?row(button('kingAuto',canSweep(G.kit,need)?'掛機打王':'先刷裝',''),button('lord:'+region,'只玩試煉','')):options.length?'<div class="row">'+routes+'</div>':'')+
+  (gate?row(button('kingAuto',sealed?'繼續推圖':canSweep(G.kit,need)?'掛機打王':'先刷裝',''),button('lord:'+region,'只玩試煉','')):options.length?'<div class="row">'+routes+'</div>':'')+
   '<div class="kingNav">'+button('rush',(run?'連戰 '+(run.index+1)+'/6 · '+run.pool+' 匣':crownTotal(S)?'六王連戰':'首勝開連戰'),'')+
   button('kingBook','戰績 · '+crownTotal(S)+'/54 ★','')+'</div>'+
   (gate?'<small>原圖有電腦玩家搶王 · 單人試煉唔跌裝</small>':button('fieldGo:'+region,'去'+fieldMapName(region)+'搶王 · 可開 PK'))+'</div></div>'
@@ -293,6 +294,9 @@ function kingAction(k,i,z){
   case 'kingGate':kingGate(i,z);break
   case 'kingAuto':{
    G.cancel()
+   if(sealedGate(S,{n:kingMap(kingPick),d:kingRank>0})){
+    G.auto=1;close();toast('繼續推圖 · 野外尾王要親手突破');break
+   }
    if(G.enter(kingMap(kingPick),kingRank>0,kingRank===2)){
     G.auto=1;close();toast(G.sweepBoss?'神裝達標 · 出戰尾王':'繼續推圖刷裝 · 達標後自動返嚟打王')
    }
@@ -317,9 +321,9 @@ function kingAction(k,i,z){
 function bossKitPage(){
  const inBattle=G.type===8&&!G.kingReady&&!G.q.done&&G.leader
  const next=kingMap(G.region)
- open('打王裝備要求','<h2>'+G.title+' · '+(inBattle?G.leader.name:'地區首領')+'</h2>'+loadoutCheck(G.bossRule)+
+ open('打王裝備要求','<h2>'+G.title+' · '+(inBattle?G.leader.name:'地區首領')+'</h2>'+loadoutCheck(G.bossRule,G.needsSeal)+
   (inBattle?main('guide',G.sweepBoss?'追擊首領':'手動追擊 · 近身撳技能'):'')+
-  (S.n===next?'':'<hr><h2>'+throneNames[G.gateRank]+'尾王 · '+kingTitle(G.region)+'</h2>'+loadoutCheck(bossNeed(next,S.raid,S.hard)))+
+  (S.n===next?'':'<hr><h2>'+throneNames[G.gateRank]+'尾王 · '+kingTitle(G.region)+'</h2>'+loadoutCheck(bossNeed(next,S.raid,S.hard),sealedGate(S,{n:next,d:S.raid})))+
   (!S.raid?'<hr><h2>越境首領 · '+WildNames[G.wildId]+'</h2>'+loadoutCheck(G.wildRule):'')+
   '<p>每件裝計本身力量，鍛造每級再加 18 點裝力，最多加嗰件裝嘅 35%。神裝值仲計埋裝備魂。掛機打噩夢尾王，亦要睇身上六件裝未計鍛造嘅原裝戰力。</p>'+
   '<small>想提早過關，點首領追擊，邊打邊放技能。低裝打地區或越境首領，隔幾秒要親手撳一次攻擊先破到盾。章節尾王要入場拆招。</small>'+

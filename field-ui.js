@@ -71,11 +71,12 @@ function fieldScore(f){
 function fieldStatus(){
  const f=G.contest
  if(!f)return
+ const sealed=f.gate&&G.needsSeal
  const danger=f.pk?'<div class="risk">PK 已開 · 畀紅名擊敗會跌一件身上裝備。</div>':'<small class="block">和平模式 · 其他人可以搶裝，唔會傷到你。</small>'
  open('戰況 · '+G.title,fieldScore(f)+danger+
  '<small class="block">你親手打咗 '+(100*f.personal/f.boss.max).toFixed(1)+'% · '+f.kills+' 殺 · 執到 '+f.taken.length+' 件</small>'+
  row(button('close','繼續爭奪','main'),button('guildCall',f.rallied?'行會指揮':'召集同門',''))+
- (f.expedition?'<small class="block">異境 '+f.expedition.depth+' 重 · 已破 '+f.expedition.passed+' 道封印 · 倒地 '+f.deaths+'/2<br>親手打出 16% 並奪王先有專屬獎勵。</small>':f.alive?loadoutCheck(f.rule)+'<small>達標並關閉 PK 後可以掛機。'+(f.gate?'我方傷害第一，裝備未達標要親手打出 16% 先可以通關。':'')+'</small>':'')+
+ (f.expedition?'<small class="block">異境 '+f.expedition.depth+' 重 · 已破 '+f.expedition.passed+' 道封印 · 倒地 '+f.deaths+'/2<br>親手打出 16% 並奪王先有專屬獎勵。</small>':f.alive?loadoutCheck(f.rule,sealed)+'<small>'+(sealed?'':'達標並關閉 PK 後可以掛機。')+(f.gate?'我方傷害第一，裝備未達標要親手打出 16% 先可以通關。':'')+'</small>':'')+
  '<hr>'+f.timeline.slice(0,6).map(x=>'<small class="block">'+x+'</small>').join('')+
  row(button('sound',S.muted?'開聲':'靜音',''),button('withdrawField','離開戰場','')),'fieldStatus')
 }

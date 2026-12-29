@@ -176,3 +176,44 @@ test('the multiplayer page only offers login on loopback, at either static site 
  assert.equal(await page.locator('#localOnly').isVisible(),false)
  assert.deepEqual(errors,[])
 })
+
+test('the Six Kings record distinguishes sealed, eligible and under-equipped gates',async t=>{
+ const page=await battle(t)
+ const labels=await page.evaluate(()=>{
+  const read=()=>{
+   action('kings')
+   const option=document.querySelector('#panel [data-op="kingAuto"]')?.textContent
+   const tip=document.querySelector('#panel .gearCheck strong')?.textContent
+   action('kingBook')
+   const line=document.querySelector('#panel [data-op="kingGate:0:0"]')?.textContent
+   close()
+   return {line,option,tip}
+  }
+  S.quests.f5={...newQuest(),step:6}
+  S.journey.chapter=0
+  S.forge.fill(40)
+  S.equipped.forEach(g=>g.power=520);G.rerate()
+  const locked=read()
+  const current=S.n
+  action('kings')
+  action('kingAuto')
+  const continued=G.auto===1&&S.n===current&&!menu
+  G.cancel()
+  action('preview:5')
+  const preview=document.querySelector('#panel .gearCheck strong')?.textContent
+  close()
+  S.journey.chapter=1
+  const eligible=read()
+  S.equipped.forEach(g=>g.power=1);G.rerate()
+  return {locked,eligible,weak:read(),preview,continued}
+ })
+ assert.match(labels.locked.line,/要親手突破/)
+ assert.match(labels.eligible.line,/可掛機/)
+ assert.match(labels.weak.line,/裝備未夠/)
+ assert.match(labels.locked.tip,/親手突破/)
+ assert.match(labels.preview,/親手突破/)
+ assert.equal(labels.locked.option,'繼續推圖')
+ assert.ok(labels.continued)
+ assert.equal(labels.eligible.option,'掛機打王')
+ assert.equal(labels.weak.option,'先刷裝')
+})

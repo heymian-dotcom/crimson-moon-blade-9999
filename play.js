@@ -402,7 +402,7 @@ function preview(n){
  let d=menu==='atlasD',h=d&&hardTab,r=Realms[Math.floor(n/6)]
  pending={n,d,h}
  const q=G.quest(n,d,h)
- open(areaName(n,d),'<h2>'+(d?r.pack+' · '+(h?'噩夢':'普通'):r.name)+'</h2><p>'+loreAt(n,d)+'</p><p>'+ (d?'九層試煉 · 每層可以揀一項祝福，過關進度會保留。':r.tale)+'</p><hr><small>掉落 '+G.job.names[Math.floor(n/6)]+' 套裝 · '+tier(n,d,h)+' 階<br>轉區會重設怪物位置，裝備同任務進度會保留。</small>'+loadoutCheck(bossNeed(n,d,h))+(awaitsKing(n,d,h,q)?main('kingGate:'+Math.floor(n/6)+':'+throneRank(d,h),'決戰 · '+kingTitle(Math.floor(n/6))):'')+(!d?button('fieldMap:'+n,'爭王 · '+lordSummary(lordAt(G,n))):'')+main('travel',d?'進入副本':'傳送到此地')+(q.wins?button('repeat','重新挑戰 · 由第一階段開始'):'')+button('back','返回地圖'),'preview')
+ open(areaName(n,d),'<h2>'+(d?r.pack+' · '+(h?'噩夢':'普通'):r.name)+'</h2><p>'+loreAt(n,d)+'</p><p>'+ (d?'九層試煉 · 每層可以揀一項祝福，過關進度會保留。':r.tale)+'</p><hr><small>掉落 '+G.job.names[Math.floor(n/6)]+' 套裝 · '+tier(n,d,h)+' 階<br>轉區會重設怪物位置，裝備同任務進度會保留。</small>'+loadoutCheck(bossNeed(n,d,h),sealedGate(S,{n,d}))+(awaitsKing(n,d,h,q)?main('kingGate:'+Math.floor(n/6)+':'+throneRank(d,h),'決戰 · '+kingTitle(Math.floor(n/6))):'')+(!d?button('fieldMap:'+n,'爭王 · '+lordSummary(lordAt(G,n))):'')+main('travel',d?'進入副本':'傳送到此地')+(q.wins?button('repeat','重新挑戰 · 由第一階段開始'):'')+button('back','返回地圖'),'preview')
 }
 function travel(replay=false){
  let {n,d,h}=pending
