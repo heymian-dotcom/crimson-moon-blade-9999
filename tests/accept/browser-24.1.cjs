@@ -78,3 +78,21 @@ test('upgrade retains three exact originals, handles full storage and never dupl
  })
  await reload()
 })
+
+test('joystick clears the left edge and controls in six viewports',async t=>{
+ const page=await battle(t)
+ for(const [width,height] of Object.values(sizes)){
+  await page.setViewportSize({width,height})
+  await page.waitForTimeout(300)
+  const {left,overlap}=await page.evaluate(()=>{
+   const j=document.querySelector('#joystick').getBoundingClientRect()
+   const overlap=[...document.querySelectorAll('#play button')].filter(b=>{
+    if(!b.offsetParent||getComputedStyle(b).visibility==='hidden'||getComputedStyle(b).pointerEvents==='none')return false
+    const r=b.getBoundingClientRect()
+    return r.right>j.left&&r.left<j.right&&r.top<j.bottom&&r.bottom>j.top
+   }).map(b=>b.id)
+   return {left:j.left,overlap}
+  })
+  assert.ok(left>=32,width+' left '+left);assert.deepEqual(overlap,[])
+ }
+})
