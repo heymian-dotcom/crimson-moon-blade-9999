@@ -120,3 +120,23 @@ test('field and hunt render each profession’s execution with either effect set
   assert.ok(Math.abs(result.hp-.62)<1e-6);assert.equal(result.rage,37)
  }
 })
+
+test('players see entry requirements and remaining rewards in the game menus',async t=>{
+ const page=await battle(t)
+ const labels=await page.evaluate(()=>{
+  const panel=()=>document.getElementById('panel').textContent
+  G.social.join(0);S.level=39
+  action('red');const red=panel();close()
+  action('siege');const siege=panel();close()
+  S.level=40;S.journey.chapter=1
+  const foe=G.social.list.find(v=>G.social.street.hostile(v))
+  action('red:'+foe.id);const odds=panel();close()
+  action('siege');const loot=panel();close()
+  S.journey.tasks={day:huntDay(Date.now()),escort:3,war:3,next:0}
+  action('border');const tasks=panel()
+  return {red,siege,odds,loot,tasks}
+ })
+ assert.match(labels.red,/開紅要 Lv.40/);assert.match(labels.siege,/攻城要 Lv.40/)
+ assert.match(labels.odds,/掉落機率 \d+%/);assert.match(labels.loot,/手動不足三成/)
+ assert.equal(labels.tasks.match(/今日三次已完成/g)?.length,2)
+})
