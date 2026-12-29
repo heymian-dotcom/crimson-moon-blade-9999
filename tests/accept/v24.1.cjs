@@ -106,11 +106,11 @@ test('siege entry and daily rewards reflect difficulty and manual time',()=>{
   assert.deepEqual(loot,[(manual?[[4,4,4],[4,4,4,5],Array(6).fill(5)]:[[4],[4],[5,5,5]])[d],later,later,later,[]])
  }
 })
-test('a fresh character can win a novice duel by attacking',()=>{
- for(const job of [0,1,2]){
+test('a fresh character wins novice duels but needs tactics against the strongest rivals',()=>{
+ for(const job of [0,1,2])for(const rank of [0,1,5]){
   const E=load({seed:100+job,now}),g=new E.Adventure({...E.saveBase(),chosen:true,job})
   E.startJourney(g.s)
-  const f=g.social,v=f.list.find(v=>f.eligible(v)&&v.id%6===0)
+  const f=g.social,v=f.list.find(v=>f.eligible(v)&&v.id%6===rank)
   assert.ok(f.startPK(v))
   for(let t=0;t<1800&&f.duel;t++){
    if(g.chasing!==v)g.tap(v,v)
@@ -118,7 +118,8 @@ test('a fresh character can win a novice duel by attacking',()=>{
    if(g.hp<g.max*.5&&!g.cds[1])g.manualSkill(1)
    g.update(.05)
   }
-  assert.equal(f.data.pk,1)
+  assert.ok(!f.duel)
+  assert.equal(f.data.pk,rank===5?0:1,JSON.stringify({job,rank}))
  }
 })
 
@@ -215,7 +216,7 @@ test('local scheduled backups are readable and only rotate timestamped files',as
 
 for(const i of [1,4])test('field, hunt and crown share defensive window '+i,()=>{
  const max=i===1?.30:.24
- for(const lead of [max-.005,max+.06]){
+ for(const lead of [max-.005,max+.01,max+.06]){
   const good=lead<max
   const E=load({now}),make=()=>new E.Adventure({...E.saveBase(),chosen:true})
   for(const hunt of [false,true]){
@@ -232,6 +233,14 @@ for(const i of [1,4])test('field, hunt and crown share defensive window '+i,()=>
    }
    assert.equal(events.length,Number(good))
   }
+  // A projectile may touch before the defensive window expires and only
+  // be resolved at the end of the 50 ms tick.
+  const late=make()
+  late.manualSkill(i)
+  const contact=late.clock+lead
+  late.clock=contact+.025
+  late.harm(50,late.mobs[0],contact)
+  assert.equal(late.counterUntil>late.clock,good)
   const f=new E.CrownBattle(make(),{region:0,rank:0},E.rng(111))
   f.chains[0]=['fire']
   for(let t=0;t<1000&&(!f.warning||f.left>lead);t++)f.tick(.005)
