@@ -22,3 +22,22 @@ for(const job of [0,1,2])test('sealed chapters keep farming for five minutes, jo
  for(let t=0;t<6000;t++)g.update(.05)
  assert.ok(enters<=20&&g.s.k-start>=150,JSON.stringify({enters,kills:g.s.k-start}))
 })
+
+test('holding attack and farming keep the same cadence across refresh rates',()=>{
+ for(const job of [0,1,2])for(const fps of [30,60,120]){
+  const counts=[0,2].map(auto=>{
+   const g=hero(load({seed:77,now}),{job})
+   g.mobs=[]
+   const m=g.spawn({x:g.hero.x+1,y:g.hero.y},1)
+   m.life=m.max=1e12;m.alert=9
+   g.monster=()=>{};g.s.autoSkills=[true,false,false,false,false];g.s.autoArt=false
+   let hits=0,last=-1
+   g.emit=k=>{if(['cut','fireball','charm'].includes(k)&&g.clock-last>.1){hits++;last=g.clock}}
+   if(auto)g.auto=auto
+   else{g.press=true;g.target=m}
+   for(let t=0;t<fps*60;t++){m.x=g.hero.x+1;m.y=g.hero.y;g.frameStep(1/fps)}
+   return hits
+  })
+  assert.ok(counts[0]>=[129,117,125][job]&&Math.abs(counts[1]-counts[0])<=1,JSON.stringify({job,fps,counts}))
+ }
+})
