@@ -13,18 +13,23 @@ test('20 taps, pulls and returns measure charging from the edge',async t=>{
   const b=document.querySelector('#hit'),r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2
   let charges=0
   G.charge=()=>{charges++}
-  const send=(type,d)=>b.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y+d,pointerId:11,pointerType:'touch',button:0}))
-  return [[22],[-r.width/2-50],[-r.width/2-50,0]].map(path=>{
+  const send=(type,d,target=b)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y+d,pointerId:11,pointerType:'touch',button:0}))
+  // When pointer capture is unavailable, moves may land on another skill
+  // or the canvas. Always measure the distance from the original attack.
+  const far=-r.width/2-50,canvas=document.querySelector('#game'),other=document.querySelector('#shield')
+  return [[22,b], [far,b], [far,b,true], [far,canvas], [far,other], [far,canvas,true]].map(([distance,target,back])=>{
    charges=0
    for(let n=0;n<20;n++){
     send('pointerdown',0)
-    for(const d of path)send('pointermove',d)
-    send('pointerup',path.at(-1))
+    send('pointermove',distance,target)
+    if(back)send('pointermove',0)
+    send('pointerup',back?0:distance,back?b:target)
    }
-   return [charges,!!G.press,b.classList.contains('charging')]
+   return [charges,!!G.press,!!document.querySelector('.charging')]
   })
  })
- assert.deepEqual(result,[[0,false,false],[20,false,false],[0,false,false]])
+ assert.deepEqual(result.map(([n])=>n),[0,20,0,20,20,0])
+ assert.ok(result.every(([,press,active])=>!press&&!active))
 })
 
 test('first entry shows progress and loads the hero and nearby monsters',async t=>{

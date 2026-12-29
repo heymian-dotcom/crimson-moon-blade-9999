@@ -698,9 +698,13 @@ for(let b of document.querySelectorAll('[data-s]')){
  if(!id){if(downId!==null)return;downId=e.pointerId;chargeDrag=crownFight?null:BattleScreen.point(e);controlled().press=true;controlled().intent=null;capture(b,e.pointerId)}
  castInput(id)
  }
- b.onpointermove=e=>{
+ b.onclick=e=>{if(!e.detail&&!menu&&ready)castInput(+b.dataset.s)}
+}
+// If pointer capture fails, a drag can cross onto the canvas or a different
+// skill. Track the initiating pointer at the window, just like release().
+window.addEventListener('pointermove',e=>{
  if(chargeDrag&&e.pointerId===downId){
-  const p=BattleScreen.point(e),dx=p.x-chargeDrag.x,dy=p.y-chargeDrag.y
+  const b=$('hit'),p=BattleScreen.point(e),dx=p.x-chargeDrag.x,dy=p.y-chargeDrag.y
   // 手指離開按鈕邊緣四十像素先開始蓄力；按鈕內滑動照舊普攻，拖回按鈕就取消。
   const box=b.getBoundingClientRect(),mid=BattleScreen.point({clientX:box.left+box.width/2,clientY:box.top+box.height/2}),away=Math.hypot(p.x-mid.x,p.y-mid.y)-b.offsetWidth/2
   if(away>=40&&!chargeDrag.at){chargeDrag.at=performance.now();G.press=false;G.cancelNav();buffered=null;b.classList.add('charging')}
@@ -713,9 +717,7 @@ for(let b of document.querySelectorAll('[data-s]')){
  if(!dragCast||e.pointerId!==dragCast.id)return
  const {x,y}=BattleScreen.point(e)
  if(Math.hypot(x-dragCast.x,y-dragCast.y)>14)activeView().aimAt=activeView().world(x,y)
- }
- b.onclick=e=>{if(!e.detail&&!menu&&ready)castInput(+b.dataset.s)}
-}
+})
 $('awaken').onpointerdown=e=>{
  if(e.button!==0)return
  e.preventDefault();castDivine()
