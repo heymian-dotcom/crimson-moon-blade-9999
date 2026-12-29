@@ -30,12 +30,9 @@ export class FrontierStore extends Store{
  }
 }
 export class Frontier extends World{
- constructor(db,now){
-  super(db,now)
-  for(const [i,area] of this.areas.entries()){
-   const max=5500+1000*i
-   area.monsters.push({...this.monster(i,14),x:22,y:11,max,hp:max,boss:true,shares:new Map()})
-  }
+ stock(i){
+  const max=5500+1000*i
+  return [...super.stock(i),{...this.monster(i,14),x:22,y:11,max,hp:max,boss:true,shares:new Map()}]
  }
  joined(p){
   this.db.run('INSERT OR IGNORE INTO rivalry(id) VALUES(?)',p.id)
@@ -85,7 +82,7 @@ export class Frontier extends World{
   t.hp-=d
   this.local(p,{kind:'fx',fx:'hit',x:t.x,y:t.y,d,id:p.id})
   if(t.hp<=0){
-   t.shield=this.time+60000;t.red=false
+   t.shield=this.time+(t.enlisted?25000:60000);t.red=false
    const bounty=t.heat*2
    this.db.atomic(()=>{
     this.db.run('UPDATE rivalry SET heat=min(100,heat+12),slain=slain+1 WHERE id=?',p.id)
@@ -101,6 +98,7 @@ export class Frontier extends World{
  extraCommand(p,a,t){
   if(a.kind==='travel'&&Number.isInteger(a.map)&&maps[a.map]&&p.hp>0){
    if(p.red)return this.message(p,'先收刀再傳送')
+   if(this.areas[a.map].back)return this.message(p,'該區維修中 · 一分鐘內重開')
    if(p.cd||p.pending.length){
     p.nextMap=a.map;p.travelUntil=this.time+1500
     this.message(p,'收招及結算傷害後傳送');return

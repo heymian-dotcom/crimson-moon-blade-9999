@@ -1,6 +1,6 @@
 import {DatabaseSync,backup} from 'node:sqlite'
-import {mkdirSync,existsSync,closeSync,openSync} from 'node:fs'
-import {dirname} from 'node:path'
+import {mkdirSync,existsSync,closeSync,openSync,readdirSync,rmSync} from 'node:fs'
+import {dirname,join} from 'node:path'
 import {MarketStore,Season} from './market.mjs'
 import {flags} from './store.mjs'
 const day=86400000
@@ -90,6 +90,20 @@ export class LiveWorld extends Season{
   this.db.run('INSERT OR REPLACE INTO stats VALUES(1,?,?,?,?)',this.time,this.users.size,this.tickNo,this.maxLag)
   this.maxLag=0
  }
+}
+// 定時備份：每次都是新檔，即時開啟檢查；只刪自己命名規則內最舊的檔。
+export function backups(source,dir,{every=3600000,keep=48}={}){
+ let busy=false
+ const run=async()=>{
+  if(busy)return
+  busy=true
+  try{
+   await snapshot(source,join(dir,Date.now()+'.db'))
+   for(const f of readdirSync(dir).filter(f=>/^\d{13}\.db$/.test(f)).sort().slice(0,-keep))for(const end of ['','-wal','-shm'])rmSync(join(dir,f+end),{force:true})
+  }catch(e){console.error('備份失敗',e)}finally{busy=false}
+ }
+ const timer=setInterval(run,every)
+ return ()=>clearInterval(timer)
 }
 // Copy to a new file only. Rehearsal never writes over the source or the active world.
 export async function snapshot(source,dest){

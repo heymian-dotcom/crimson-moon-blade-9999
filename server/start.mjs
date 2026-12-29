@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto'
 import {homedir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from 'ws'
-import {Operations as Store,LiveWorld as World,snapshot} from './ops.mjs'
+import {Operations as Store,LiveWorld as World,snapshot,backups} from './ops.mjs'
 export const home=process.env.WORLD_HOME||homedir()+'/.moon-world'
 export function host({file=':memory:',code=randomUUID(),port=0,live=true}={}){
  const db=new Store(file),world=new World(db)
@@ -49,7 +49,7 @@ export function host({file=':memory:',code=randomUUID(),port=0,live=true}={}){
   server.on('error',reject)
   server.listen(port,'127.0.0.1',()=>{
    origin='http://127.0.0.1:'+server.address().port
-   if(live)timer=setInterval(()=>world.tick(Date.now()),50)
+   if(live)timer=setInterval(()=>{try{world.tick(Date.now())}catch(e){console.error('主迴圈出錯',e)}},50)
    resolve(origin)
   })
  })
@@ -63,8 +63,9 @@ export function host({file=':memory:',code=randomUUID(),port=0,live=true}={}){
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  mkdirSync(home,{recursive:true,mode:0o700})
  if(existsSync(home+'/world.db'))await snapshot(home+'/world.db',home+'/snapshots/'+Date.now()+'.db')
+ const stopBackups=backups(home+'/world.db',home+'/snapshots',{every:Number(process.env.WORLD_BACKUP_MS)||3600000,keep:48})
  const code=process.env.WORLD_CODE||randomUUID().slice(0,8)
  const app=host({code,file:home+'/world.db',port:Number(process.env.PORT||8310)})
  console.log('本機測試　'+await app.ready+'　測試碼 '+code)
- for(const signal of ['SIGINT','SIGTERM'])process.once(signal,async()=>{await app.stop();process.exit(0)})
+ for(const signal of ['SIGINT','SIGTERM'])process.once(signal,async()=>{stopBackups();await app.stop();process.exit(0)})
 }

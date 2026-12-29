@@ -8,10 +8,11 @@ export class World{
   this.db=store;this.time=now;this.tickNo=0;this.users=new Map();this.areas=[]
   this.flags=store.options()
   for(let i=0;i<maps.length;i++){
-   const monsters=Array.from({length:14},(_,k)=>this.monster(i,k))
-   this.areas.push({monsters,loot:[],serial:0})
+   this.areas.push({monsters:this.stock(i),loot:[],serial:0})
   }
  }
+ // 一張圖的全部怪物。開服及出錯後重開都用這個函數。
+ stock(i){return Array.from({length:14},(_,k)=>this.monster(i,k))}
  monster(map,k){
   const hp=120+map*15
   return {id:k,x:8+(k*7)%21,y:5+(k*11)%14,hp,max:hp,cd:0,wind:0,dead:0}
@@ -105,6 +106,7 @@ export class World{
  tick(now){
   this.time=now;this.tickNo++
   if(this.tickNo%20===0){this.flags=this.db.options();this.scheduled?.()}
+  for(const [i,area] of this.areas.entries())if(area.back&&area.back<=now){area.back=0;area.faults=0;area.monsters=this.stock(i)}
   const groups=this.areas.map(()=>[])
   for(const p of this.users.values()){
    p.ack=p.seq
@@ -129,7 +131,19 @@ export class World{
    if(this.tickNo%100===0)this.persist(p)
   }
   for(const [index,players] of groups.entries()){
-   if(!players.length)continue
+   if(!players.length||this.areas[index].back)continue
+   try{this.areaStep(index,players,now);this.areas[index].faults=0}catch(e){this.fault(index,players,e)}
+  }
+ }
+ // 一張圖出錯只影響該圖；連續三步都錯就關閉六十秒，玩家送回主城，之後換一批新怪物重開。
+ fault(index,players,e){
+  const area=this.areas[index];area.faults=(area.faults||0)+1
+  console.error('地圖 '+index+' 出錯（'+area.faults+'）',e?.stack||e)
+  if(area.faults<3)return
+  for(const p of players){p.map=this.areas[0].back||index===0?this.areas.findIndex((a,i)=>i!==index&&!a.back):0;if(p.map<0)p.map=0;p.x=5;p.y=6;p.nextMap=null;p.pending=[];this.message(p,'該區維修中 · 已送回主城')}
+  area.monsters=[];area.loot=[];area.back=this.time+60000
+ }
+ areaStep(index,players,now){
    const area=this.areas[index]
    for(const [k,m] of area.monsters.entries()){
     if(m.dead){if(!--m.dead){m.hp=m.max;m.cd=12}continue}
@@ -155,12 +169,11 @@ export class World{
     return o.until>now
    })
    this.areaTick?.(index,players)
-   if(this.tickNo%2)continue
+   if(this.tickNo%2)return
    const frame={kind:'frame',map:index,tick:this.tickNo,
     players:players.map(p=>({id:p.id,name:p.name,job:p.job,x:round(p.x),y:round(p.y),hp:p.hp,guard:p.guard,ack:p.ack,cd:p.ability,...this.publicHero?.(p)})),
     mobs:area.monsters.filter(m=>!m.dead&&(!m.boss||this.flags.boss)).map(m=>({id:m.id,x:round(m.x),y:round(m.y),hp:m.hp,max:m.max,boss:m.boss,wind:m.wind,target:m.wind?m.target:undefined})),loot:area.loot}
    const payload=JSON.stringify(frame)
    for(const p of players)p.send(payload)
-  }
  }
 }

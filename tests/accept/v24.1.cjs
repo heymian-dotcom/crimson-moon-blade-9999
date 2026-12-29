@@ -187,3 +187,23 @@ test('a future set survives file import byte for byte and loads sealed',async()=
  assert.equal(item.futureSet,40);assert.ok(item.lock)
  assert.match(E.gearTitle(item),/封存 #40/)
 })
+
+test('local scheduled backups are readable and only rotate timestamped files',async t=>{
+ const fs=require('node:fs'),path=require('node:path'),{DatabaseSync}=require('node:sqlite')
+ const {backups,Operations}=await import('../../server/ops.mjs')
+ const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'moon-copy-'))
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
+ const source=path.join(dir,'world.db'),db=new Operations(source)
+ t.after(()=>db.db.close())
+ fs.writeFileSync(path.join(dir,'personal.db'),'keep')
+ const stop=backups(source,dir,{every:600,keep:3})
+ t.after(stop)
+ await new Promise(r=>setTimeout(r,4000))
+ const files=fs.readdirSync(dir).filter(f=>/^\d{13}\.db$/.test(f))
+ assert.equal(files.length,3)
+ for(const f of files){
+  const copy=new DatabaseSync(path.join(dir,f),{readOnly:true})
+  try{assert.equal(copy.prepare('PRAGMA integrity_check').get().integrity_check,'ok')}finally{copy.close()}
+ }
+ assert.equal(fs.readFileSync(path.join(dir,'personal.db'),'utf8'),'keep')
+})

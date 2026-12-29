@@ -15,6 +15,7 @@ export class MarketStore extends FrontierStore{
    CREATE TABLE IF NOT EXISTS members(id INTEGER PRIMARY KEY,guild INTEGER);
    CREATE TABLE IF NOT EXISTS season(player INTEGER,season INTEGER,score INTEGER,PRIMARY KEY(player,season));
    CREATE TABLE IF NOT EXISTS crowns(season INTEGER,guild INTEGER,at INTEGER);
+   CREATE TABLE IF NOT EXISTS siege_rewards(guild INTEGER PRIMARY KEY,at INTEGER);
    CREATE INDEX IF NOT EXISTS equipment_owner ON items(owner,listed,power);
   `)
  }
@@ -31,9 +32,11 @@ export class MarketStore extends FrontierStore{
  }
  issue(id,n,now){
   if(!Number.isSafeInteger(n)||n<1)return
-  this.atomic(()=>{
+  const credit=()=>{
    if(this.run('UPDATE purses SET balance=balance+? WHERE id=?',n,id).changes)this.run("INSERT INTO money(src,dst,amount,fee,at,reason) VALUES(0,?,?,0,?,'reward')",id,n,now)
-  })
+  }
+  if(this.db.isTransaction)credit()
+  else this.atomic(credit)
  }
  eligible(id,now){return !!this.one('SELECT id FROM purses WHERE id=? AND created<=?',id,now-7*day)}
  offer(seller,item,price,now,buyer=0){
@@ -106,7 +109,13 @@ export class Season extends Frontier{
   }
   if(a.kind==='siege'&&this.flags.siege&&p.clan){
    if(p.kills<5)return this.message(p,'先擊殺五隻怪物')
-   if(!this.siege||this.siege.ends<=this.time)this.siege={ends:this.time+1500000,hold:0,leader:0}
+   if(p.shield>this.time)return this.message(p,'庇護中 · '+Math.ceil((p.shield-this.time)/1000)+' 秒後可再參戰')
+   if(this.areas[maps.length-1].back)return this.message(p,'赤月峰維修中 · 一分鐘內重開')
+   this.closeSiege()
+   if(!this.siege||this.siege.over)this.siege={ends:this.time+1500000,hold:0,leader:0,roster:new Map()}
+   const roster=this.siege.roster
+   if(!roster.has(p.clan))roster.set(p.clan,new Set())
+   roster.get(p.clan).add(p.id)
    p.map=maps.length-1;p.x=5;p.y=6;p.red=true;p.enlisted=true;p.until=0
    this.message(p,'赤月峰 · 爭奪中央王座 30 秒');return
   }
@@ -137,22 +146,33 @@ export class Season extends Frontier{
  }
  areaTick(index,players){
   const s=this.siege
-  if(!this.flags.siege||index!==maps.length-1||!s||s.ends<=this.time)return
-  const sides=new Set(players.filter(p=>p.enlisted&&p.red&&p.clan&&distance(p,{x:16,y:11})<3).map(p=>p.clan))
+  if(!this.flags.siege||index!==maps.length-1||!s||s.over||s.ends<=this.time)return
+  const sides=new Set(players.filter(p=>p.enlisted&&p.red&&p.clan&&!(p.shield>this.time)&&distance(p,{x:16,y:11})<3).map(p=>p.clan))
   if(sides.size!==1){s.hold=Math.max(0,s.hold-1);return}
   const [owner]=sides
+  // 至少兩個行會、各五個不同帳號參戰，佔領先計算。
+  if(s.roster.get(owner)?.size<5||[...s.roster.values()].filter(v=>v.size>=5).length<2){if(this.tickNo%200===0)this.local(players[0],{kind:'note',text:'等候對手 · 雙方各要五人'});return}
   if(s.leader!==owner){s.leader=owner;s.hold=0}
   if(++s.hold%100===0)this.local(players[0],{kind:'note',text:'行會 #'+owner+' 佔領 '+s.hold/20+' 秒'})
   if(s.hold<600)return
-  s.ends=this.time
-  this.db.run('INSERT INTO crowns VALUES(?,?,?)',this.season,owner,this.time)
-  for(const p of players)if(p.enlisted){
-   if(p.clan===owner)this.db.issue(p.id,100,this.time)
-   p.enlisted=p.red=false;this.sync(p)
-  }
-  this.local(players[0],{kind:'note',text:'赤月城主 · 行會 #'+owner})
+  this.db.atomic(()=>{
+   this.db.run('INSERT INTO crowns VALUES(?,?,?)',this.season,owner,this.time)
+   if(this.db.one('SELECT 1 x FROM siege_rewards WHERE guild=? AND at>?',owner,this.time-20*3600000))return
+   this.db.run('INSERT OR REPLACE INTO siege_rewards VALUES(?,?)',owner,this.time)
+   for(const p of players)if(p.enlisted&&p.clan===owner)this.db.issue(p.id,100,this.time)
+  })
+  this.endSiege('赤月城主 · 行會 #'+owner)
+ }
+ // 有城主、時間到都由這裏收場：全部參戰者解除開紅，收到同一句結果。
+ endSiege(text){
+  this.siege.over=true
+  for(const p of this.users.values())if(p.enlisted){p.enlisted=p.red=false;this.message(p,text);this.sync(p)}
+ }
+ closeSiege(){
+  if(this.siege&&!this.siege.over&&this.siege.ends<=this.time)this.endSiege('時間到 · 今場沒有城主')
  }
  scheduled(){
+  this.closeSiege()
   for(const o of this.db.all('SELECT id,seller FROM offers WHERE expires<=?',this.time))this.db.atomic(()=>this.db.withdraw(o.seller,o.id))
  }
 }
