@@ -125,6 +125,7 @@ test('players see entry requirements and remaining rewards in the game menus',as
  const page=await battle(t)
  const labels=await page.evaluate(()=>{
   const panel=()=>document.getElementById('panel').textContent
+  action('modes');const farm=panel();close()
   G.social.join(0);S.level=39
   action('red');const red=panel();close()
   action('siege');const siege=panel();close()
@@ -134,8 +135,9 @@ test('players see entry requirements and remaining rewards in the game menus',as
   action('siege');const loot=panel();close()
   S.journey.tasks={day:huntDay(Date.now()),escort:3,war:3,next:0}
   action('border');const tasks=panel()
-  return {red,siege,odds,loot,tasks}
+  return {farm,red,siege,odds,loot,tasks}
  })
+ assert.match(labels.farm,/親手突破/);assert.match(labels.farm,/首 8 小時.*4 小時.*四成/)
  assert.match(labels.red,/開紅要 Lv.40/);assert.match(labels.siege,/攻城要 Lv.40/)
  assert.match(labels.odds,/掉落機率 \d+%/);assert.match(labels.loot,/手動不足三成/)
  assert.equal(labels.tasks.match(/今日三次已完成/g)?.length,2)
