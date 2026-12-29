@@ -49,7 +49,8 @@ for(const b of document.querySelectorAll('[data-job]'))b.onclick=()=>{
  job=+b.dataset.job
  document.querySelector('.selected')?.classList.remove('selected');b.classList.add('selected')
 }
-$('login').onsubmit=e=>{e.preventDefault();$('join').disabled=true;connect()}
+if(['127.0.0.1','localhost','[::1]'].includes(location.hostname)){$('login').hidden=false;$('localOnly').hidden=true}
+$('login').onsubmit=e=>{e.preventDefault();if($('login').hidden)return;$('join').disabled=true;connect()}
 function move(){send('move',{x:dx,y:dy,seq:++seq})}
 function reset(){dx=dy=0;held=false;move()}
 let pointer

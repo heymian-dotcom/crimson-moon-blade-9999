@@ -313,3 +313,9 @@ test('ten-minute golden totals from before the battle clock migration',()=>{
  })
  assert.deepEqual(totals,[[5358,86480],[5320,66726],[5356,72671]])
 })
+
+test('the single-player release does not activate online shadow matching',async()=>{
+ const {default:handler}=await import('../../netlify/functions/shadow.mjs')
+ const request=new Request('https://test.invalid/api/shadow',{method:'OPTIONS',headers:{Origin:'https://heymian-dotcom.github.io'}})
+ assert.equal((await handler(request)).status,503)
+})

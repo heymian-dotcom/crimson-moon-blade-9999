@@ -15,6 +15,8 @@ export default async function shadow(req){
  if(!allowed.has(origin))return new Response(null,{status:403})
  const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin','Cache-Control':'no-store'}
  const reply=(status,data={})=>Response.json(data,{headers,status})
+ // The single-player release never opens a public matching pool.
+ if(process.env.ENABLE_SHADOW_MATCHING!=='true')return reply(503)
  if(req.method==='OPTIONS')return new Response(null,{headers,status:204})
  if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return reply(405)
  if(+req.headers.get('content-length')>4096)return reply(413)
