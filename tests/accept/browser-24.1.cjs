@@ -140,3 +140,32 @@ test('players see entry requirements and remaining rewards in the game menus',as
  assert.match(labels.odds,/掉落機率 \d+%/);assert.match(labels.loot,/手動不足三成/)
  assert.equal(labels.tasks.match(/今日三次已完成/g)?.length,2)
 })
+
+test('the multiplayer page only offers login on loopback, at either static site path',async t=>{
+ const app=await serve()
+ t.after(()=>app.close())
+ const browser=await require('playwright')[process.env.WEBKIT?'webkit':'chromium'].launch()
+ t.after(()=>browser.close())
+ const page=await browser.newPage(),errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ page.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
+ page.on('websocket',()=>errors.push('unexpected multiplayer connection'))
+ // All requests, including the simulated production origin, stay on loopback.
+ for(const prefix of ['','game/']){
+  const site='https://release.invalid/'+prefix
+  await page.route('https://release.invalid/**',async route=>{
+   const url=route.request().url()
+   if(!url.startsWith(site))return route.fulfill({status:404})
+   await route.fulfill({response:await page.request.get(app.url+url.slice(site.length))})
+  })
+  await page.goto(site+'net/index.html')
+  assert.equal(await page.locator('#login').isVisible(),false)
+  assert.equal(await page.locator('#localOnly').isVisible(),true)
+  assert.deepEqual(errors,[])
+  await page.unroute('https://release.invalid/**')
+ }
+ await page.goto(app.url+'net/index.html')
+ assert.equal(await page.locator('#login').isVisible(),true)
+ assert.equal(await page.locator('#localOnly').isVisible(),false)
+ assert.deepEqual(errors,[])
+})
