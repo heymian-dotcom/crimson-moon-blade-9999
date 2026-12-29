@@ -265,7 +265,7 @@ function resetInputs(){
  if(drill)TouchTrial.stick(false)
  buffered=null
  if(crownFight){crownFight.g.press=false;crownFight.g.joy=point(0,0);crownPainter.aimAt=null}
- chargeDrag=dragCast=null;P.aimAt=null;G.press=false;
+ $('hit').classList.remove('charging');chargeDrag=dragCast=null;P.aimAt=null;G.press=false;
  for(const b of document.querySelectorAll('.skill.pressed'))b.classList.remove('pressed')
  G.joy=point(0,0);G.press=false;G.sweepAngle=null;chargeDrag=null;joyId=downId=null;keys={};$('knob').style.transform='none'
 }
@@ -651,7 +651,7 @@ function release(e){
  if(e.pointerId===downId){
   downId=null;controlled().press=false
   if(chargeDrag?.at&&e.type==='pointerup'&&!menu&&!crownFight)G.charge((performance.now()-chargeDrag.at)/1000,chargeDrag.a)
-  chargeDrag=null;G.sweepAngle=null
+  chargeDrag=null;G.sweepAngle=null;document.querySelector('.skill.charging')?.classList.remove('charging')
  }
 }
 for(let event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,release)
@@ -672,10 +672,13 @@ for(let b of document.querySelectorAll('[data-s]')){
  b.onpointermove=e=>{
  if(chargeDrag&&e.pointerId===downId){
   const p=BattleScreen.point(e),dx=p.x-chargeDrag.x,dy=p.y-chargeDrag.y
-  if(dy>=18&&!chargeDrag.at){chargeDrag.at=performance.now();G.press=false;G.cancelNav();buffered=null}
+  // 手指離開按鈕邊緣四十像素先開始蓄力；按鈕內滑動照舊普攻，拖回按鈕就取消。
+  const box=b.getBoundingClientRect(),mid=BattleScreen.point({clientX:box.left+box.width/2,clientY:box.top+box.height/2}),away=Math.hypot(p.x-mid.x,p.y-mid.y)-b.offsetWidth/2
+  if(away>=40&&!chargeDrag.at){chargeDrag.at=performance.now();G.press=false;G.cancelNav();buffered=null;b.classList.add('charging')}
+  else if(away<=0&&chargeDrag.at){chargeDrag.at=0;G.press=true;b.classList.remove('charging')}
   if(Math.hypot(dx,dy)>15){
    G.sweepAngle=Math.atan2(dy,dx)
-   chargeDrag.a=chargeDrag.at&&dy>=18&&Math.abs(dx)<24?(G.target?aimAngle(G.hero,G.target):G.face>0?0:Math.PI):G.sweepAngle
+   chargeDrag.a=chargeDrag.at&&dy>0&&Math.abs(dx)<24?(G.target?aimAngle(G.hero,G.target):G.face>0?0:Math.PI):G.sweepAngle
   }
  }
  if(!dragCast||e.pointerId!==dragCast.id)return
