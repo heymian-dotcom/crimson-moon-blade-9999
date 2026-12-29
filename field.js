@@ -1116,7 +1116,7 @@ class Adventure{
  if(ready&&(i===3&&!j||link===0||!i&&edge===1.75)){
   this.impulse(e,this.sweepAngle??aimAngle(h,e),link===2?14:i===3||link===0?10:7,d,undefined,link===2?.7:.35)
   if(!j&&!i&&e===front&&!e.dead)this.move(h,e.x-h.x,e.y-h.y,.5)
- }
+ }else if(ready&&!j&&!i&&e.dead&&!e.elite&&!e.player)this.impulse(e,this.sweepAngle??aimAngle(h,e),5.1,0)
  }
  if(i===0){
  if(duel&&duel!==this.social.duel)return
@@ -1614,7 +1614,7 @@ class Adventure{
   return amount
  }
  impulse(m,a,force,damage,chain=new Set(),wall=.35){
-  if(!m||m.dead||m.structure||m.boss&&!(m.broken>this.clock)||chain.has(m))return
+  if(!m||m.structure||m.dead&&(m.boss||m.player)||m.boss&&!(m.broken>this.clock)||chain.has(m))return
   const slides=this.slides??=new Map()
   if(slides.size>=12&&!slides.has(m))return
   chain.add(m)
@@ -1623,7 +1623,9 @@ class Adventure{
  slide(dt){
   if(!this.slides?.size)return
   for(const [m,s] of this.slides){
-   if(m.dead||!this.mobs.includes(m)){this.slides.delete(m);continue}
+   // 被一刀秒殺的普通怪仍要飛出去：屍體滑行最多 0.35 秒，照樣撞倒其他怪。
+   const corpse=m.dead>0
+   if(!this.mobs.includes(m)||corpse&&(m.boss||m.player||s.age>=.35)){this.slides.delete(m);m.lift=0;continue}
    const next=Math.max(0,s.v-14*dt),d=(s.v*s.v-next*next)/28
    const n=Math.ceil(d/.09)
    let wall=false
@@ -1634,7 +1636,7 @@ class Adventure{
     if(s.force>=4){
      const v=this.mobs.find(v=>!v.dead&&!v.structure&&!s.chain.has(v)&&dist(m,v)<.57)
      if(v){
-      s.chain.add(v);this.hit(v,Math.round(s.damage*.2),true)
+      s.chain.add(v);if(s.damage)this.hit(v,Math.round(s.damage*.2),true)
       s.chain.delete(v)
       this.impulse(v,s.a,s.force*.6,s.damage*.2,s.chain)
      }
@@ -1642,8 +1644,11 @@ class Adventure{
    }
    s.age+=dt;m.lift=s.force>=9?Math.sin(Math.min(1,s.age/.45)*Math.PI)*.72:0
    if(wall&&s.v>3){
-    m.stopped=Math.max(m.stopped||0,.8);this.stagger(m,30)
-    this.hit(m,Math.round(s.damage*s.wall),true);this.emit('edge',{target:m,kind:'撞牆',strong:true})
+    if(!corpse){
+     m.stopped=Math.max(m.stopped||0,.8);this.stagger(m,30)
+     this.hit(m,Math.round(s.damage*s.wall),true)
+    }
+    this.emit('edge',{target:m,kind:'撞牆',strong:true})
    }
    if(wall||!next){this.slides.delete(m);m.lift=0}
    s.v=next

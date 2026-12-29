@@ -181,7 +181,7 @@ class Painter{
  break}
  case 'damage':{
  if(z.crit&&!g.auto&&!this.strikes.calm)this.pauseHit=(this.pauseHit||0)+g.freeze(.035)
- if(z.m.dead||z.m.life<=0)add(z.m,'fall',.39,{sprite:z.m.sprite||'m'+z.m.id,dir:z.m.x>h.x?1:-1,variant:z.m.uid%4})
+ if(z.m.dead||z.m.life<=0)add(z.m,'fall',.39,{body:z.m,sprite:z.m.sprite||'m'+z.m.id,dir:z.m.x>h.x?1:-1,variant:z.m.uid%4})
  const prev=!z.instant&&fx.find(f=>f.mode==='word'&&f.uid===z.m.uid&&f.hits&&f.age<.18)
  if(prev){
  prev.hits+=z.d;prev.text=String(prev.hits)
@@ -701,6 +701,7 @@ class Painter{
  }
  let p=(f.age+=dt)/f.t
  if(p>=1){this.fx.splice(j,1);continue}
+ if(f.body?.dead>0){f.x=f.body.x;f.y=f.body.y}
  let a=this.screen(f),tone=f.tone||g.palette,lv=f.level||0
  if(f.peer){tone=f.mode==='charm'?{hue:'#80ffe2',edge:'#168856',shine:'#ffffa7'}:Regalia[1];lv=0}
  if(f.mode==='rise'||f.mode==='attune')a=this.screen(g.hero)

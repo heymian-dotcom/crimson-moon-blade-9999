@@ -41,3 +41,23 @@ test('holding attack and farming keep the same cadence across refresh rates',()=
   assert.ok(counts[0]>=[129,117,125][job]&&Math.abs(counts[1]-counts[0])<=1,JSON.stringify({job,fps,counts}))
  }
 })
+
+test('lethal basic strike moves a corpse once without extra rewards',()=>{
+ const g=hero(load({seed:8,now}))
+ g.mobs=[];g.land.pass=()=>true;g.land.clear=()=>true
+ const m=g.spawn({x:g.hero.x+1,y:g.hero.y},1)
+ m.life=1;m.elite=false;g.target=m
+ const x=m.x,k=g.s.k
+ g.manualSkill(0)
+ assert.ok(m.dead);assert.equal(g.s.k,k+1)
+ const snapshot=()=>[g.s.k,g.s.xp,g.pickups.length,g.s.drops]
+ const before=snapshot()
+ for(let i=0;i<7;i++){g.slide(.05);g.hit(m,99,true)}
+ assert.ok(m.x-x>=.9,'displacement '+(m.x-x))
+ assert.deepEqual(snapshot(),before)
+ for(const flag of ['boss','player']){
+  const b={...m,[flag]:true,broken:100}
+  g.mobs.push(b);g.impulse(b,0,10,100);g.slide(.05)
+  assert.equal(b.x,m.x)
+ }
+})
