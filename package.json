@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "test": "node --test tests/attacks.cjs tests/battle-screen.cjs tests/challenge.cjs tests/equipment.cjs tests/field-kings.cjs tests/guide.cjs tests/outlands.cjs tests/rivals.cjs tests/saves.cjs tests/version.cjs tests/accept/v*.cjs tests/street.cjs tests/world-kings.cjs tests/net/*.mjs",
-    "accept": "node docs/review-v17/evidence/accept-v18.0.cjs && node --test tests/accept/*.cjs",
+    "accept": "node docs/review-v17/evidence/accept-v18.0.cjs && node --test tests/accept/*.cjs && node tools/bench/afk-v24.1.cjs",
     "world": "node server/start.mjs",
     "net": "node --test tests/net/*.mjs",
     "admin": "node admin/world.mjs",
