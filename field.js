@@ -1112,7 +1112,9 @@ class Adventure{
    d=Math.max(d,Math.ceil(e.life*3));this.invul=Math.max(this.invul,.6)
    this.hp=Math.min(this.max,this.hp+.12*this.max);this.rage=Math.min(100,this.rage+30)
    if(this.s.journey){this.s.journey.executed=true;this.breakthrough()}
-   this.emit('finishMove',e)
+   this.slowUntil=Math.max(this.slowUntil,this.clock+.25)
+   this.emit('finishMove',{m:e,job:j,seconds:this.s.noCinema?.18:this.s.seenFinish?.35:.6})
+   this.s.seenFinish=true
   }
  }
  this.hit(e,d,instant||crit||i>0||edge>1,instant)

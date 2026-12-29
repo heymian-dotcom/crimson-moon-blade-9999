@@ -96,3 +96,27 @@ test('joystick clears the left edge and controls in six viewports',async t=>{
   assert.ok(left>=32,width+' left '+left);assert.deepEqual(overlap,[])
  }
 })
+
+test('field and hunt render each profession’s execution with either effect setting',async t=>{
+ const page=await battle(t)
+ for(const job of [0,1,2])for(const hunt of [false,true])for(const short of [false,true]){
+  const result=await page.evaluate(({job,hunt,short})=>{
+   const g=new Adventure({...saveBase(),chosen:true,job,noCinema:short})
+   const p=new Painter(g,C,art)
+   p.resize(393,659)
+   if(hunt&&!FieldHunt.start(g,true))throw Error('hunt unavailable')
+   const m=hunt?g.contest.boss:g.spawn({...g.hero},1)
+   g.mobs=[m];m.x=g.hero.x+1;m.y=g.hero.y;m.life=m.max*.1;m.broken=g.clock+1
+   g.target=m;g.invul=0;g.rage=100;g.hp=g.max*.5;g.land.clear=()=>true
+   let event
+   g.emit=(k,z)=>{if(k==='finishMove'){event={job:z.job,seconds:z.seconds,hp:g.hp/g.max,rage:g.rage,invul:g.invul};p.event(k,z)}}
+   g.manualSkill(3)
+   const f=p.fx.find(f=>f.mode==='finisher')
+   if(f){C.save();p.finale(f,.5);C.restore()}
+   return {...event,render:f?.job}
+  },{job,hunt,short})
+  assert.equal(result.job,job);assert.equal(result.render,job)
+  assert.equal(result.seconds,short?.18:.6);assert.ok(result.invul>=.6)
+  assert.ok(Math.abs(result.hp-.62)<1e-6);assert.equal(result.rage,37)
+ }
+})

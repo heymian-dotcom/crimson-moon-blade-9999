@@ -49,6 +49,31 @@ class Painter{
  return prev!=null&&Math.abs(prev-x)<1.5?prev+(x-prev)*(this.g.alpha??1):x
  }
  screen(p){return point(this.x+this.interpolate(p,'x')*this.u,this.y+this.interpolate(p,'y')*this.v)}
+ finale(f,p){
+  const c=this.c,u=this.u,k=Math.sin(p*Math.PI)
+  const color=['#ffac56','#9decff','#99ffbd'][f.job]
+  c.save()
+  if(f.job===0){
+   c.rotate(-.65);c.fillStyle=color;c.fillRect(-u*2*k,-u*.84,4*u*k,10*k)
+   c.fillStyle='white';c.fillRect(-u*2.1*k,-u*.84,4.2*u*k,4*k)
+  }else if(f.job===1){
+   c.translate(0,-u*.84)
+   for(let i=0;i<9;i++){
+    c.rotate(2*Math.PI/9)
+    c.fillStyle=i%2?'#eefeff':color;c.beginPath();c.moveTo(u*p,0)
+    c.lineTo(u*p+8,8);c.lineTo(u*(p+1.2),-6);c.fill()
+   }
+  }else{
+   c.rotate(p*Math.PI*2)
+   for(let i=0;i<6;i++){
+    c.rotate(Math.PI/3)
+    c.fillStyle=color;c.fillRect(u*(1.8-1.6*p),-14,13,30)
+    this.label('封',u*(1.8-1.6*p)+6,0,'#fff590',11)
+   }
+  }
+  c.restore()
+  this.label(['天刃斬決','冰封碎裂','符陣絞殺'][f.job],0,-u*(1.65+p*.7),color,this.font*1.6,true)
+ }
  event(k,z){
  let g=this.g,h=g.hero,fx=this.fx,skill=({cut:0,fireball:0,charm:0,block:1,cleave:2,firewall:2,summon:2,beastHit:2,blizzard:3,poison:3,ultimate:3,dash:4})[k]??0
  const tone=g.palette,level=g.artLevel(skill)
@@ -56,13 +81,11 @@ class Painter{
  switch(k){
  case 'decoy':add(z,'silhouette',.45);break
  case 'finishMove':{
-  const title=['天刃斬決','冰封碎裂','符陣絞殺'][g.s.job]
-  add(z,'word',1,{text:title,col:'#ffe892',big:true})
-  if(!g.s.noCinema&&!this.strikes.calm){
+  const calm=this.strikes.calm
+  if(!g.s.noCinema&&!calm){
    this.pauseHit=(this.pauseHit||0)+g.freeze(.12);this.shake=8
-   add(z,'finisher',g.s.seenFinish?.35:.6,{a:[0,1,5][g.s.job]})
-   g.s.seenFinish=true
   }
+  add(z.m,'finisher',calm?.18:z.seconds,{job:z.job})
   break}
  case 'edge':{
   const col=z.block?'#81fff2':z.strong?'#ffbf51':['#ff7328','#95daff','#83ff9f'][g.s.job]
@@ -708,7 +731,7 @@ class Painter{
  if(f.mode==='rise'||f.mode==='attune')a=this.screen(g.hero)
  c.save();c.translate(a.x,a.y);c.globalAlpha=Math.min(1,(1-p)*2)
  if(f.mode==='silhouette')this.dress(0,0,u,g.clock,g.s.job,g.costume,g.form,0,g.face,false,0,.75*(1-p),true)
- else if(f.mode==='finisher')DivineFX.burst(this,{a:f.a,level:7,points:[f],origin:f,impact:f,angle:-.65},p)
+ else if(f.mode==='finisher')this.finale(f,p)
  else if(f.mode==='fall'){
   c.globalAlpha*=1-p
   for(const dir of [-1,1]){

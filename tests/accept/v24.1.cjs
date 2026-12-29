@@ -266,3 +266,24 @@ test('street preview never spends a roll or starts the two-hour window',()=>{
  time+=7200000;assert.equal(r.preview(v),1)
  g.atk*=1.54;assert.equal(r.preview(v),0)
 })
+
+test('execution gives identical protection and rewards with shortened effects, excluding PvP',()=>{
+ for(const job of [0,1,2])for(const noCinema of [false,true])for(const kind of ['elite','boss','street','duel']){
+  const E=load({now}),g=hero(E,{job})
+  g.mobs=[];g.land.clear=()=>true
+  const m=g.spawn({x:g.hero.x+1,y:g.hero.y},kind==='boss'?2:1)
+  if(kind==='duel'||kind==='street'){m.player=true;m.side=-1}
+  m.broken=g.clock+1;m.life=m.max*.1
+  g.target=m;g.s.noCinema=noCinema;g.hp=g.max*.5;g.invul=0;g.rage=100
+  const events=[]
+  g.emit=(k,v)=>{if(k==='finishMove')events.push(v)}
+  g.hit=()=>{}
+  g.manualSkill(3)
+  if(m.player){assert.equal(events.length,0);continue}
+  assert.equal(events.length,1)
+  assert.equal(events[0].job,job);assert.equal(events[0].seconds,noCinema?.18:.6)
+  assert.ok(Math.abs(g.hp/g.max-.62)<1e-6)
+  assert.equal(g.rage,g.traits.rage+37)
+  assert.ok(g.invul>=.6);assert.equal(g.slowUntil,g.clock+.25)
+ }
+})
