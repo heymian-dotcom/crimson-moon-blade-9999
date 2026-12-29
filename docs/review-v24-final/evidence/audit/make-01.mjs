@@ -17,7 +17,7 @@ const top=N.十大.map((f,i)=>`${i+1}. ${f.名稱.split('：')[0]}`).join('　')
 const improve=['手動普攻及擊退','處決演出','掉落演出','封五條捷徑','逐步解鎖按鈕','「下一步」任務欄','九件神器武器','首領底子及首四隻','連斬及殘血反殺','仇人成長']
 const common=`> 覆核日期：2026-12-28。遊戲程式：\`2dcc379\`（V24）；覆核時的工作分支：\`223654c\`。
 > 只在本機隔離複本測試。**沒有修改遊戲，沒有上線，沒有連接正式網站，沒有使用真實玩家存檔。**
-> 覆核期間沒有推送。擁有者在 2026-12-29 授權後，才把本資料夾推上工作分支；\`main\`、\`gh-pages\` 沒有改動。`
+> 以上係 V24 覆核當時嘅紀錄。2026-12-29 先推送覆核文件，再按擁有者新指示修復 V24.1。最新結果見 [V24.1 驗收報告](V24.1_REPORT.md)及[上線紀錄](../RELEASE_LOG.md)。`
 
 const one=`# V24 最終覆核：總結
 
@@ -184,13 +184,13 @@ const brief=[
 const final=`# 赤月斬魂 V24 最終覆核　總入口
 
 ${common}
-> **狀態：覆核完成，等候擁有者閱讀。未開始 V24.1，未上線。**
+> **目前接手位置**　[交接第 7 節](12_CODEX_HANDOFF.md#7-進度表)。下文保留原版結論同數字。
 
 ## 1. 由這裏開始
 
 - **只有五分鐘**：看 [01 總結](01_EXECUTIVE_SUMMARY.md)。
 - **想知好不好玩**：看 [04 玩法覆核](04_GAMEPLAY_REVIEW.md)及[截圖](evidence/shots/)。
-- **準備交給 Codex**：把 [12 第 2 節](12_CODEX_HANDOFF.md#2-可以直接貼給-codex-的指令)整段複製過去。
+- **睇修復進度**　[逐步提交](V24.1_REPORT.md#逐步提交)同[未測試項目](V24.1_REPORT.md#未測試同跟進範圍)。
 
 **一句結論**：戰鬥底子及美術做得好，但功能只完成 ${pc(A.total.build)}，單機掛機會停頓，多人仍是原型。先做 V24.1，不要上線 V24。
 
@@ -235,7 +235,7 @@ ${untested.map(x=>'- '+x).join('\n')}
 
 ## 8. 之後
 
-覆核到此停下。沒有擁有者的明確指示，不會開始 V24.1，不會修改遊戲，不會推送其他改動，不會上線。
+V24 覆核到此結束。後續 V24.1 已按擁有者指示處理，未開始下一版。
 `
 writeFileSync(new URL('../../01_EXECUTIVE_SUMMARY.md',import.meta.url),one);writeFileSync(new URL('../../FINAL_REVIEW_V24.md',import.meta.url),final)
 console.log('01',one.split('\n').length,'行　FINAL',final.split('\n').length,'行')

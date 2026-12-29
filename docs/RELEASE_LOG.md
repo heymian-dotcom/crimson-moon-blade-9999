@@ -1,5 +1,12 @@
 # 赤月斬魂 · 上線紀錄
 
+## V24.1　2026-12-29　單機版發佈前驗收
+
+- 擁有者已指示修復後直接上線。[驗收報告](review-v24-final/V24.1_REPORT.md) · [19 步同 23 項任務](review-v24-final/12_CODEX_HANDOFF.md#7-進度表) · [自動驗收原始結果](review-v24-final/evidence/v24.1/verify-24.1.json) · [82 檔清單](../releases/v24.1.json)
+- 發佈前，兩條正式分支同為 `1f9cb84`。GitHub Pages 首頁及六個檔案符合 V18.1，Netlify 同一組只符合 V18.0，主程式及離線程式均未跟隨上次更新。Netlify 平台註解除外。原本嘅雲端存檔函數、站點設定及 `.nojekyll` 保留。
+- 單元 244／244，Chromium 及 WebKit 各 49／49、124／124、兩項掛機檢查通過。V24.1 完整自動驗收 33／33，另核對處決錄影同戰鬥時鐘。未測實體 iPhone、真雲端存檔或真人多人連線。
+- 遊戲檔案定稿 [a7fec2a](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/a7fec2a)。[兩站核對做法](review-v24-final/evidence/v24.1/README.md)。公開網址實測會寫喺[工作分支上線紀錄](https://github.com/heymian-dotcom/crimson-moon-blade-9999/blob/claude/sleepy-carson-gudgzv/docs/RELEASE_LOG.md)，避免單為改文件再次觸發正式部署。
+
 <a id="v181-candidate"></a>
 
 ## V18.1　2026-12-28　Pages 已上線，Netlify 未同步

@@ -43,10 +43,21 @@ const used=steps.flatMap(s=>s[1]).sort((a,b)=>a-b);if(used.join()!==tasks.map((_
 const total=+tasks.reduce((s,t)=>s+t.days,0).toFixed(1),mark={合格:'✅',不合格:'❌',未執行:'⚪',要人手核對:'👀'}
 const rows=after.逐項.map(r=>{const o=before.逐項.find(x=>x.任務===r.任務&&x.檢查===r.檢查);if(!o)throw Error('缺 '+r.檢查);return `| ${road(r.任務.split('-')[1])} | ${r.檢查} | ${r.標準} | ${mark[o.結果]} ${o.實測} | ${mark[r.結果]} ${r.實測} |`})
 const patchNo=t=>t.patch?`[${t.patch.slice(0,2)}](evidence/trial-patches/${t.patch}.patch)`:'—'
+// The V24.1 acceptance report owns the recorded milestones. Regeneration
+// must preserve the reviewed statuses, including untested hardware.
+const progress=new Map()
+for(const line of read('../V24.1_REPORT.md').split('\n')){
+ const [,order,task,status,note,refs]=line.split('|').map(x=>x.trim())
+ const id=Number(task?.match(/^\[24\.1-(\d+)\]/)?.[1])
+ if(!id)continue
+ if(progress.has(id)||!steps[Number(order)-1]?.[1].includes(id)||!status||!note||!refs)throw Error('V24.1 進度表資料有誤 '+id)
+ progress.set(id,`${status} | ${refs}　${note}`)
+}
+if(progress.size!==tasks.length)throw Error('V24.1 進度表缺少任務')
 const o=`# 給 Codex 的開發指令
 
 > 日期：2026-12-28。以 V24（遊戲程式 \`2dcc379\`，文件 \`223654c\`）為底。
-> **現時狀態：等候擁有者。** 擁有者說「開始 V24.1」之前，不可以改遊戲，不可以上線。
+> **2026-12-29 更新**　擁有者已指示完成修復並直接上線。範圍係 V24.1 單機版，見[進度表](#7-進度表)、[驗收報告](V24.1_REPORT.md)同[上線紀錄](../RELEASE_LOG.md)。下文保留當時交接指令，唔代表已批准下一版。
 > 任務、行號及數字由 [evidence/audit/make-12.mjs](evidence/audit/make-12.mjs) 產生。細節見[路線圖](11_ROAD_TO_V30.md#v24-1)及 [Bug 清單](03_BUG_REPORT.md)。
 
 ## 1. 最高優先指示
@@ -67,6 +78,8 @@ const o=`# 給 Codex 的開發指令
 | 公開倉庫 | 密鑰、玩家資料、未修復漏洞的利用方法，都不可寫入程式、文件、提交訊息 |
 
 ## 2. 可以直接貼給 Codex 的指令
+
+> 以下係開工前嘅指令範本。今次發佈以擁有者之後直接提出嘅要求為準。
 
 本資料夾已在 2026-12-29 經擁有者授權推上工作分支，Codex 拉最新版就讀得到。**這次授權只包括覆核文件，不代表可以開始 V24.1。**
 
@@ -226,7 +239,7 @@ ${fpsNote}${fpsTrial}本機沒有顯示卡，由處理器繪圖，數字只可�
 
 | 步 | 任務 | 內容 | 人日 | 修補檔 | 狀態 | 提交及備註 |
 | --- | --- | --- | --- | --- | --- | --- |
-${steps.flatMap(([,ids,,,more=[]],i)=>ids.map(n=>`| ${i+1} | ${road(n)} | ${T(n).name} | ${T(n).days} | ${[patchNo(T(n)),...more.map(f=>`[${f.slice(0,2)}](evidence/trial-patches/${f}.patch)`)].join('、')} | ⬜ | |`)).join('\n')}
+${steps.flatMap(([,ids,,,more=[]],i)=>ids.map(n=>`| ${i+1} | ${road(n)} | ${T(n).name} | ${T(n).days} | ${[patchNo(T(n)),...more.map(f=>`[${f.slice(0,2)}](evidence/trial-patches/${f}.patch)`)].join('、')} | ${progress.get(n)} |`)).join('\n')}
 
 ## 8. 停下時的報告格式
 

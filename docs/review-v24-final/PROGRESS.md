@@ -5,11 +5,11 @@
 
 ## 現時狀態
 
-**覆核完成，等候擁有者閱讀。** 覆核文件在 2026-12-29（香港）經擁有者授權推上工作分支。沒有開始 V24.1，遊戲程式與 `223654c` 完全相同。
+2026-12-29　覆核文件已推上工作分支。之後擁有者指示完成 V24.1 單機修復並直接上線。今次涵蓋路線圖指定嘅 19 個問題。真機清單仍未測試，未開始 V24.2。
 
-| 下一步 | 誰決定 |
-| --- | --- |
-| 開始 V24.1，由 [12 第 2 節](12_CODEX_HANDOFF.md#2-可以直接貼給-codex-的指令)的指令開始 | 擁有者 |
+- 最新版本請睇[上線紀錄](../RELEASE_LOG.md)。
+- 程式同測試見[V24.1 報告](V24.1_REPORT.md)。交接第 7 節由報告嘅「逐步提交」表產生，改進度後重跑 `node evidence/audit/make-12.mjs`。
+- 以下保留最初 V24 覆核時嘅規則同結果。
 
 ## 規則（擁有者 2026-12-28 指示）
 
@@ -51,7 +51,7 @@
 
 ## 改文件的方法
 
-- `.md` 由 `evidence/audit/make-*.mjs` 產生，不要直接改。例外：本檔、`FINDINGS_LOG.md`、`CHECKLIST.md` 是手寫的。
+- `.md` 由 `evidence/audit/make-*.mjs` 產生，不要直接改。例外：本檔、`V24.1_REPORT.md`、`IPHONE_V24.1.md`、`evidence/v24.1/README.md`、`FINDINGS_LOG.md`、`CHECKLIST.md` 是手寫的。
 - 重跑次序：`for n in 02 03 04 05 06 07 08 09 10 11 12 01 readme; do node make-$n.mjs; done`，最後 `node check-links.mjs`。`make-11` 設 `V181=<正式 V18.1 目錄>` 會多核對該版行號。
 - `make-11` 核對 Bug、新玩法、未達標項目、行號、腳本是否存在；`make-12` 核對每項任務都有步驟及驗收結果；`make-readme` 核對每個腳本都有列出。
 - 在 **V24 原版**跑 `npm test` 前先固定日期（[evidence/README](evidence/README.md#怎樣重跑)），否則每六日有三日會失敗一條，與覆核無關。套用第 00 份修補之後不用固定。

@@ -1,0 +1,368 @@
+{
+  "version": "24.1",
+  "automatedSimulation": true,
+  "realIPhoneTested": false,
+  "productionCloudSaveTested": false,
+  "releaseAssetsSource": "a7fec2aba37a22523c9aa8731beb8a979fc122b8",
+  "completeVerificationSource": "7d856299d834f907e96cad10f6ec9b990b374284",
+  "finalCodeAndTests": "858fdca9db1c1fa15a211d04ddddca44167f7d98",
+  "profiles": [
+    {
+      "name": "local",
+      "browserType": "chromium",
+      "first": {
+        "job": 0,
+        "level": 1,
+        "hero": true,
+        "floor": true,
+        "progress": 0
+      },
+      "red": "locked to Lv.40",
+      "drag": "chromium touch",
+      "farming": {
+        "mode": 1,
+        "kills": 3,
+        "stored": "24.1"
+      },
+      "reload": 3,
+      "V18.0": {
+        "exact": true,
+        "level": 64,
+        "k": 3101,
+        "gear": [
+          400,
+          400,
+          400,
+          400,
+          400,
+          400
+        ],
+        "build": "24.1"
+      },
+      "V18.1": {
+        "exact": true,
+        "level": 64,
+        "k": 3101,
+        "gear": [
+          400,
+          400,
+          400,
+          400,
+          400,
+          400
+        ],
+        "build": "24.1"
+      },
+      "gate": {
+        "mode": 1,
+        "map": 8,
+        "chapter": 0,
+        "menu": false
+      },
+      "multiplayerLogin": true,
+      "errs": [],
+      "missing": [],
+      "api": [],
+      "sockets": [],
+      "ok": true
+    },
+    {
+      "name": "local",
+      "browserType": "webkit",
+      "first": {
+        "job": 0,
+        "level": 1,
+        "hero": true,
+        "floor": true,
+        "progress": 0
+      },
+      "red": "locked to Lv.40",
+      "drag": "webkit mouse",
+      "farming": {
+        "mode": 1,
+        "kills": 3,
+        "stored": "24.1"
+      },
+      "reload": 4,
+      "V18.0": {
+        "exact": true,
+        "level": 64,
+        "k": 3101,
+        "gear": [
+          400,
+          400,
+          400,
+          400,
+          400,
+          400
+        ],
+        "build": "24.1"
+      },
+      "V18.1": {
+        "exact": true,
+        "level": 64,
+        "k": 3101,
+        "gear": [
+          400,
+          400,
+          400,
+          400,
+          400,
+          400
+        ],
+        "build": "24.1"
+      },
+      "gate": {
+        "mode": 1,
+        "map": 8,
+        "chapter": 0,
+        "menu": false
+      },
+      "multiplayerLogin": true,
+      "errs": [],
+      "missing": [],
+      "api": [],
+      "sockets": [],
+      "ok": true
+    }
+  ],
+  "entry": [
+    {
+      "strategy": "resource responseEnd relative to first interactive character selection, gzip text only",
+      "requests": 78,
+      "interactive": 888542,
+      "gzipWithPreload": 1592883,
+      "preload": 704341,
+      "issues": []
+    },
+    {
+      "strategy": "resource responseEnd relative to first interactive character selection, gzip text only",
+      "requests": 79,
+      "interactive": 888777,
+      "gzipWithPreload": 1593118,
+      "preload": 704341,
+      "issues": []
+    }
+  ],
+  "monkey": [
+    {
+      "種子": 1,
+      "引擎": "Chromium",
+      "步數": 3971,
+      "操作種類": 100,
+      "例外": [],
+      "自動攔截": [],
+      "壞數值": [],
+      "存檔驗證": "ok",
+      "存檔位元組": 18628,
+      "頁面錯誤": [],
+      "欠缺檔案": [],
+      "結束位置": "百戰沙場",
+      "等級": 17
+    },
+    {
+      "種子": 2,
+      "引擎": "Chromium",
+      "步數": 3678,
+      "操作種類": 104,
+      "例外": [],
+      "自動攔截": [],
+      "壞數值": [],
+      "存檔驗證": "ok",
+      "存檔位元組": 17764,
+      "頁面錯誤": [],
+      "欠缺檔案": [],
+      "結束位置": "夜襲兵營",
+      "等級": 14
+    },
+    {
+      "種子": 3,
+      "引擎": "Chromium",
+      "步數": 3078,
+      "操作種類": 107,
+      "例外": [],
+      "自動攔截": [],
+      "壞數值": [],
+      "存檔驗證": "ok",
+      "存檔位元組": 13647,
+      "頁面錯誤": [],
+      "欠缺檔案": [],
+      "結束位置": "桃花塢",
+      "等級": 16
+    },
+    {
+      "種子": 1,
+      "引擎": "WebKit",
+      "步數": 2790,
+      "操作種類": 103,
+      "例外": [],
+      "自動攔截": [],
+      "壞數值": [],
+      "存檔驗證": "ok",
+      "存檔位元組": 16962,
+      "頁面錯誤": [],
+      "欠缺檔案": [],
+      "結束位置": "霜河驛",
+      "等級": 18
+    },
+    {
+      "種子": 2,
+      "引擎": "WebKit",
+      "步數": 3108,
+      "操作種類": 90,
+      "例外": [],
+      "自動攔截": [],
+      "壞數值": [],
+      "存檔驗證": "ok",
+      "存檔位元組": 14643,
+      "頁面錯誤": [],
+      "欠缺檔案": [],
+      "結束位置": "赤月城外",
+      "等級": 10
+    },
+    {
+      "種子": 3,
+      "引擎": "WebKit",
+      "步數": 2526,
+      "操作種類": 89,
+      "例外": [],
+      "自動攔截": [],
+      "壞數值": [],
+      "存檔驗證": "ok",
+      "存檔位元組": 16625,
+      "頁面錯誤": [],
+      "欠缺檔案": [],
+      "結束位置": "焚旗關",
+      "等級": 16
+    }
+  ],
+  "worker8h": [
+    {
+      "name": "local",
+      "job": 0,
+      "simulated": 28800,
+      "checkpoints": 144,
+      "percent": 100,
+      "kills": 31060,
+      "smallestCheckpointIncrease": 121,
+      "chapter": 0,
+      "level": 40
+    },
+    {
+      "name": "local",
+      "job": 1,
+      "simulated": 28800,
+      "checkpoints": 144,
+      "percent": 100,
+      "kills": 30069,
+      "smallestCheckpointIncrease": 138,
+      "chapter": 0,
+      "level": 40
+    },
+    {
+      "name": "local",
+      "job": 2,
+      "simulated": 28800,
+      "checkpoints": 144,
+      "percent": 100,
+      "kills": 31047,
+      "smallestCheckpointIncrease": 146,
+      "chapter": 0,
+      "level": 40
+    }
+  ],
+  "workerNote": "Each job used an isolated Worker. Runtime under simultaneous CPU load was excluded from performance comparisons.",
+  "offlineSpeedComparison": [
+    {
+      "版本": "V18.0",
+      "步長": 0.1,
+      "一小時計算秒": 5.41,
+      "推算八小時秒": 43.3,
+      "擊殺": 2317
+    },
+    {
+      "版本": "V24.1",
+      "步長": 0.05,
+      "一小時計算秒": 6.44,
+      "推算八小時秒": 51.5,
+      "擊殺": 2429
+    },
+    {
+      "版本": "V18.0",
+      "步長": 0.1,
+      "一小時計算秒": 3.92,
+      "推算八小時秒": 31.3,
+      "擊殺": 1997
+    },
+    {
+      "版本": "V24.1",
+      "步長": 0.05,
+      "一小時計算秒": 4.92,
+      "推算八小時秒": 39.4,
+      "擊殺": 2063
+    },
+    {
+      "版本": "V18.0",
+      "步長": 0.1,
+      "一小時計算秒": 3.91,
+      "推算八小時秒": 31.3,
+      "擊殺": 2202
+    },
+    {
+      "版本": "V24.1",
+      "步長": 0.05,
+      "一小時計算秒": 4.76,
+      "推算八小時秒": 38.1,
+      "擊殺": 2154
+    }
+  ],
+  "fps": [
+    "field 0 3120 35.91",
+    "field 0 3121 26.68",
+    "field 1 3121 35.73",
+    "field 1 3120 31.6",
+    "field 2 3120 33.74",
+    "field 2 3121 31.41",
+    "field 3 3121 34.15",
+    "field 3 3120 27.06",
+    "field 4 3120 28.43",
+    "field 4 3121 31.61",
+    "field 31.35 → 31.92 1.8%",
+    "red 0 3120 33.43",
+    "red 0 3121 34.66",
+    "red 1 3121 32.27",
+    "red 1 3120 34.35",
+    "red 2 3120 33.58",
+    "red 2 3121 39.3",
+    "red 3 3121 31.09",
+    "red 3 3120 30.01",
+    "red 4 3120 32.62",
+    "red 4 3121 34.63",
+    "red 32.80 → 34.39 4.9%",
+    "siege 0 3120 53.67",
+    "siege 0 3121 52.14",
+    "siege 1 3121 56.52",
+    "siege 1 3120 50.01",
+    "siege 2 3120 45.4",
+    "siege 2 3121 52.76",
+    "siege 3 3121 53.46",
+    "siege 3 3120 56.43",
+    "siege 4 3120 54.29",
+    "siege 4 3121 44.35",
+    "siege 51.96 → 51.85 -0.2%"
+  ],
+  "lockRoundTrips": [
+    "e830d08 1 locks 34 rating 39968 all trips OK",
+    "e830d08 2 locks 34 rating 42188 all trips OK",
+    "1f9cb84 1 locks 34 rating 39297 all trips OK",
+    "1f9cb84 2 locks 34 rating 39863 all trips OK",
+    "cdfcb82 1 locks 34 rating 35623 all trips OK",
+    "cdfcb82 2 locks 24 rating 17757 all trips OK"
+  ],
+  "conservation": {
+    "attempts": 100000,
+    "commits": 69879,
+    "aborts": 30121,
+    "difference": 0
+  }
+}

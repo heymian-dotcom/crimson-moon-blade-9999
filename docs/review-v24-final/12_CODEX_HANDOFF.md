@@ -1,7 +1,7 @@
 # 給 Codex 的開發指令
 
 > 日期：2026-12-28。以 V24（遊戲程式 `2dcc379`，文件 `223654c`）為底。
-> **現時狀態：等候擁有者。** 擁有者說「開始 V24.1」之前，不可以改遊戲，不可以上線。
+> **2026-12-29 更新**　擁有者已指示完成修復並直接上線。範圍係 V24.1 單機版，見[進度表](#7-進度表)、[驗收報告](V24.1_REPORT.md)同[上線紀錄](../RELEASE_LOG.md)。下文保留當時交接指令，唔代表已批准下一版。
 > 任務、行號及數字由 [evidence/audit/make-12.mjs](evidence/audit/make-12.mjs) 產生。細節見[路線圖](11_ROAD_TO_V30.md#v24-1)及 [Bug 清單](03_BUG_REPORT.md)。
 
 ## 1. 最高優先指示
@@ -22,6 +22,8 @@
 | 公開倉庫 | 密鑰、玩家資料、未修復漏洞的利用方法，都不可寫入程式、文件、提交訊息 |
 
 ## 2. 可以直接貼給 Codex 的指令
+
+> 以下係開工前嘅指令範本。今次發佈以擁有者之後直接提出嘅要求為準。
 
 本資料夾已在 2026-12-29 經擁有者授權推上工作分支，Codex 拉最新版就讀得到。**這次授權只包括覆核文件，不代表可以開始 V24.1。**
 
@@ -432,29 +434,29 @@ node tools/frame-rate.cjs 3120 3121 5
 
 | 步 | 任務 | 內容 | 人日 | 修補檔 | 狀態 | 提交及備註 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | [24.1-23](11_ROAD_TO_V30.md#t241-23) | 測試工具可信：不隨日期變紅 | 0.4 | [00](evidence/trial-patches/00-24.1-23.patch) | 🟡 | M01  固定珍獸測試日期、校正幀率門檻及最低 Node 版本，待全套驗收 |
-| 2 | [24.1-1](11_ROAD_TO_V30.md#t241-1) | 掛機死循環 | 0.6 | [01](evidence/trial-patches/01-24.1-1.patch) | 🟡 | M02  自動推圖跳過未突破尾王並保留手動入口，待全套驗收 |
-| 3 | [24.1-6](11_ROAD_TO_V30.md#t241-6) | 手動普攻不慢過掛機 | 0.5 | [02](evidence/trial-patches/02-24.1-6.patch) | 🟡 | M03  手動與自動普攻共用冷卻補償，待全套驗收 |
-| 4 | [24.1-7](11_ROAD_TO_V30.md#t241-7) | 戰士見到擊退 | 1.5 | [03](evidence/trial-patches/03-24.1-7.patch) | 🟡 | M04  普攻擊殺保留短暫擊退和碰撞且不重複結算，待全套驗收 |
-| 5 | [24.1-2](11_ROAD_TO_V30.md#t241-2) | 正式決鬥有輸有贏 | 1.7 | [04](evidence/trial-patches/04-24.1-2.patch) | 🟡 | M05  決鬥停回血、每人每日計獎一次及全日首勝神裝，待全套驗收 |
-| 6 | [24.1-3](11_ROAD_TO_V30.md#t241-3) | 攻城、守城有輸有贏 | 3 | [05](evidence/trial-patches/05-24.1-3.patch)、[15](evidence/trial-patches/15-24.1-2-3-numbers.patch) | 🟡 | M06  攻守城須四十級及突破第一章、按參戰及勝次派裝並校準決鬥新手期，待全套驗收 |
-| 7 | [24.1-4](11_ROAD_TO_V30.md#t241-4) | 赤月深入有真風險 | 2 | [06](evidence/trial-patches/06-24.1-4.patch) | 🟡 | M07  深入撤離要守點、護鏢及宣戰每日各三次並按繁榮派金幣，待全套驗收 |
-| 7 | [24.1-5](11_ROAD_TO_V30.md#t241-5) | 護鏢、宣戰限次 | 0.5 | [06](evidence/trial-patches/06-24.1-4.patch) | 🟡 | M07  深入撤離要守點、護鏢及宣戰每日各三次並按繁榮派金幣，待全套驗收 |
-| 8 | [24.1-9](11_ROAD_TO_V30.md#t241-9) | 含未來裝備的存檔可以匯入 | 0.5 | [07](evidence/trial-patches/07-24.1-9.patch) | 🟡 | M08  匯入先在記憶體封存未來裝備、保留原存檔逐字內容，待全套驗收 |
-| 9 | [24.1-16](11_ROAD_TO_V30.md#t241-16) | 多人攻城：庇護者不計人數 | 2 | [08](evidence/trial-patches/08-24.1-16.patch) | 🟡 | M09  本機攻城排除庇護者及限制重複派獎、隔離壞圖並定時驗證備份，待全套驗收 |
-| 9 | [24.1-17](11_ROAD_TO_V30.md#t241-17) | 多人攻城：沒有對手就沒有獎，時間到要有結果 | 1 | [08](evidence/trial-patches/08-24.1-16.patch) | 🟡 | M09  本機攻城排除庇護者及限制重複派獎、隔離壞圖並定時驗證備份，待全套驗收 |
-| 9 | [24.1-18](11_ROAD_TO_V30.md#t241-18) | 伺服器遇錯不停機 | 0.5 | [08](evidence/trial-patches/08-24.1-16.patch) | 🟡 | M09  本機攻城排除庇護者及限制重複派獎、隔離壞圖並定時驗證備份，待全套驗收 |
-| 9 | [24.1-19](11_ROAD_TO_V30.md#t241-19) | 多人資料定時備份 | 1 | [08](evidence/trial-patches/08-24.1-16.patch) | 🟡 | M09  本機攻城排除庇護者及限制重複派獎、隔離壞圖並定時驗證備份，待全套驗收 |
-| 10 | [24.1-8](11_ROAD_TO_V30.md#t241-8) | 蓄力手勢不打斷普攻 | 0.5 | [09](evidence/trial-patches/09-24.1-8.patch) | 🟡 | M10  蓄力由按鈕邊緣起計四十像素、拖回取消，待全套驗收 |
-| 11 | [24.1-10](11_ROAD_TO_V30.md#t241-10) | 入場即見主角 | 1.5 | [10](evidence/trial-patches/10-24.1-10.patch) | 🟡 | M11  預載主角及最近怪物、入場顯示進度並設八秒上限，待全套驗收 |
-| 12 | [24.1-15](11_ROAD_TO_V30.md#t241-15) | 升級前自動備份 | 1 | [11](evidence/trial-patches/11-24.1-15.patch) | 🟡 | M12  升級前保留三份原檔、救援頁可還原並同步版本工具，待全套驗收 |
-| 13 | [24.1-11](11_ROAD_TO_V30.md#t241-11) | 搖桿離邊 32 像素 | 0.3 | [12](evidence/trial-patches/12-24.1-11.patch) | 🟡 | M13  六種橫直版面搖桿離邊至少三十二像素，待全套驗收 |
-| 14 | [24.1-12](11_ROAD_TO_V30.md#t241-12) | 三個模式同一防禦標準，離圈也算極限閃避 | 1.6 | [13](evidence/trial-patches/13-24.1-12.patch) | 🟡 | M14  統一格擋及瞬步判定、離圈觸發必暴擊反擊並更新舊測試至零點二三秒，待全套驗收 |
-| 15 | [24.1-22](11_ROAD_TO_V30.md#t241-22) | 野外開紅爆裝有上限 | 1 | [14](evidence/trial-patches/14-24.1-22.patch) | 🟡 | M15  開紅四十級起按對手限掉落、顯示剩餘機率並更新舊掉落測試，待全套驗收 |
-| 16 | [24.1-13](11_ROAD_TO_V30.md#t241-13) | 搬回正式 V18.1：處決 | 3 | — | 🟡 | M16  三職業處決動作及四分一秒慢鏡、關閉特寫仍保留結算，待全套驗收 |
-| 17 | [24.1-14](11_ROAD_TO_V30.md#t241-14) | 搬回正式 V18.1：時鐘 | 1 | — | 🟡 | M17  獨立戰鬥時鐘、精算投射碰撞及蓄力佔用普攻冷卻，待全套驗收 |
-| 18 | [24.1-20](11_ROAD_TO_V30.md#t241-20) | 自動測試補漏 | 1 | — | 🟡 | M18  加入雙引擎驗收及玩家選單測試、在原版驗證回歸覆蓋，待全套驗收 |
-| 19 | [24.1-21](11_ROAD_TO_V30.md#t241-21) | iPhone 真機清單 | 0.5 | — | ⚪ | M19　[十五項未測試](IPHONE_V24.1.md)，本機無實體 iPhone |
+| 1 | [24.1-23](11_ROAD_TO_V30.md#t241-23) | 測試工具可信：不隨日期變紅 | 0.4 | [00](evidence/trial-patches/00-24.1-23.patch) | ✅ 完成 | [a6c34e6](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/a6c34e6)　測試固定珍獸日期，遊戲仍按香港日期輪換。最低 Node.js 22.16，幀率門檻 97%。 |
+| 2 | [24.1-1](11_ROAD_TO_V30.md#t241-1) | 掛機死循環 | 0.6 | [01](evidence/trial-patches/01-24.1-1.patch) | ✅ 完成 | [cc8eaa3](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/cc8eaa3)、[4892b25](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/4892b25)、[ceba854](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/ceba854)、[a7fec2a](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/a7fec2a)　自動推圖避開未突破嘅野外尾王。六王戰績、地圖、決戰頁一齊標明要親手突破。 |
+| 3 | [24.1-6](11_ROAD_TO_V30.md#t241-6) | 手動普攻不慢過掛機 | 0.5 | [02](evidence/trial-patches/02-24.1-6.patch) | ✅ 完成 | [45a5f42](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/45a5f42)　長按普攻同掛機共用冷卻補償。 |
+| 4 | [24.1-7](11_ROAD_TO_V30.md#t241-7) | 戰士見到擊退 | 1.5 | [03](evidence/trial-patches/03-24.1-7.patch) | ✅ 完成 | [0b80cda](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/0b80cda)　普通怪被一刀擊倒後仍有擊退同碰撞，唔會重複計獎。 |
+| 5 | [24.1-2](11_ROAD_TO_V30.md#t241-2) | 正式決鬥有輸有贏 | 1.7 | [04](evidence/trial-patches/04-24.1-2.patch) | ✅ 完成 | [a168995](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/a168995)、[28c7923](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/28c7923)、[858fdca](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/858fdca)　決鬥停自動回血，同一對手每日計獎一次。全日首勝一件神裝。 |
+| 6 | [24.1-3](11_ROAD_TO_V30.md#t241-3) | 攻城、守城有輸有贏 | 3 | [05](evidence/trial-patches/05-24.1-3.patch)、[15](evidence/trial-patches/15-24.1-2-3-numbers.patch) | ✅ 完成 | [28c7923](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/28c7923)　攻守城要加入行會、達到 40 級同突破第一章。按難度、勝次及手動時間派獎。 |
+| 7 | [24.1-4](11_ROAD_TO_V30.md#t241-4) | 赤月深入有真風險 | 2 | [06](evidence/trial-patches/06-24.1-4.patch) | ✅ 完成 | [a769cb2](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/a769cb2)　赤月深入要守住撤離點五秒，離圈或受傷重新計時。 |
+| 7 | [24.1-5](11_ROAD_TO_V30.md#t241-5) | 護鏢、宣戰限次 | 0.5 | [06](evidence/trial-patches/06-24.1-4.patch) | ✅ 完成 | [a769cb2](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/a769cb2)　護鏢同宣戰每日各三次，按繁榮派護鏢金幣。 |
+| 8 | [24.1-9](11_ROAD_TO_V30.md#t241-9) | 含未來裝備的存檔可以匯入 | 0.5 | [07](evidence/trial-patches/07-24.1-9.patch) | ✅ 完成 | [698dfd5](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/698dfd5)　匯入前先喺記憶體處理未識別裝備，保留原檔同套裝編號。 |
+| 9 | [24.1-16](11_ROAD_TO_V30.md#t241-16) | 多人攻城：庇護者不計人數 | 2 | [08](evidence/trial-patches/08-24.1-16.patch) | ✅ 完成 | [d0ced8c](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/d0ced8c)　本機攻城計佔領時，兩邊復活庇護中嘅角色都唔計。 |
+| 9 | [24.1-17](11_ROAD_TO_V30.md#t241-17) | 多人攻城：沒有對手就沒有獎，時間到要有結果 | 1 | [08](evidence/trial-patches/08-24.1-16.patch) | ✅ 完成 | [d0ced8c](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/d0ced8c)　人數不足唔派獎，同一行會限制重複領獎。時間到發結果同解除開紅。 |
+| 9 | [24.1-18](11_ROAD_TO_V30.md#t241-18) | 伺服器遇錯不停機 | 0.5 | [08](evidence/trial-patches/08-24.1-16.patch) | ✅ 完成 | [d0ced8c](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/d0ced8c)　本機主迴圈遇錯保留其他地圖，壞圖可獨立重開。 |
+| 9 | [24.1-19](11_ROAD_TO_V30.md#t241-19) | 多人資料定時備份 | 1 | [08](evidence/trial-patches/08-24.1-16.patch) | ✅ 完成 | [d0ced8c](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/d0ced8c)　本機資料庫定時備份，逐份開啟核對。 |
+| 10 | [24.1-8](11_ROAD_TO_V30.md#t241-8) | 蓄力手勢不打斷普攻 | 0.5 | [09](evidence/trial-patches/09-24.1-8.patch) | ✅ 完成 | [e6a0641](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/e6a0641)、[7d85629](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/7d85629)　由按鈕邊緣開始計 40 像素，拖返入掣取消蓄力。跨到另一掣仍認得原本手指。 |
+| 11 | [24.1-10](11_ROAD_TO_V30.md#t241-10) | 入場即見主角 | 1.5 | [10](evidence/trial-patches/10-24.1-10.patch) | ✅ 完成 | [e5d8841](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/e5d8841)　入場先載入主角、地面、附近怪物。按鈕顯示進度，八秒後放行。 |
+| 12 | [24.1-15](11_ROAD_TO_V30.md#t241-15) | 升級前自動備份 | 1 | [11](evidence/trial-patches/11-24.1-15.patch) | ✅ 完成 | [7015d54](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/7015d54)、[c8cf53e](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/c8cf53e)　升級前嘗試留低最近三份舊檔原文，救援頁可還原。 |
+| 13 | [24.1-11](11_ROAD_TO_V30.md#t241-11) | 搖桿離邊 32 像素 | 0.3 | [12](evidence/trial-patches/12-24.1-11.patch) | ✅ 完成 | [6ef75cb](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/6ef75cb)　六個橫直視窗嘅搖桿均離開左邊至少 32 像素。 |
+| 14 | [24.1-12](11_ROAD_TO_V30.md#t241-12) | 三個模式同一防禦標準，離圈也算極限閃避 | 1.6 | [13](evidence/trial-patches/13-24.1-12.patch) | ✅ 完成 | [e39d7d7](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/e39d7d7)、[858fdca](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/858fdca)　野外、爭王、六王試煉統一格擋同瞬步判定。離開紅圈亦可以觸發極限反擊。 |
+| 15 | [24.1-22](11_ROAD_TO_V30.md#t241-22) | 野外開紅爆裝有上限 | 1 | [14](evidence/trial-patches/14-24.1-22.patch) | ✅ 完成 | [9a0df68](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/9a0df68)　野外開紅限 40 級，重複擊倒同一人會減少掉落，介面顯示剩餘機率。 |
+| 16 | [24.1-13](11_ROAD_TO_V30.md#t241-13) | 搬回正式 V18.1：處決 | 3 | — | ✅ 完成 | [1cf5bcf](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/1cf5bcf)　三職業各有處決動作，縮短特寫仍然保留回血、回怒同無敵。 |
+| 17 | [24.1-14](11_ROAD_TO_V30.md#t241-14) | 搬回正式 V18.1：時鐘 | 1 | — | ✅ 完成 | [c583d15](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/c583d15)　戰鬥時鐘分開步長、插值同停頓。按實際接觸時間判定，蓄力斬會佔用普攻冷卻。 |
+| 18 | [24.1-20](11_ROAD_TO_V30.md#t241-20) | 自動測試補漏 | 1 | — | ✅ 完成 | [110bc5c](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/110bc5c)、[6d425b5](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/6d425b5)、[4a8c2cd](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/4a8c2cd)、[5c78317](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/5c78317)　加入回歸測試、雙引擎 CI、十小時掛機驗收及公開頁登入限制。 |
+| 19 | [24.1-21](11_ROAD_TO_V30.md#t241-21) | iPhone 真機清單 | 0.5 | — | ⚪ 未測試 | [b34fc3f](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/b34fc3f)　[實機清單](IPHONE_V24.1.md)　已列出十五項實體 iPhone 檢查。環境冇實體 iPhone，全部未測試。 |
 
 ## 8. 停下時的報告格式
 
