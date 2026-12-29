@@ -189,14 +189,15 @@ function warRoom(){
  let reward=i+1
  let secs=defenseMode?[95,130,160][i]:[240,210,185][i]
  let mode=defenseMode?'守城':'攻城'
- let allow=!G.wait&&!G.stun
+ let allow=!G.wait&&!G.stun&&!F.siegeLock
+ const loot=limited=>{const [a,b]=F.siegeLoot(i,limited);return '神裝 '+a+' 件、至尊 '+b+' 件'}
  open('赤沙城 · '+mode,text+(own?row(button('attack','再次攻城',defenseMode?'':'selected'),button('defend','守衞城池',defenseMode?'selected':'')):'')+
  '<div class="grid">'+SiegeNames.map((n,j)=>button('difficulty:'+j,n,i===j?'selected':'')).join('')+'</div>'+
  '<small class="block">限時 '+battleTime(secs)+' · 我方 '+(6+D.team.length)+' 人對敵方 11 人</small>'+
  '<div class="steps"><span>城門</span><b>›</b><span>戰旗 8 秒</span><b>›</b><span>王座 15 秒</span></div>'+
  '<p>'+(defenseMode?'打退攻城軍。城門一破，立即退守旗圈，敵軍人數佔優就會開始佔領。倒數完結前保住王座就贏。':'破門之後，企喺金圈入面守住戰旗，再入王庭佔領王座。敵軍比圈內友軍多兩人或以上就要先清場。')+'</p>'+
- '<small class="block good">勝利獎勵 · 六件至尊裝備<br>'+fmt(8000*reward)+' 金幣 · '+100*reward+' 靈玉 · '+fmt(3000*reward)+' 城稅</small>'+
- (allow?main('beginSiege','率領 '+guildTag(S,c)+' · 開始'+mode):button('close','等復活或任務結算後再開戰'))+
+ '<small class="block good">今場勝利 · 計足獎勵：'+loot(false)+'<br>手動不足三成：'+loot(true)+'<br>'+fmt(8000*reward)+' 金幣 · '+100*reward+' 靈玉 · '+fmt(3000*reward)+' 城稅</small>'+
+ (allow?main('beginSiege','率領 '+guildTag(S,c)+' · 開始'+mode):button('close',F.siegeLock||'等復活或任務結算後再開戰'))+
  row(button('crew','組隊 '+(D.team.length+1)+'/5',''),button('guild','返回大廳',''))+
  '<small>推搖桿接管自動推進。點戰鼓清場佔領，全軍回血反攻。點齊射再點地面轟炸。城戰復活唔會跌裝。中途重新載入會離開戰場，返回原本地圖。</small>','siege')
  for(let i=0;i<9;i++)loadAsset('fort'+i)
@@ -227,7 +228,7 @@ function siegeSummary(v){
  '<h2>戰功 +'+v.merit+'　·　用時 '+battleTime(v.time)+'</h2>'+
  '<small class="block">擊敗 '+v.kills+' 人次　·　友軍戰敗 '+v.downs+' 人次</small>'+
  '<p>親手擊敗 '+v.personal+' 人 · 最高 '+v.best+' 連殺 · 奪鼓 '+v.drums+' 次</p>'+
- trophyStrip(v.prizes)+(v.won?'<p>六件至尊裝備已收取。金幣 +'+fmt(v.reward*8000)+'，靈玉 +'+v.reward*100+'。去行會大廳可以領取 '+fmt(D.tax)+' 金幣城稅。</p>':
+ trophyStrip(v.prizes)+(v.won?'<p>已收取裝備 '+v.prizes.length+' 件。金幣 +'+fmt(v.reward*8000)+'，靈玉 +'+v.reward*100+'。去行會大廳可以領取 '+fmt(D.tax)+' 金幣城稅。</p>':
  '<p>身上裝備保留。下次試下組滿隊，喺敵軍聚集時用投石車齊射。</p>')+
  row(button('guild','行會大廳',''),button('siege',v.won?'準備守城':'再戰赤沙城','main'))+
  button('gear','查看神裝')+button('close','返回原來地圖'),'siegeResult')
@@ -305,7 +306,7 @@ function socialAction(k,i){
  case 'siege':warRoom();break
  case 'difficulty':siegeMode=i;warRoom();break
  case 'attack':case 'defend':defenseMode=k==='defend';warRoom();break
- case 'beginSiege':if(F.siege(siegeMode,defenseMode)){close();toast(defenseMode?'守住城門！':'全軍出擊 · 先破城門！')}else warRoom();break
+ case 'beginSiege':if(F.siege(siegeMode,defenseMode)){close();toast(defenseMode?'守住城門！':'全軍出擊 · 先破城門！')}else{warRoom();toast(F.siegeLock||'等復活或任務結算後再開戰')}break
  case 'battlelog':guildLog();break
  default:return false
  }

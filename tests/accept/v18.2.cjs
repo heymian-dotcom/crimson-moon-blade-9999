@@ -16,5 +16,6 @@ test('PK pricing is stable, only one potion and one danger tell',()=>{
 test('siege opens in manual mode with a map budget',()=>{
  const {Adventure,saveBase}=engine(32),g=new Adventure({...saveBase(),chosen:true})
  const f=g.social;f.join(0);g.atk=200
+ assert(!f.siege());g.s.level=40
  assert(f.siege());assert(!g.auto);assert(f.list.every(v=>v.max<2000000))
 })

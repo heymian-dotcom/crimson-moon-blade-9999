@@ -157,6 +157,7 @@ class Painter{
  this.shake=8;add(z,'ring',.8,{col:'#ff7b20'})
  for(let i=0;i<7;i++)add(point(z.x+Math.sin(i*3)*1.9,z.y+Math.cos(i*3)*1.7),'meteor',.34+i*.04)
  break}
+ case 'beastDown':add(z,'dead',.42,{key:'beast0',w:1.52});break
  case 'peerDown':add(z,'dead',.42,{key:'hero'+z.icon,w:1.52});break
  case 'summon':add(z,'burst',.72);add(z,'ring',.66,{col:tone.hue});break
  case 'fireball':case 'charm':{

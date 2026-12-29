@@ -437,7 +437,7 @@ node tools/frame-rate.cjs 3120 3121 5
 | 3 | [24.1-6](11_ROAD_TO_V30.md#t241-6) | 手動普攻不慢過掛機 | 0.5 | [02](evidence/trial-patches/02-24.1-6.patch) | 🟡 | M03  手動與自動普攻共用冷卻補償，待全套驗收 |
 | 4 | [24.1-7](11_ROAD_TO_V30.md#t241-7) | 戰士見到擊退 | 1.5 | [03](evidence/trial-patches/03-24.1-7.patch) | 🟡 | M04  普攻擊殺保留短暫擊退和碰撞且不重複結算，待全套驗收 |
 | 5 | [24.1-2](11_ROAD_TO_V30.md#t241-2) | 正式決鬥有輸有贏 | 1.7 | [04](evidence/trial-patches/04-24.1-2.patch) | 🟡 | M05  決鬥停回血、每人每日計獎一次及全日首勝神裝，待全套驗收 |
-| 6 | [24.1-3](11_ROAD_TO_V30.md#t241-3) | 攻城、守城有輸有贏 | 3 | [05](evidence/trial-patches/05-24.1-3.patch)、[15](evidence/trial-patches/15-24.1-2-3-numbers.patch) | ⬜ | |
+| 6 | [24.1-3](11_ROAD_TO_V30.md#t241-3) | 攻城、守城有輸有贏 | 3 | [05](evidence/trial-patches/05-24.1-3.patch)、[15](evidence/trial-patches/15-24.1-2-3-numbers.patch) | 🟡 | M06  攻守城須四十級及突破第一章、按參戰及勝次派裝並校準決鬥新手期，待全套驗收 |
 | 7 | [24.1-4](11_ROAD_TO_V30.md#t241-4) | 赤月深入有真風險 | 2 | [06](evidence/trial-patches/06-24.1-4.patch) | ⬜ | |
 | 7 | [24.1-5](11_ROAD_TO_V30.md#t241-5) | 護鏢、宣戰限次 | 0.5 | [06](evidence/trial-patches/06-24.1-4.patch) | ⬜ | |
 | 8 | [24.1-9](11_ROAD_TO_V30.md#t241-9) | 含未來裝備的存檔可以匯入 | 0.5 | [07](evidence/trial-patches/07-24.1-9.patch) | ⬜ | |

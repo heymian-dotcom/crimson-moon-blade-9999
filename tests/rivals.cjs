@@ -99,6 +99,7 @@ test('a field rival still pays out gear for an eligible duel',()=>{
 })
 test('siege drum needs manual uncontested control, resets volley once per phase and buffs allies',()=>{
  const {f,g,events}=start()
+ g.s.level=40
  f.join(0)
  assert(f.siege())
  const w=f.war,v=f.list.find(v=>v.side===-1)

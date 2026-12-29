@@ -83,3 +83,36 @@ test('duels disable passive healing and count each opponent once per HK day',()=
  time+=86400000
  assert.equal(win(a)[0],1)
 })
+
+test('siege entry and daily rewards reflect difficulty and manual time',()=>{
+ for(const d of [0,1,2])for(const manual of [true,false]){
+  const g=hero(load({now}),{level:39}),f=g.social
+  f.join(0)
+  assert.equal(f.siege(d),false);assert.match(f.siegeLock,/40/)
+  g.s.level=40;g.s.journey.chapter=0
+  assert.equal(f.siege(d),false);assert.match(f.siegeLock,/第一章/)
+  g.s.journey.chapter=1
+  const loot=[]
+  g.emit=(k,v)=>{if(k==='siegeResult')loot.push(v.prizes.map(p=>p.grade))}
+  for(let i=0;i<5;i++){
+   assert.ok(f.siege(d));f.war.seconds-=50;f.war.handy=manual?15:0;f.end(true)
+  }
+  const later=manual?[[],[4],[5]][d]:[]
+  assert.deepEqual(loot,[(manual?[[4,4,4],[4,4,4,5],Array(6).fill(5)]:[[4],[4],[5,5,5]])[d],later,later,later,[]])
+ }
+})
+test('a fresh character can win a novice duel by attacking',()=>{
+ for(const job of [0,1,2]){
+  const E=load({seed:100+job,now}),g=new E.Adventure({...E.saveBase(),chosen:true,job})
+  E.startJourney(g.s)
+  const f=g.social,v=f.list.find(v=>f.eligible(v)&&v.id%6===0)
+  assert.ok(f.startPK(v))
+  for(let t=0;t<1800&&f.duel;t++){
+   if(g.chasing!==v)g.tap(v,v)
+   if(E.dist(v,g.hero)<(job?g.job.range-.2:2.25))for(const i of [3,2,0])if(!g.cds[i]&&(i!==3||g.rage>=100))g.manualSkill(i)
+   if(g.hp<g.max*.5&&!g.cds[1])g.manualSkill(1)
+   g.update(.05)
+  }
+  assert.equal(f.data.pk,1)
+ }
+})

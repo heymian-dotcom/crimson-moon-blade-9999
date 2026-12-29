@@ -11,7 +11,9 @@ const WarriorNames='孤城客 紅袖夜行 斬風 刀下留情 小魚仙 秋水 
 const RingFoes=[0,4,8,13,16,20]
 const RivalArts=['裂地衝鋒','十字天火','噬魂陣']
 // 決鬥平衡表：對手氣血倍率、傷害倍率（戰士、法師、道士）、各職業標準氣血。
-const DuelBalance={life:3,force:[1.5,1.5,1.8],health:[13750,10615,11550]}
+const DuelBalance={young:[.5,30],life:4.2,force:[1.8,1.8,2.16],health:[13750,10615,11550]}
+// 攻城平衡表：三個數依次是奪城、血戰、霸業。以後調校只改這裏。
+const SiegeBalance={foe:[1,2.52,1.78],guard:[2,3.5,3],harm:[2,3.5,3],first:[[3,0],[3,1],[0,6]],later:[[0,0],[1,0],[0,1]],extra:3}
 const SiegeNames=['奪城','血戰','霸業']
 const RivalLevels=['新秀','好手','精銳','高手','名將','霸主']
 const RivalThreat=[1,1.05,1.15,1.24,1.37,1.54]
@@ -212,9 +214,11 @@ class Fellowship{
  this.duel={v,seconds:90,mobs:g.mobs}
  const challenge=v.id%6
  const factor=BotBrain.budget(g)
- v.max=v.life=Math.round(factor*(195000+46500*challenge)*DuelBalance.life)
+ // 新手期：Lv.1 時對手氣血及傷害約一半，逐級升到 Lv.30 十足。
+ const young=Math.min(1,DuelBalance.young[0]+(1-DuelBalance.young[0])*g.s.level/DuelBalance.young[1])
+ v.max=v.life=Math.round(factor*(195000+46500*challenge)*DuelBalance.life*young)
  // duelAI 的傷害是「玩家最大血量的百分比」。除以血量對本區標準的比例，裝備好壞才會影響承受力。
- v.force=RivalThreat[challenge]*DuelBalance.force[g.s.job]/clamp((g.max/(DuelBalance.health[g.s.job]*factor))**.625,.55,1.8)
+ v.force=young*RivalThreat[challenge]*DuelBalance.force[g.s.job]/clamp((g.max/(DuelBalance.health[g.s.job]*factor))**.625,.55,1.8)
  Object.assign(v,{side:-1,flash:0,attack:.6,cast:2,stopped:0,path:[],goal:null,poison:0,dead:0,origin:point(v.x,v.y)})
  if(dist(v,g.hero)>5.5){
   const spot=g.land.free.find(p=>dist(p,g.hero)>3&&dist(p,g.hero)<4.2&&g.land.clear(g.hero,p))
@@ -496,8 +500,25 @@ class Fellowship{
  }
  }
  }
+ // 介面用同一個函數顯示「未能攻城」的原因。
+ get siegeLock(){
+ const s=this.s
+ return this.clan<0?'先加入行會':s.level<40?'攻城要 Lv.40':s.journey&&s.journey.chapter<1?'先親手突破第一章':''
+ }
+ siegeLoot(difficulty,limited=false,claim=false){
+ const day=huntDay(Date.now()),D=this.data
+ const log=D.sieges?.day===day?D.sieges:{day,first:[0,0,0],later:0}
+ const first=!log.first[difficulty]
+ const items=first?SiegeBalance.first[difficulty]:log.later<SiegeBalance.extra?SiegeBalance.later[difficulty]:[0,0]
+ if(claim){
+  D.sieges=log
+  if(first)log.first[difficulty]=1
+  else log.later++
+ }
+ return limited?items.map(n=>Math.floor(n*.6)):items
+ }
  siege(difficulty=0,defend=false){
- if(this.g.contest)return false
+ if(this.g.contest||this.siegeLock)return false
  const g=this.g,s=this.s,D=this.data
  if(this.street?.battle||this.clan<0||this.duel||this.war||g.stun||g.wait||defend&&D.owner!==this.clan)return false
  this.street?.clear()
@@ -543,12 +564,15 @@ class Fellowship{
  for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++)if(L.pass(x,y))L.free.push(point(x,y))
  const limit=defend?[95,130,160][difficulty]:[240,210,185][difficulty]
  const w=this.war={seconds:limit,limit,difficulty,defend,volley:0,fired:0,stage:0,c,
- boost:0,drums:0,personal:0,best:0,streak:0,last:-100,drum:null,hold:0,flag:point(c,20),throne:point(c,8),kills:0,downs:0,hits:0,command:0,
+ boost:0,drums:0,handy:0,personal:0,best:0,streak:0,last:-100,drum:null,hold:0,flag:point(c,20),throne:point(c,8),kills:0,downs:0,hits:0,command:0,
  rival:D.owner>=0&&D.owner!==this.clan?D.owner:(this.clan+1)%3,returnPos:{x:g.hero.x,y:g.hero.y,seed:g.land.seed},returnMode:g.s.raid,fire:8}
  if(defend)L.start=point(c,29)
  g.land=L;g.title='赤沙城';g.hero={...L.start};g.home={...L.start};g.hp=g.max;g.invul=3;g.rage=100
  g.guard=0;g.stun=0;g.blizzard=0;g.cds.fill(0);g.nodes=[];g.mobs=[];g.pickups=[];g.zones=[];g.wild=null;g.target=null;g.escort=null;g.braziers=[];g.resetClass()
- let hp=Math.round((defend?2150000:2970000)*BotBrain.budget(g)*(defend?1:1+difficulty*.45))
+ // 隊友強度跟玩家，最多到本區標準：新角色不能再靠隊友包辦。
+ w.mate=Math.min(1,g.atk/BotBrain.budget(g))
+ const foe=defend?SiegeBalance.guard[difficulty]:SiegeBalance.foe[difficulty]
+ let hp=Math.round((defend?2150000:2970000*foe)*BotBrain.budget(g)*(defend?1:1+difficulty*.45))
  if(defend&&D.fort===1)hp=Math.round(hp*1.25)
  if(D.fort===2)w.boost=15
  w.gate={x:c,y:28,uid:999,life:hp,max:hp,name:'赤沙城門',elite:3,structure:true,dead:0,flash:0}
@@ -563,12 +587,12 @@ class Fellowship{
  let p=L.closest(point(c+(i%5-2)*1.48,defend?(side===1?29+Math.floor(i/5)*1.4:37+Math.floor(i/5)*1.5):side===1?38+Math.floor(i/5)*1.2:i<4?30:i<8?20:8))
  let v=this.member(id,p)
  v.side=side;v.guild=side===1?this.clan:w.rival;v.party=team.includes(id);v.slot=i
- v.max=v.life=Math.floor((side===1?173000:198000*(1+.31*difficulty))*BotBrain.budget(g)*(v.party?1.32:1))
+ v.max=v.life=Math.floor((side===1?173000*w.mate:198000*(1+.31*difficulty)*foe)*BotBrain.budget(g)*(v.party?1.32:1))
  v.dead=0;this.list.push(v)
  if(side===-1)g.mobs.push(v)
  }
  }
- this.placeDrum();g.resetEdge();g.auto=0;g.emit('enter');this.log('戰鼓響起！'+guildTag(s,this.clan)+(defend?' 鎮守赤沙城':' 進攻赤沙城'))
+ this.placeDrum();g.resetEdge();g.manualUntil=0;g.auto=0;g.emit('enter');this.log('戰鼓響起！'+guildTag(s,this.clan)+(defend?' 鎮守赤沙城':' 進攻赤沙城'))
  return true
  }
  get waypoint(){
@@ -692,10 +716,14 @@ class Fellowship{
  this.swing(v,target)
  const crit=v.cast<=0
  if(crit)v.cast=5
+ // 霸業守軍近身時同時打散神獸。手動掩護或拉開距離可保住神獸。
+ if(!ally&&!w.defend&&w.difficulty===2&&g.beast&&dist(v,g.beast)<4&&L.clear(v,g.beast)&&g.clock>g.manualUntil+3){
+  g.emit('beastDown',g.beast);g.beast=null
+ }
  if(target===h){
  g.harm(13750*BotBrain.budget(g)*(crit?.128:.056)*(1+w.difficulty*.22),v)
  }else{
- let damage=BotBrain.budget(g)*(crit?18500:10200)*(ally?this.bonus:1.3+w.difficulty*.34)*(v.party?1.27:1)
+ let damage=BotBrain.budget(g)*(crit?18500:10200)*(ally?this.bonus*w.mate:(1.3+w.difficulty*.34)*(w.defend?SiegeBalance.harm[w.difficulty]:1))*(v.party?1.27:1)
  if(ally&&w.boost>0)damage*=1.42
  if(target.structure)damage*=.71
  target.life-=damage;target.flash=.12
@@ -723,6 +751,7 @@ class Fellowship{
  if(w.ended)return
  if(g.stun){w.aim=false;w.streak=0}
  w.seconds-=dt;w.volley=Math.max(0,w.volley-dt)
+ if(!g.auto&&g.clock<=g.manualUntil)w.handy+=dt
  if(w.seconds<=0){this.end(w.defend);return}
  this.drumStep(dt)
  for(let v of this.list)this.battleAI(v,dt)
@@ -761,7 +790,9 @@ class Fellowship{
  if(won){
  D.wins++;D.tax+=3000*reward
  this.s.gold+=8000*reward;this.s.jade+=100*reward
- for(let i=0;i<6;i++){g.drop(g.hero,2);g.pickups.at(-1).trophy=true;let item=g.pickups.at(-1).g;item.slot=i;item.grade=5;item.power=Math.min(Math.ceil((g.tier*8+32)*1.6),item.power);prizes.push(item)}
+ // 每個難度每日首勝有整批戰利品，其後每日最多三場各一件；全程自動只得六成。欄位可選。
+ const [divine,supreme]=this.siegeLoot(w.difficulty,w.handy<.3*Math.max(.05,w.limit-w.seconds),true)
+ for(let i=0;i<divine+supreme;i++){g.drop(g.hero,2);g.pickups.at(-1).trophy=true;let item=g.pickups.at(-1).g;item.slot=i;item.grade=i<divine?4:5;item.power=Math.min(Math.ceil((g.tier*8+32)*1.6),item.power);prizes.push(item)}
  }
  for(let o of g.pickups)g.collect(o)
  g.pickups=[]
