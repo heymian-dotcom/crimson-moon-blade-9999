@@ -60,6 +60,9 @@ function bossNeed(n,d,h,kind=n%6===5?'king':'stage'){
 }
 const canSweep=(kit,need)=>kit.slots>=need.slots&&kit.power>=need.power&&kit.resolve>=need.resolve&&(!need.base||kit.base>=need.base)
 const canSweepGate=(kit,gate)=>canSweep(kit,bossNeed(gate.n,gate.d,gate.h))
+// 野外章末尾王要親手突破一次；之前任何自動流程都不可以當它「可以打」。
+const sealedGate=(s,gate)=>!gate.d&&gate.n%6===5&&!!s.journey&&s.journey.chapter<=Math.floor(gate.n/6)
+const autoGate=(s,kit,gate)=>!sealedGate(s,gate)&&canSweepGate(kit,gate)
 const cost=l=>Math.round(80+l*16+.009*l**3.5)
 const itemId=g=>g.set*6+g.slot
 /** @typedef {{uid?:number,slot:number,set:number,power:number,rank:number,grade:number,mod:number,job:number}} Equipment */
@@ -432,7 +435,7 @@ function startJourney(s,legacy=false){
 function offlineCredit(seconds){return Math.floor(Math.min(28800,seconds)+Math.min(14400,Math.max(0,seconds-28800))*.4)}
 class Adventure{
  get levelCap(){return chapterCaps[this.s.journey?.chapter]??Infinity}
- get needsSeal(){return !!this.s.journey&&!this.s.raid&&this.s.n%6===5&&this.s.journey.chapter<=this.region}
+ get needsSeal(){return sealedGate(this.s,{n:this.s.n,d:this.s.raid})}
  gainLevels(){
   const s=this.s,start=s.level
   while(s.level<this.levelCap&&s.xp>=cost(s.level)){s.xp-=cost(s.level);s.level++}
@@ -572,7 +575,7 @@ class Adventure{
  rerate(){
  const before=this.form,beforeTurn=this.growth?.turns,same=this.currentJob===this.s.job,frac=this.hp/this.max
  this.compute();this.hp=clamp(frac*this.max,1,this.max)
- if(this.waitForGear&&this.auto===2&&waitingKings(this.s).some(gate=>canSweepGate(this.kit,gate))){
+ if(this.waitForGear&&this.auto===2&&waitingKings(this.s).some(gate=>autoGate(this.s,this.kit,gate))){
   this.waitForGear=false;this.auto=1;this.focus=null
  }
  if(this.contest&&this.auto&&!this.contest.canAuto)this.cancel()
@@ -693,7 +696,7 @@ class Adventure{
  if(w?.boost>0)return '擂鼓助戰 '+Math.ceil(w.boost)+' 秒 · 傷害 +42%'
  if(w)return w.aim?'點地面瞄準 · 10 格內':(w.contested?'敵軍佔優 · 清場！':'擊敗 '+w.kills+' 人 · 點此指揮')
  if(u)return u.round?'手動連擊 · 三擊重創':'單挑 · 勝方爆裝'
- if(this.kingReady||this.waitingBoss)return this.sweepBoss?'神裝達標 · 可掛機或親自迎戰':'裝備未達標 · 點任務睇差幾多'
+ if(this.kingReady||this.waitingBoss)return this.sweepBoss?'神裝達標 · 可掛機或親自迎戰':this.needsSeal&&canSweep(this.kit,this.bossRule)?'神裝達標 · 要親手突破':'裝備未達標 · 點任務睇差幾多'
  return this.s.raid?'第 '+(this.q.step+1)+' 層 · '+floorNames[this.q.step]+' · '+Hazards[this.hazard]:this.r.scenes[this.s.n%6]
  }
  nearest(a,p=this.hero,ok=()=>true){
@@ -1303,7 +1306,7 @@ class Adventure{
  let next=(s.n+1)%36
  const canVisit=(n,d,h)=>{
   const q=this.quest(n,d,h)
-  return !q.wins&&this.open(n,d,h)&&(!awaitsKing(n,d,h,q)||canSweep(this.kit,bossNeed(n,d,h)))
+  return !q.wins&&this.open(n,d,h)&&(!awaitsKing(n,d,h,q)||autoGate(s,this.kit,{n,d,h}))
  }
  for(let i=0;i<36;i++){
  let n=(next+i)%36
@@ -1314,7 +1317,7 @@ class Adventure{
  }
  if(!s.hard)for(let n=0;n<36;n++)if(canVisit(n,true,true)){this.enter(n,true,true);return}
  const pending=waitingKings(s)
- const unlocked=pending.find(gate=>canSweepGate(this.kit,gate))
+ const unlocked=pending.find(gate=>autoGate(s,this.kit,gate))
  if(unlocked){
   this.enter(unlocked.n,unlocked.d,unlocked.h)
   return
