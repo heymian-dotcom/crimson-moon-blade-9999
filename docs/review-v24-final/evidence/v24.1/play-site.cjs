@@ -55,6 +55,34 @@ const shot=kind=>join(SHOTS,name+'-'+browserType+'-'+kind+'.jpg')
   result.red='locked to Lv.40'
   await p.screenshot({path:shot('red'),quality:83})
   await p.locator('#panel button.close').first().tap()
+  // Play through the input handlers without replacing combat or charge.
+  const box=await p.locator('#hit').boundingBox()
+  const x=box.x+box.width/2,y=box.y+box.height/2
+  const cdp=browserType==='chromium'?await p.context().newCDPSession(p):null
+  const pointer=async (type,dy=0)=>{
+   // The rendering loop can coalesce two movements in the same frame.
+   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+   if(cdp)return cdp.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:type==='End'?[]:[{x,y:y+dy,id:12}]})
+   await p.mouse.move(x,y+dy)
+   if(type==='Start')await p.mouse.down()
+   if(type==='End')await p.mouse.up()
+  }
+  const read=()=>p.evaluate(async()=>{await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())));return [G.press,!!document.querySelector('#hit.charging'),G.chargedUntil>G.clock]})
+  const far=-box.width/2-52
+  await pointer('Start')
+  await pointer('Move',-19)
+  assert.deepEqual(await read(),[true,false,false])
+  await pointer('Move',far)
+  assert.deepEqual(await read(),[false,true,false])
+  await pointer('Move',0)
+  await pointer('End')
+  assert.deepEqual(await read(),[false,false,false])
+  await pointer('Start')
+  await pointer('Move',far)
+  await p.waitForTimeout(250)
+  await pointer('End',far)
+  assert.deepEqual(await read(),[false,false,true])
+  result.drag=cdp?'chromium touch':'webkit mouse'
   await p.locator('#auto').tap()
   await p.waitForFunction(()=>!menu&&G.auto!==0&&S.k>=1)
   result.farming=await p.evaluate(()=>{save(true);return {mode:G.auto,kills:S.k,stored:JSON.parse(localStorage.getItem('crimson-six-v2')).build}})
@@ -72,6 +100,35 @@ const shot=kind=>join(SHOTS,name+'-'+browserType+'-'+kind+'.jpg')
    assert.equal(check.exact,true);assert.equal(check.level,64);assert.equal(check.k,3101);assert.equal(check.build,'24.1')
    assert.deepEqual(check.gear,g.s.equipped.map(i=>i.power))
    result[version]=check
+   if(version==='V18.1'){
+    // In a disposable synthetic character, reproduce the first sealed gate.
+    const current=await q.evaluate(()=>{
+     S.quests.f5={...newQuest(),step:6}
+     S.journey.chapter=0
+     S.forge.fill(40)
+     S.equipped.forEach(item=>item.power=520)
+     G.rerate()
+     return S.n
+    })
+    await q.locator('#kingDoor').tap()
+    const auto=q.locator('#panel [data-op="kingAuto"]')
+    assert.equal(await auto.innerText(),'繼續推圖')
+    assert.match(await q.locator('#panel .gearCheck strong').innerText(),/親手突破/)
+    await q.locator('#panel [data-op="kingBook"]').tap()
+    const gate=q.locator('#panel [data-op="kingGate:0:0"]')
+    assert.match(await gate.innerText(),/親手突破/)
+    await gate.tap()
+    await q.screenshot({path:shot('gate'),quality:83})
+    // Read after the click handler but before the next progress update
+    // can legitimately send this hero to the earliest unfinished map.
+    await q.evaluate(()=>window.addEventListener('click',()=>{
+     window.gateOutcome={mode:G.auto,map:S.n,chapter:S.journey.chapter,menu:!!menu}
+    },{once:true}))
+    await auto.tap()
+    const outcome=await q.evaluate(()=>window.gateOutcome)
+    assert.deepEqual(outcome,{mode:1,map:current,chapter:0,menu:false})
+    result.gate=outcome
+   }
    await q.context().close()
   }
   const n=await b.newPage({serviceWorkers:'block'})
