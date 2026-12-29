@@ -18,50 +18,95 @@ const Realm={
   m.boss=(period+n*5)%this.limit
   return m
  },
+ // 赤月深入：第一、二層只有赤魂及神鑄石，第三層起才有機會得神器。
+ depthOdds:[0,0,0,.08,.14,.22,.35],
+ // 難度跟本人去過的最高階級減一，回到低級地圖也不會變易。
+ depthTier(g){
+  let top=g.tier
+  for(const [d,h] of [[false,false],[true,false],[true,true]])for(let n=0;n<36;n++)if(g.open(n,d,h))top=Math.max(top,tier(n,d,h)-1)
+  return top
+ },
  delve(g){
   const j=g.s.journey,d=j.depth
   if(g.s.raid||g.contest||g.social.war||g.social.duel||g.social.street?.battle||g.stun||g.wait||d&&!d.ready&&g.legend&&!g.legend.dead)return false
   g.cancel()
   g.realm=this.state(g.s)
-  const depth=j.depth??={floor:0,loot:[],map:g.s.n,ready:true}
+  if(!d){
+   const day=huntDay(Date.now())
+   if(j.delves?.day!==day)j.delves={day,count:0}
+   j.delves.count++
+  }
+  // 重新載入後本層首領滿血重打；同一層只容許一次，避免靠重新載入避死。
+  if(d&&!d.ready&&!g.legend&&(d.again=(d.again||0)+1)>1){this.extract(g,true);return false}
+  const depth=j.depth??={floor:0,loot:[],stones:0,dust:0,paid:j.delves.count<=3,map:g.s.n,ready:true}
   if(depth.map!==g.s.n||depth.floor>=10&&depth.ready)return false
   if(depth.ready)depth.floor++
-  depth.ready=false
+  if(depth.ready)depth.again=0
+  depth.ready=false;delete depth.exit
   const pos=g.land.free.find(p=>dist(g.hero,p)>4&&dist(g.hero,p)<6&&g.land.clear(g.hero,p))||g.land.gate
-  const m=g.legend||this.summon(g,pos,(g.realm.boss+depth.floor)%this.limit,depth.floor)
+  const rank=this.depthTier(g),m=g.legend||this.summon(g,pos,(g.realm.boss+depth.floor)%this.limit,depth.floor,rank)
+  m.max=Math.round(1500000*(1+.18*rank)*(1+depth.floor*.28))
   m.depth=depth.floor;m.name='附身 '+legendNames[m.legend];m.max=m.life=Math.round(m.max*(1+.22*depth.floor))
   g.tap(m,m);return true
  },
+ // 撤離：打贏本層後，走到撤離點企滿五秒；受傷就重新計。
+ leave(g){
+  const d=g.s.journey?.depth
+  if(!d?.ready)return false
+  const far=g.land.free.filter(p=>dist(p,g.hero)>6&&dist(p,g.hero)<10&&g.land.pass(p.x,p.y)),p=far[Math.floor(rnd()*far.length)]||g.land.gate
+  d.exit={x:p.x,y:p.y,left:5,hp:g.hp}
+  g.emit('message','撤離點已亮起 · 企滿五秒');return true
+ },
+ leaving(g,dt){
+  const e=g.s.journey?.depth?.exit
+  if(!e)return
+  if(g.stun||g.hp<e.hp||dist(g.hero,e)>=1.5)e.left=5
+  else e.left-=dt
+  e.hp=g.hp
+  if(e.left<=0)this.extract(g)
+ },
  extract(g,lost=false){
   const j=g.s.journey,d=j?.depth
-  if(!d)return false
+  if(!d||!lost&&d.ready===false)return false
   delete j.depth
   if(!lost){
    for(const id of d.loot)Relics.grant(g,id)
-   j.stones+=d.loot.length;g.emit('message','撤離成功 · 帶回 '+d.loot.length+' 件神器')
+   j.stones+=d.stones||0;j.dust+=d.dust||0;g.emit('message','撤離成功 · 帶回 '+d.loot.length+' 件神器、'+(d.stones||0)+' 神鑄石')
   }else g.emit('message','深入失敗 · 只失去未撤離戰利品')
   return true
  },
+ taskLock(s,kind){
+  const j=startJourney(s),day=huntDay(Date.now())
+  if(j.tasks?.day!==day)j.tasks={day,war:0,escort:0,next:j.tasks?.next||0}
+  if(j.tasks[kind]>=3)return '今日三次已完成'
+  return s.seconds<j.tasks.next?'冷卻 '+Math.ceil(j.tasks.next-s.seconds)+' 秒':''
+ },
  contract(g,kind){
   const f=g.social.clan,r=this.state(g.s)
+  if(this.taskLock(g.s,kind))return false
   if(f<0||g.s.raid||g.social.war||g.social.duel||g.contest||g.stun||g.social.street?.battle||r.contract)return false
   r.contract={kind,need:kind==='war'?12:6,clan:f,ends:g.s.seconds+120}
   g.realm=r
-  const marker=g.land.free.find(p=>dist(g.hero,p)>4&&dist(g.hero,p)<6)||g.land.gate
-  for(let i=0;i<3;i++){
-   const foe=g.spawn(marker,1,i)
-   foe.name=kind==='war'?'敵會哨兵':'劫鏢刀客';foe.alert=8;foe.summon=true
-  }
+  for(let i=0;i<3;i++)this.raider(g,kind,i)
   g.cancel();return true
  },
- finishContract(g,r){
+ // 任務敵人有記號；倒下一個補一個，直到夠數。
+ raider(g,kind,i=0){
+  const marker=g.land.free.find(p=>dist(g.hero,p)>4&&dist(g.hero,p)<6)||g.land.gate,foe=g.spawn(marker,1,i)
+  foe.name=kind==='war'?'敵會哨兵':'劫鏢刀客';foe.alert=8;foe.summon=true;foe.contract=g.realm.contract
+ },
+ finishContract(g,r,m){
   const t=r.contract
   if(!t||g.s.seconds>=t.ends){delete r.contract;return}
-  if(g.auto||g.social.clan!==t.clan||--t.need>0)return
+  if(m?.contract!==t||g.social.clan!==t.clan)return
+  if(g.auto){this.raider(g,t.kind);return}
+  if(this.taskLock(g.s,t.kind)){delete r.contract;return}
+  if(--t.need>0){if(t.need>=3)this.raider(g,t.kind);return}
+  const j=g.s.journey;j.tasks[t.kind]++;j.tasks.next=g.s.seconds+600
   if(t.kind==='war'){
    r.flags[t.clan]=Math.min(100,r.flags[t.clan]+35)
    if(r.rival!=null)r.flags[r.rival]=Math.max(0,(r.flags[r.rival]||0)-20)
-  }else{r.wealth=Math.min(100,r.wealth+15);g.s.gold+=2000+r.wealth*30}
+  }else{r.wealth=Math.min(100,r.wealth+15);g.s.gold+=40000+r.wealth*300}
   g.social.data.renown+=15;delete r.contract
   g.emit('message',t.kind==='war'?'佔領度增加 35':'護鏢成功 · 金幣入帳')
  },
@@ -81,6 +126,8 @@ const Realm={
   const r=g.realm=this.state(g.s,g.s.n,now)
   g.worldEvent=r.event
   if(r.contract&&r.contract.ends<=g.s.seconds)delete r.contract
+  if(r.contract&&!g.mobs.some(m=>m.contract===r.contract&&!m.dead))
+   for(let i=0;i<Math.min(3,r.contract.need);i++)this.raider(g,r.contract.kind,i)
   if(r.event===5&&r.flags[g.social.clan]>=60&&g.hp<g.max*.25&&r.rescue!==r.period){r.rescue=r.period;g.hp+=g.max*.25;g.emit("message","領地守軍救援")}
   if(r.mist>=60&&g.moreAt!==r.period){g.moreAt=r.period;g.spawn(g.land.free[r.period%g.land.free.length],1)}
   if(!g.s.journey.depth&&r.last!==r.period&&!g.legend&&!g.auto&&!g.contest&&!g.social.street?.battle&&g.s.k>9){
@@ -88,11 +135,11 @@ const Realm={
    if(free.length)this.summon(g,free[r.period%free.length])
   }
  },
- summon(g,spot,id=g.realm.boss,level=1){
+ summon(g,spot,id=g.realm.boss,level=1,rank=g.tier){
   if(g.legend&&!g.legend.dead)return g.legend
   const m=g.spawn(spot,2)
   m.name=legendNames[id];m.legend=id;m.summon=true;m.pulse=3;m.wave=0;m.history=[]
-  m.max=m.life=Math.round(1500000*(1+.18*g.tier)*(1+level*.28))
+  m.max=m.life=Math.round(1500000*(1+.18*rank)*(1+level*.28))
   const source=treasures.findIndex(a=>a&&m.name.startsWith(a.source))
   m.artifact=source>0?source:1+id%Relics.limit
   g.legend=m
@@ -131,12 +178,16 @@ const Realm={
  won(g,m){
   const r=g.realm
   if(!r)return
-  if(r.contract)this.finishContract(g,r)
+  if(r.contract)this.finishContract(g,r,m)
   r.mist=Math.max(0,r.mist-(m.boss?30:1))
   if(m.legend==null)return
   if(m.depth&&g.s.journey.depth){
    const d=g.s.journey.depth
-   d.loot.push(d.floor===5?33:m.artifact)
+   if(d.paid!==false){
+    d.stones=(d.stones||0)+1;d.dust=(d.dust||0)+10*d.floor
+    if(d.floor===5&&!(33 in(g.s.journey.artifacts||{})))d.loot.push(33)
+    else if(rnd()<this.depthOdds[Math.min(6,d.floor)])d.loot.push(d.floor===5?33:m.artifact)
+   }
    d.ready=true;g.emit('message','深入第 '+d.floor+' 層 · 到江湖誌選擇撤離或深入')
   }
   r.wins++;r.last=r.period;r.wealth=Math.min(100,r.wealth+6)
@@ -160,6 +211,8 @@ const Realm={
    }
    c.stroke()
   }
+  const e=g.s.journey?.depth?.exit
+  if(e){const a=p.screen(e);p.ellipse(a.x,a.y,1.5*p.u,.95*p.v,'#ffe38a33','#ffe38a',3)}
   c.restore()
  }
 }

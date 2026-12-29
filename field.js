@@ -482,7 +482,7 @@ class Adventure{
  if(this.contest||this.social?.street?.battle)return false
  const s=this.s;if(!this.open(n,d,h))return false
  if(this.pickups)for(let o of this.pickups)this.collect(o)
- if(!restore&&s.journey?.depth&&typeof Realm!=='undefined')Realm.extract(this)
+ if(!restore&&s.journey?.depth&&typeof Realm!=='undefined')Realm.extract(this,true)
  this.realm=null;this.legend=null;this.worldEvent=-1
  s.n=n;s.raid=d;s.hard=h
  if(!d)s.returnTo=n
@@ -1717,6 +1717,7 @@ class Adventure{
  }
  update(dt){
  this.dt=dt;this.clock+=dt;this.s.seconds+=dt
+ if(this.s.journey?.depth?.exit&&typeof Realm!=='undefined')Realm.leaving(this,dt)
  // Shared by touch play, auto-battle and the offline worker. Do not spend on
  // construction, in the wardrobe preview or when loading an inactive job.
  if((this.growWait=(this.growWait||0)-dt)<=0){

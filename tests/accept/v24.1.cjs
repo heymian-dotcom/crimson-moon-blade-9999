@@ -116,3 +116,63 @@ test('a fresh character can win a novice duel by attacking',()=>{
   assert.equal(f.data.pk,1)
  }
 })
+
+function delve(n=0){
+ const E=load({now,seed:5}),g=hero(E,{n,level:120,chapter:2}),R=E.Realm,j=g.s.journey
+ j.stones=0;j.artifacts={}
+ function down(){
+  assert.ok(R.delve(g))
+  g.manualUntil=1e9;g.legend.life=1;g.legend.shieldUntil=0;g.hit(g.legend,1e9,true)
+  assert.ok(j.depth.ready)
+ }
+ return {R,g,j,down}
+}
+test('delve closes on map change and cannot exit during a fight',()=>{
+ const {R,g,j,down}=delve()
+ down();R.delve(g)
+ assert.equal(R.leave(g),false)
+ g.enter(1)
+ assert.ok(!j.depth);assert.equal(j.stones,0);assert.deepEqual(j.artifacts,{})
+})
+test('exit requires five continuous undamaged seconds at the marker',()=>{
+ const {R,g,j,down}=delve()
+ down();assert.ok(R.leave(g))
+ const e=j.depth.exit
+ assert.ok(Math.hypot(e.x-g.hero.x,e.y-g.hero.y)>=6)
+ Object.assign(g.hero,{x:e.x,y:e.y})
+ R.leaving(g,3);g.hp--;R.leaving(g,.05);assert.equal(e.left,5)
+ R.leaving(g,2);g.hero.x+=3;R.leaving(g,.05);assert.equal(e.left,5)
+ g.hero.x=e.x;R.leaving(g,4.99);assert.ok(j.depth);R.leaving(g,.02)
+ assert.ok(!j.depth);assert.equal(j.stones,1)
+})
+test('delve limits payouts, uses progression and allows one interrupted floor retry',()=>{
+ const {R,g,j,down}=delve()
+ for(let i=1;i<=4;i++){
+  down();down();assert.deepEqual(j.depth.loot,[])
+  R.extract(g);assert.equal(j.stones,2*Math.min(i,3))
+ }
+ const b=delve(10)
+ R.delve(g);b.R.delve(b.g)
+ assert.ok(g.legend.max>=.75*b.g.legend.max)
+ g.legend=null;assert.ok(R.delve(g));g.legend=null
+ assert.equal(R.delve(g),false);assert.ok(!j.depth)
+})
+for(const kind of ['war','escort'])test('marked '+kind+' contracts have cooldown, payout and daily cap',()=>{
+ const {g,R}=delve()
+ g.social.join(0)
+ for(let i=0;i<3;i++){
+  assert.ok(R.contract(g,kind))
+  const r=g.realm,count=r.contract.need,gold=g.s.gold
+  R.finishContract(g,r,{})
+  assert.equal(r.contract.need,count)
+  for(let k=0;k<count;k++){
+   const m=g.mobs.find(v=>v.contract&&!v.dead)
+   assert.ok(m);m.dead=1;R.finishContract(g,r,m)
+  }
+  assert.ok(!r.contract)
+  if(kind==='escort')assert.equal(g.s.gold-gold,40000+r.wealth*300)
+  assert.equal(R.contract(g,kind),false)
+  g.s.seconds+=600
+ }
+ assert.equal(R.contract(g,kind),false)
+})
