@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict')
 const engine=require('../../docs/review-v17/evidence/engine.cjs')
 function start(power=1){
- const {Adventure,saveBase}=engine(21),g=new Adventure({...saveBase(),chosen:true})
+ const {Adventure,saveBase}=engine(21),g=new Adventure({...saveBase(),chosen:true,level:40})
  const f=g.social;f.join(0);g.atk=power
  const r=f.street,v=f.list.find(v=>r.hostile(v))
  Object.assign(v,g.hero);assert(r.arm()&&r.engage(v))

@@ -254,3 +254,15 @@ test('dashing clear still grants a single real critical counter',()=>{
   assert.equal(g.counterUntil,-1)
  }
 })
+
+test('street preview never spends a roll or starts the two-hour window',()=>{
+ let time=now
+ const E=load({now:()=>time}),g=hero(E,{level:39}),r=g.social.street,v=g.social.list[0]
+ assert.equal(r.arm(),false);assert.match(r.lock,/40/)
+ g.s.level=40;g.atk=E.BotBrain.budget(g)
+ assert.equal(r.preview(v),1)
+ time+=7200000
+ for(const share of [1,.5,.2,0,0]){assert.equal(r.preview(v),share);assert.equal(r.share(v),share)}
+ time+=7200000;assert.equal(r.preview(v),1)
+ g.atk*=1.54;assert.equal(r.preview(v),0)
+})

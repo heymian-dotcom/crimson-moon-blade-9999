@@ -39,7 +39,7 @@ journeyTabs.push({key:'survival',name:'赤月深入 · 懸賞與仇人簿',actio
  else if(k==='vendetta'){
   const f=G.social,v=f.list[i]
   if(v&&f.street.hostile(v)&&f.street.arm()){G.tap(v,v);close();toast('已開紅 · 接近仇人後點擊')}
-  else toast('對方不在場或受保護')
+  else toast(f.street.lock||'對方不在場或受保護')
  }else return false
  return true
 }})

@@ -6,7 +6,7 @@ const {Adventure,saveBase,HeroArchive,FieldHunt,lordOffset,divinePiece}=new Func
  '\nreturn {Adventure,saveBase,HeroArchive,FieldHunt,lordOffset,divinePiece}')()
 const item=(slot=0,set=slot,grade=5)=>({slot,set,grade,power:600,job:0,rank:40,mod:0})
 function start(guild=0,job=0){
- const s={...saveBase(),chosen:true,job},events=[]
+ const s={...saveBase(),chosen:true,job,level:40},events=[]
  const g=new Adventure(s,(type,value)=>events.push({type,value}))
  const f=g.social,r=f.street
  if(guild>=0)f.join(guild)
@@ -66,7 +66,7 @@ test('normal kills, assists and captain rewards use advertised gear and persist 
  for(const [k,n] of Object.entries(gear))assert.equal(g.pickups[0].g[k],n)
  g.cds[4]=5;g.rage=0
  kill(foes[1]);assert.equal(g.cds[4],0);assert.equal(g.rage,20)
- kill(foes[2]);assert.equal(b.drops[2].grade,5)
+ kill(foes[2]);assert(b.drops[2].grade>=3)
  g.hit(foes[3],foes[3].max*2,false,false,true)
  assert.equal(b.kills,3);assert.equal(b.helps,1)
  r.tick(2);assert.equal(r.enemies.length,1)
@@ -74,13 +74,29 @@ test('normal kills, assists and captain rewards use advertised gear and persist 
  assert.equal(boss.street.role,'首領');assert.equal(boss.guild,v.guild)
  kill(boss);r.tick(.01)
  assert(!r.battle&&r.red);r.withdraw();assert(!r.red)
- assert.equal(b.drops.length,5);assert.equal(b.drops[4].grade,5)
+ assert.equal(b.drops.length,5);assert(b.drops[4].grade>=4)
  assert.deepEqual(f.data.street,{kills:4,best:4,clears:1})
  s.pendingDrops=g.pickups
  const snapshot=HeroArchive.validate(JSON.stringify(s))
  const restored=new Adventure(snapshot)
  assert.equal(restored.s.drops,5);assert(!restored.social.street.red)
  assert.equal(new Adventure(HeroArchive.validate(JSON.stringify(restored.s))).s.drops,5)
+})
+test('street loot fades for the same foe, skips weak foes and never exceeds the table',()=>{
+ const {g,r,v,s}=start(),clock=Date.now,day=1798430400000;let now=day
+ Date.now=()=>now
+ try{
+  assert.deepEqual([r.share(v),r.share(v),r.share(v),r.share(v),r.share(v)],[1,.5,.2,0,0])
+  now+=7199999;assert.equal(r.share(v),0)
+  now+=2;assert.equal(r.share(v),1)
+  g.atk*=100;assert.equal(r.share(r.F.list[4]),0)
+  const n=20000,count=(captain,streak)=>{const c=[0,0,0,0,0,0];for(let i=0;i<n;i++)c[r.quality(captain,streak)]++;return c.map(x=>x/n)}
+  const plain=count(false,1),hot=count(false,3),boss=count(true,1)
+  assert(plain[5]<.04&&plain[4]>.27&&plain[4]<.33&&plain[3]>.6)
+  assert(hot[5]<.08&&hot[4]>.56&&hot[4]<.64)
+  assert(boss[5]>.17&&boss[5]<.23&&boss[4]>.77)
+  s.level=39;assert(!r.arm()&&r.lock);s.level=40;assert(r.arm()&&!r.lock)
+ }finally{Date.now=clock}
 })
 test('a lethal player hit loses exactly one item, reclaim by gold or defeating the thief',()=>{
  for(const pay of [true,false]){
@@ -106,7 +122,7 @@ test('personal kills recover stolen boss drops once, without claiming ally kills
  const {r,g,s,v,f}=start()
  f.data.claims[v.id]={boss:'測試',tier:8,slot:1,set:2}
  f.data.spoils['0:'+v.id]={boss:'測試',items:[item()]}
- r.arm();r.engage(v);g.hit(v,v.max+1,true)
+ r.arm();r.engage(v);g.hit(v,v.max*2,true)
  assert(!f.data.claims[v.id]);assert(!f.parcel(v.id))
  assert.equal(s.drops,3)
  assert.equal(g.pickups.filter(v=>v.claimed).length,2)

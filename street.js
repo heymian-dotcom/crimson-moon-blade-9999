@@ -1,13 +1,31 @@
 'use strict'
 // A skirmish borrows actual members of the field roster. Only hostile
 // fighters are added to the existing target list. Never swap out the map.
+// 開紅獎勵表。同一對手兩小時內第一、二、三次擊倒，爆裝機率及金玉各為 100%、50%、20%，其後為 0；
+// 對手弱過自己六成半同樣為 0。首領必定神裝，兩成至尊；其餘三成神裝、百分之三至尊，三連斬起加倍，否則是傳說。
+const StreetLoot={level:40,share:[1,.5,.2,0],window:7200000,weak:1/.65,divine:.3,supreme:.03,captain:.2}
 class StreetBattle{
  constructor(F){
   this.F=F;this.g=F.g;this.red=false;this.battle=null
  }
  get allowed(){
   const {F,g}=this
-  return !g.s.raid&&!g.expedition&&!g.contest&&!F.war&&!F.duel&&!g.stun&&!g.wait&&g.s.chosen
+  return !g.s.raid&&!g.expedition&&!g.contest&&!F.war&&!F.duel&&!g.stun&&!g.wait&&g.s.chosen&&!this.lock
+ }
+ // 介面用同一個函數顯示「未能開紅」的原因。
+ get lock(){return this.g.s.level<StreetLoot.level?'開紅要 Lv.'+StreetLoot.level:''}
+ // 記錄在該名對手身上；spoil 欄位可選，舊存檔照讀，舊版本會略過。
+ preview(v,claim=false){
+  const p=this.F.data.roster[v.id],now=Date.now(),old=p.spoil
+  const log=!old||now<old.at||now-old.at>=StreetLoot.window?{at:now,n:0}:old
+  const share=StreetLoot.share[Math.min(3,log.n)]
+  if(claim){log.n++;p.spoil=log}
+  return this.g.atk>BotBrain.budget(this.g)*StreetLoot.weak?0:share
+ }
+ share(v){return this.preview(v,true)}
+ quality(captain,streak){
+  const x=rnd(),k=streak>=3?2:1
+  return captain?x<StreetLoot.captain?5:4:x<StreetLoot.supreme*k?5:x<(StreetLoot.supreme+StreetLoot.divine)*k?4:3
  }
  get enemies(){return this.F.list.filter(v=>v.street&&v.side<0&&!v.dead)}
  get allies(){return this.F.list.filter(v=>v.street&&v.side>0&&!v.dead)}
@@ -102,7 +120,7 @@ class StreetBattle{
    if(pos)Object.assign(v,pos)
   }
   g.emit('streetArrival',v)
-  if(role==='首領')this.say(v.name+' 領軍復仇 · 擊敗必爆至尊')
+  if(role==='首領')this.say(v.name+' 領軍復仇 · 有掉落必定神裝或以上，兩成機會至尊')
  }
  focus(){
   const b=this.battle,a=this.enemies
@@ -218,12 +236,12 @@ class StreetBattle{
    b.drops.push(...F.recoverClaim(v,v.street.gear.slot),...F.recoverParcel(v))
   }else b.helps++
   if(F.clan>=0)d.marks[F.clan]+=personal?6:2
-  const rank=Math.max(g.tier,Math.min(51,Math.floor(s.level/3)))+(captain?10:4+Math.min(4,b.streak)),grade=captain||b.streak>=3||v.id%4===3?5:4
-  const item={...v.street.gear,rank,grade,power:Math.round((rank*8+32)*(captain?1.65:grade===5?1.52:1.32))}
+  const rank=Math.max(g.tier,Math.min(51,Math.floor(s.level/3)))+(captain?10:4+Math.min(4,b.streak)),share=this.share(v),grade=this.quality(captain,b.streak)
+  const item=rnd()<share?{...v.street.gear,rank,grade,power:Math.round((rank*8+32)*(captain?1.65:grade===5?1.52:grade===4?1.32:1.15))}:null
   d.roster[v.id].defeats=(d.roster[v.id].defeats||0)+1
-  g.pickups.push({x:v.x,y:v.y,age:0,g:item,gold:captain?1600:400,jade:captain?18:4,xp:40,pk:true,name:itemLabel(item)})
-  b.drops.push(item)
-  this.say(v.name+' 爆出 '+Qual[grade]+' · '+gearTitle(item))
+  g.pickups.push({x:v.x,y:v.y,age:0,g:item,gold:Math.round((captain?1600:400)*share),jade:Math.round((captain?18:4)*share),xp:40,pk:true,name:item?itemLabel(item):'金幣'})
+  if(item){b.drops.push(item);this.say(v.name+' 爆出 '+Qual[grade]+' · '+gearTitle(item))}
+  else this.say(v.name+(share?' 身上冇帶裝備':' 強弱懸殊或已達兩小時掉落上限'))
   if(!b.captain&&b.kills+b.helps>=2){
    b.captain=true
    if(this.dispatch(-1,b.rival,1,1.62,'首領'))this.say('復仇令 · '+guildTag(s,b.rival)+' 首領出動！')

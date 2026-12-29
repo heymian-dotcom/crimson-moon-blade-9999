@@ -86,6 +86,7 @@ const groups={
   }
   const red=await page.evaluate(()=>{
    if(menu==='away')action('skip');if(menu)close()
+   S.level=Math.max(S.level,40)
    G.social.join(0);const on=G.social.street.arm();__hide(true);const mode=S.away.mode;__pass(6*3600*1000);__hide(false)
    return {on,mode,offer:menu==='away'}
   })

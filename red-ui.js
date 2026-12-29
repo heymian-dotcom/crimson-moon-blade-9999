@@ -5,13 +5,13 @@ function redLobby(id){
  const prize=v?r.spoils(v):null
  const possible=r.allowed&&(!v||r.hostile(v))
  open('野外自由 PK','<div class="streetIntro">'+panorama('街頭開紅','同一張地圖 · 電腦行會混戰')+
- (possible&&v?'<div class="flex rival"><img src="hero'+v.icon+'.webp"><div><h2>'+v.name+' · '+Jobs[v.job].name+'</h2><small>'+guildTag(S,v.guild)+'　距離 '+Math.ceil(dist(G.hero,v))+' 格</small><br><small class="good">掉落 '+gearTitle(prize)+' · '+DivineArts[prize.sigil].short+'</small></div></div>':'')+
+ (possible&&v?'<div class="flex rival"><img src="hero'+v.icon+'.webp"><div><h2>'+v.name+' · '+Jobs[v.job].name+'</h2><small>'+guildTag(S,v.guild)+'　距離 '+Math.ceil(dist(G.hero,v))+' 格</small><br><small class="good">今次掉落機率 '+Math.round(100*r.preview(v))+'% · '+gearTitle(prize)+' · '+DivineArts[prize.sigil].short+'</small></div></div>':'')+
  '<p>點敵會玩家追斬，對方會叫人報仇。撳「召援」叫'+(F.clan<0?'兩名散人':'最多四位同門')+'幫拖。同門同隊友受保護。</p>'+
  '<div class="risk">被敵會玩家擊敗會跌一件身上裝備。斬返對方可以取回，亦可以按戰力付贖金取回。交戰中收刀要撐住 4 秒。</div>'+
- (possible?(v?main('redStart:'+v.id,'接受風險 · 開紅追斬 '+v.name):'')+button('redStart','開紅 · 自己點人'):'<p>返到野外，復活同結算之後先可以開紅。</p>')+
+ (possible?(v?main('redStart:'+v.id,'接受風險 · 開紅追斬 '+v.name):'')+button('redStart','開紅 · 自己點人'):'<p>'+(r.lock||'返到野外，復活同結算之後先可以開紅。')+'</p>')+
  (S.raid?button('redOutside','返回野外'):'')+
  '<div class="redLedger"><div><b>'+(rec.kills||0)+'</b>擊敗</div><div><b>'+(rec.best||0)+'</b>最高連斬</div><div><b>'+(rec.clears||0)+'</b>清場</div></div>'+
- '<small class="block">連斬可以重置身法。擊敗復仇首領必爆至尊。清場後仍會開紅，撳「收刀」恢復和平。</small></div>'+
+ '<small class="block">連斬可以重置身法。同一人兩小時內掉落機率依次為 100%、50%、20%、0%。對手戰力低於你六成半無掉落。復仇首領有掉落必定神裝或以上，兩成機會至尊。清場後仍會開紅，撳「收刀」恢復和平。</small></div>'+
  row(button('guild',F.clan<0?'加入行會':'行會',''),button('reclaim','贖回失裝',''))+button('close','取消'),'red')
 }
 function redReport(){
@@ -22,7 +22,7 @@ function redReport(){
  '<p>親手擊敗 '+b.kills+' 人　助攻 '+b.helps+' 次　最高 '+b.best+' 連斬</p>'+trophyStrip(b.drops.slice(-6))+
  '<small>地上裝備會自動收入背包。集火會追擊你揀嘅人，護駕會叫同門跟住你。開紅會維持到收刀、戰敗或離開地圖。</small>'+
  (b.called?'':main('redCall','召援 · 叫兄弟清場'))+
- r.enemies.map(v=>entry('redPick:'+v.id,'hero'+v.icon,v.name+' · '+v.street.role+' '+Math.ceil(v.life/v.max*100)+'%',gearTitle(v.street.gear)+' · '+DivineArts[v.street.gear.sigil].name,'追斬')).join('')+
+ r.enemies.map(v=>entry('redPick:'+v.id,'hero'+v.icon,v.name+' · '+v.street.role+' '+Math.ceil(v.life/v.max*100)+'%','掉落 '+Math.round(100*r.preview(v))+'% · '+gearTitle(v.street.gear)+' · '+DivineArts[v.street.gear.sigil].name,'追斬')).join('')+
  (b.drank?'':button('redDrink','金瘡藥 · 回復 30%'))+main('close','繼續戰鬥')+button('redOff','收刀撤退'),'redReport')
 }
 function redAction(k,i){
@@ -31,7 +31,7 @@ function redAction(k,i){
  if(k==='redOutside'){G.cancel();G.enter(S.returnTo||0);redLobby();return true}
  if(k==='red'&&!r.red){redLobby(i);return true}
  if(k==='redStart'&&!r.red){
-  if(!r.arm()){redLobby();return true}
+  if(!r.arm()){redLobby();if(r.lock)toast(r.lock);return true}
   if(F.list[i])r.engage(F.list[i])
   close();toast(r.battle?'已開紅 · 撳召援叫兄弟':'已開紅 · 點其他行會玩家追斬')
   return true
