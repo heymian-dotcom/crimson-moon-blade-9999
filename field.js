@@ -90,7 +90,7 @@ function upgradeSave(s){
    const signature=[g.job,g.set,g.slot,g.power,g.rank,g.grade,g.mod,g.sigil].join('/')
    if(!g.uid&&known.has(signature))g.uid=known.get(signature)
    identify(s,g);known.set(signature,g.uid);s.gearSeq=Math.max(s.gearSeq,g.uid)
-   if(g.set>=setCount){g.futureSet=g.set;g.set=0;g.lock=true}
+   if(Number.isSafeInteger(g.set)&&g.set>=setCount){g.futureSet=g.set;g.set=0;g.lock=true}
   }
  }
  for(const o of [...(s.pendingDrops||[]),...(s.company?.loot||[])])identify(s,o.g||o.gear)

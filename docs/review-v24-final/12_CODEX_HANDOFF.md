@@ -440,7 +440,7 @@ node tools/frame-rate.cjs 3120 3121 5
 | 6 | [24.1-3](11_ROAD_TO_V30.md#t241-3) | 攻城、守城有輸有贏 | 3 | [05](evidence/trial-patches/05-24.1-3.patch)、[15](evidence/trial-patches/15-24.1-2-3-numbers.patch) | 🟡 | M06  攻守城須四十級及突破第一章、按參戰及勝次派裝並校準決鬥新手期，待全套驗收 |
 | 7 | [24.1-4](11_ROAD_TO_V30.md#t241-4) | 赤月深入有真風險 | 2 | [06](evidence/trial-patches/06-24.1-4.patch) | 🟡 | M07  深入撤離要守點、護鏢及宣戰每日各三次並按繁榮派金幣，待全套驗收 |
 | 7 | [24.1-5](11_ROAD_TO_V30.md#t241-5) | 護鏢、宣戰限次 | 0.5 | [06](evidence/trial-patches/06-24.1-4.patch) | 🟡 | M07  深入撤離要守點、護鏢及宣戰每日各三次並按繁榮派金幣，待全套驗收 |
-| 8 | [24.1-9](11_ROAD_TO_V30.md#t241-9) | 含未來裝備的存檔可以匯入 | 0.5 | [07](evidence/trial-patches/07-24.1-9.patch) | ⬜ | |
+| 8 | [24.1-9](11_ROAD_TO_V30.md#t241-9) | 含未來裝備的存檔可以匯入 | 0.5 | [07](evidence/trial-patches/07-24.1-9.patch) | 🟡 | M08  匯入先在記憶體封存未來裝備、保留原存檔逐字內容，待全套驗收 |
 | 9 | [24.1-16](11_ROAD_TO_V30.md#t241-16) | 多人攻城：庇護者不計人數 | 2 | [08](evidence/trial-patches/08-24.1-16.patch) | ⬜ | |
 | 9 | [24.1-17](11_ROAD_TO_V30.md#t241-17) | 多人攻城：沒有對手就沒有獎，時間到要有結果 | 1 | [08](evidence/trial-patches/08-24.1-16.patch) | ⬜ | |
 | 9 | [24.1-18](11_ROAD_TO_V30.md#t241-18) | 伺服器遇錯不停機 | 0.5 | [08](evidence/trial-patches/08-24.1-16.patch) | ⬜ | |

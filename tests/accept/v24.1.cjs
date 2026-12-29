@@ -176,3 +176,14 @@ for(const kind of ['war','escort'])test('marked '+kind+' contracts have cooldown
  }
  assert.equal(R.contract(g,kind),false)
 })
+
+test('a future set survives file import byte for byte and loads sealed',async()=>{
+ const E=load({now}),g=hero(E),a=E.HeroArchive
+ g.s.equipped[0].set=40
+ const raw=JSON.stringify(g.s,null,2)
+ const restored=await a.unpack(await a.pack(raw))
+ assert.equal(restored,raw)
+ const item=new E.Adventure(JSON.parse(restored)).s.equipped[0]
+ assert.equal(item.futureSet,40);assert.ok(item.lock)
+ assert.match(E.gearTitle(item),/封存 #40/)
+})
