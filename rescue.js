@@ -79,6 +79,7 @@ const Rescue=(()=>{
   if(has&&!missing){
    if(read(get(key+'-cloud'))?.code)add('button','由雲端讀返存檔',fromCloud)
    for(const [k,name] of [['-previous','改用讀檔前備份'],['-before-v13','改用 V13 升級前備份']]){const raw=get(key+k);if(raw&&read(raw))add('button',name+who(raw),()=>put(raw))}
+   try{for(const k of Object.keys(localStorage).filter(k=>k.startsWith(key+'-up-')).sort().reverse()){const raw=get(k);if(raw&&read(raw))add('button','改用升級前備份 '+k.slice((key+'-up-').length)+who(raw),()=>put(raw))}}catch{}
    if((torn()||!started())&&typeof saveBase==='function')add('button','開新角色',fresh)
   }
   document.body.appendChild(box)

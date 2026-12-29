@@ -6,15 +6,31 @@ let storeOK=true,broken=false,durable=false,owed=null
 const standalone=navigator.standalone===true||!!window.matchMedia?.('(display-mode: standalone)').matches
 if(!drill)SaveDesk.init(key)
 function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{storeOK=false;return null}}
+// 換版本時先把存檔原文抄一份，只留最近三份。空間不足就刪最舊一份再試一次，仍失敗就略過，不可阻止載入。
+const appBuild='24'
+function keepUpgradeCopy(saved){
+ const head=key+'-up-',raw=localStorage.getItem(key),name=head+(saved.build||'old')
+ if(!raw||localStorage.getItem(name)===raw)return
+ const when=k=>{try{const s=JSON.parse(localStorage.getItem(k));return s.away?.time||s.time||0}catch{return 0}}
+ const previous=Object.keys(localStorage).filter(k=>k.startsWith(head)&&k!==name).sort((a,b)=>when(a)-when(b))
+ try{localStorage.setItem(name,raw)}catch(e){
+  if(e.name!=='QuotaExceededError'||!previous.length)return
+  const old=previous.shift(),original=localStorage.getItem(old)
+  localStorage.removeItem(old)
+  try{localStorage.setItem(name,raw)}catch{localStorage.setItem(old,original);return}
+ }
+ for(const k of previous.slice(0,-2))localStorage.removeItem(k)
+}
 function loadHero(){
  const saved=read(key)
- if(!saved)return saveBase(read('moonblade-1')||{})
+ if(!saved)return {...saveBase(read('moonblade-1')||{}),build:appBuild}
  // Keep a single pre-upgrade snapshot in the original browser. A full
  // storage quota must not block loading the player's existing character.
  if(!saved.autoGrow&&saved.chosen)try{
   const copy=key+'-before-v13'
   if(!localStorage.getItem(copy))localStorage.setItem(copy,JSON.stringify(saved))
  }catch{}
+ if(saved.chosen&&saved.build!==appBuild){try{keepUpgradeCopy(saved)}catch{}saved.build=appBuild}
  if(saved.chosen)startJourney(saved,true)
  return saved
 }

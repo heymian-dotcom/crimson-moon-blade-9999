@@ -11,6 +11,11 @@ const changes=files.map(name=>{
  const file=path.join(__dirname,'..',name)
  const source=fs.readFileSync(file,'utf8')
  let text=source
+ if(name==='play.js'){
+  const build=/const appBuild='[0-9.]+'/
+  if(!build.test(text))throw Error('Missing appBuild')
+  text=text.replace(build,"const appBuild='"+version+"'")
+ }
  if(name!=='app.webmanifest'){
   if(!/[?&]v=\d+/.test(text))throw Error('Missing versioned URL in '+name)
   text=text.replace(/([?&]v=)\d+(?:\.\d+)*/g,(_,prefix)=>prefix+version)

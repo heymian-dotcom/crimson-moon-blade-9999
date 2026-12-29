@@ -50,3 +50,31 @@ test('first entry shows progress and loads the hero and nearby monsters',async t
  await page.waitForFunction(()=>art['form'+atlasFor(G.costume)]&&G.mobs.filter(m=>!m.dead)
   .sort((a,b)=>dist(a,G.hero)-dist(b,G.hero)).slice(0,3).every(m=>art[m.sprite||'m'+m.id]),null,{timeout:1000})
 })
+
+test('upgrade retains three exact originals, handles full storage and never duplicates on reload',async t=>{
+ const key='crimson-six-v2',raw=JSON.stringify({...character({level:60}),build:'old'},null,2)
+ const page=await battle(t,{save:raw})
+ const copies=()=>page.evaluate(k=>Object.keys(localStorage).filter(n=>n.startsWith(k+'-up-')).sort(),key)
+ const reload=async()=>{
+  await page.reload()
+  await page.waitForFunction(()=>{try{return ready}catch{return false}})
+  assert.equal(await page.evaluate(()=>S.level),60)
+ }
+ assert.equal(await page.evaluate(k=>localStorage.getItem(k+'-up-old'),key),raw)
+ await reload()
+ assert.deepEqual(await copies(),[key+'-up-old'])
+ for(const v of ['A','B','C','D']){
+  await page.evaluate(v=>{S.build=v;save(true)},v)
+  await reload()
+ }
+ assert.deepEqual(await copies(),['B','C','D'].map(v=>key+'-up-'+v))
+ await page.evaluate(()=>{S.build='earlier';save(true)})
+ await page.addInitScript(()=>{
+  const set=Storage.prototype.setItem
+  Storage.prototype.setItem=function(k,v){
+   if(k.startsWith('crimson-six-v2-up-'))throw new DOMException('full','QuotaExceededError')
+   return set.call(this,k,v)
+  }
+ })
+ await reload()
+})
