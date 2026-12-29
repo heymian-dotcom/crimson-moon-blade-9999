@@ -44,10 +44,7 @@ class Painter{
  this.y+=this.focusOn.y*this.v+(landscape?.042:0)*this.h
  }
  world(x,y){return point((x-this.x)/this.u,(y-this.y)/this.v)}
- interpolate(o,k){
- const prev=o[k==='x'?'prevX':'prevY'],x=o[k]
- return prev!=null&&Math.abs(prev-x)<1.5?prev+(x-prev)*(this.g.alpha??1):x
- }
+ interpolate(o,k){return this.g.timer.interpolate(o,k)}
  screen(p){return point(this.x+this.interpolate(p,'x')*this.u,this.y+this.interpolate(p,'y')*this.v)}
  finale(f,p){
   const c=this.c,u=this.u,k=Math.sin(p*Math.PI)

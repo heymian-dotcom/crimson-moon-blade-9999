@@ -287,3 +287,29 @@ test('execution gives identical protection and rewards with shortened effects, e
   assert.ok(g.invul>=.6);assert.equal(g.slowUntil,g.clock+.25)
  }
 })
+
+test('projectiles use the first contact within a tick, including tangency',()=>{
+ const {projectileFraction:at}=new Function(require('../../docs/review-v24-final/evidence/lib.cjs').source()+'\nreturn {projectileFraction}')()
+ const ray={start:{x:0,y:0},end:{x:10,y:0}}
+ const fraction=y=>at(ray,0,1,{x:5,y},{x:5,y},1)
+ assert.equal(fraction(0),.4);assert.equal(fraction(1),.5)
+ assert.equal(fraction(1.1),Infinity)
+ assert.equal(at(ray,0,1,{x:7,y:0},{x:5,y:0},1),.5)
+})
+test('a charged strike consumes the basic attack cooldown',()=>{
+ const g=hero(load({now}))
+ g.charge(.9,0)
+ assert.equal(g.cds[0],g.job.cd[0])
+ const cuts=g.cuts
+ g.manualSkill(0);assert.equal(g.cuts,cuts)
+})
+
+test('ten-minute golden totals from before the battle clock migration',()=>{
+ const totals=[0,1,2].map(job=>{
+  const g=hero(load({seed:386,now}),{job,n:8})
+  g.auto=2
+  for(let i=0;i<36000;i++)g.frameStep(1/60)
+  return [g.s.k,g.hp]
+ })
+ assert.deepEqual(totals,[[5358,86480],[5320,66726],[5356,72671]])
+})

@@ -507,7 +507,8 @@ class CrownBattle{
    if(c.progress>0&&!old)this.notice('launch',c)
    if(c.progress>0){
     if(c.rays){
-     const first=c.rays.findIndex(ray=>projectileContact(ray,old,c.progress,prev,g.hero,c.radius))
+     const times=c.rays.map(ray=>flightContact(ray,old,c.progress,prev,g.hero,c.radius,this.left,c.flight,dt))
+     const earliest=Math.min(...times),first=earliest<=1?times.indexOf(earliest):-1
      if(first!==-1){c.contact=first;this.resolve(!!c.blocked);return}
     }else if(c.kind==='sweep'){
      // Continuous angular motion with a moving target. Clear behind the blade.

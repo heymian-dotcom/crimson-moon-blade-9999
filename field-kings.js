@@ -588,7 +588,7 @@ class FieldHunt{
   g.emit('fieldPickup',o)
   if(this.seek===o){this.seek=null;g.cancelNav()}
  }
- tick(dt,prev){
+ tick(dt,prev,step=dt){
   const {g,boss:m}=this
   this.time+=dt
   if(this.onWay.length)tickGuildCall(this)
@@ -600,7 +600,7 @@ class FieldHunt{
   }
   if(this.mode==='fight'){
    while(this.parade.length&&this.parade[0].start<=this.world.age+this.time)this.arrive()
-   this.skills.tick(dt,prev)
+   this.skills.tick(dt,prev,step)
    if(this.time>=this.expire){this.end('timeout');return}
   }else{
    this.lootTime-=dt

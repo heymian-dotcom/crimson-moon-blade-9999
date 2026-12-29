@@ -157,17 +157,17 @@ class FieldArts{
   f.log('反震破防 · 傷害 +45%')
   f.hit(b,Math.round(g.atk*25000),true,false)
  }
- impact(p,c){
+ impact(p,c,when=this.g.clock){
   const {g,b,f}=this
   if(c.hits.has(p))return
   c.hits.add(p)
   const a=aimAngle(c.origin,p)
   if(p===g.hero){
-   if(!g.auto&&g.clock-f.guardAt<=GuardTime.shield+1e-9){this.reflect();return}
+   if(!g.auto&&when-f.guardAt<=GuardTime.shield+1e-9){this.reflect();return}
    const solid=g.invul<=0&&g.guard<=0
    const bonus=1+(this.rage?.21:0)+g.gateRank*.065
    const armor=clamp(.88+(.11*(g.region+1))/g.atk,.6,1.18)
-   g.harm(g.max*c.power*bonus*armor,b)
+   g.harm(g.max*c.power*bonus*armor,b,when)
    if(solid&&!g.stun)for(let i=0;i<4;i++)g.move(p,Math.cos(a),Math.sin(a),.21)
   }else{
    f.wound(p,Math.round(p.max*c.power*.54),b)
@@ -178,7 +178,7 @@ class FieldArts{
   }
   g.emit('fieldSmash',{at:posePoint(p),quick:true,hit:p===g.hero,m:b})
  }
- advance(c,dt,prev){
+ advance(c,dt,prev,step=dt){
   const {b,g,f}=this,old=c.progress
   c.age+=dt
   c.charge=clamp(c.age/c.wind,0,1);c.progress=clamp((c.age-c.wind)/c.flight,0,1)
@@ -197,13 +197,17 @@ class FieldArts{
   for(let soul of this.fighters){
    const before=soul===g.hero?prev:c.last.get(soul)||soul
    if(p&&!c.hits.has(soul)){
-    const touch=(from,to)=>{
-     if(c.rays.length)return c.rays.some(ray=>projectileContact(ray,old,p,from,to,c.radius))
-     if(c.k==='claw')return sweepMargin(c,to,old,p)<=0&&g.land.clear(c.origin,to)
-     return p===1&&this.clear(c,to)<=0
+    const contact=(from,to)=>{
+     if(c.rays.length)return Math.min(...c.rays.map(ray=>flightContact(ray,old,p,from,to,c.radius,c.total-c.age,c.flight,dt)))
+     if(c.k==='claw')return sweepMargin(c,to,old,p)<=0&&g.land.clear(c.origin,to)?1:Infinity
+     return p===1&&this.clear(c,to)<=0?clamp(1+(c.total-c.age)/dt,0,1):Infinity
     }
-    if(touch(before,soul))this.impact(soul,c)
-    else if(soul===g.hero)g.slip(b,at=>touch(at,at))
+    const t=contact(before,soul)
+    if(t<=1)this.impact(soul,c,g.clock-(1-t)*step)
+    else if(soul===g.hero&&g.dodge&&g.departure){
+     const echo=contact(g.departure,g.departure)
+     if(echo<=1&&g.perfect(b,g.clock-(1-echo)*step))c.hits.add(soul)
+    }
     if(this.cue!==c)return
    }
    c.last.set(soul,posePoint(soul))
@@ -216,14 +220,14 @@ class FieldArts{
   this.cool=f.region===1&&c.k==='lane'&&this.turn%3===1?.31:this.rage?.58:1.04
   b.attacking=.28
  }
- tick(dt,prev){
+ tick(dt,prev,step=dt){
   const {f,b,g}=this
   if(!f.alive)return
   b.flash=Math.max(0,b.flash-dt);b.attacking=Math.max(0,b.attacking-dt)
   this.track.follow(g.hero,dt,dist(b,g.hero))
   if(!this.rage&&b.life<=b.max*.5){this.rage=true;f.log(b.name+' 狂暴！');g.emit('fieldRage',b)}
   if(this.breakTime>0){this.breakTime-=dt;return}
-  if(this.cue){this.advance(this.cue,dt,prev);return}
+  if(this.cue){this.advance(this.cue,dt,prev,step);return}
   b.stopped=Math.max(0,b.stopped-dt)
   if(b.stopped>0)return
   this.cool-=dt

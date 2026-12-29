@@ -184,9 +184,22 @@ function pathDistance(p,a,b){
 }
 // Movement during the current simulation step counts for both participants.
 // Testing relative segments prevents fast shots skipping through a rolling hero.
-function projectileContact(ray,a,b,prev,now,radius){
+function projectileFraction(ray,a,b,prev,now,radius){
+ // First time of contact along the relative motion in this tick.
  const start=between(ray.start,ray.end,a),end=between(ray.start,ray.end,b)
- return pathDistance({x:0,y:0},point(start.x-prev.x,start.y-prev.y),point(end.x-now.x,end.y-now.y))<=radius
+ const x=start.x-prev.x,y=start.y-prev.y,dx=end.x-now.x-x,dy=end.y-now.y-y
+ const c=x*x+y*y-radius*radius
+ if(c<=0)return 0
+ const speed=dx*dx+dy*dy,dot=x*dx+y*dy,disc=dot*dot-speed*c
+ if(!speed||dot>=0||disc<0)return Infinity
+ return (-dot-Math.sqrt(disc))/speed
+}
+function projectileContact(...args){return projectileFraction(...args)<=1}
+// The launch and landing can both fall inside the current simulation step.
+function flightContact(ray,a,b,prev,now,radius,left,flight,dt){
+ const start=clamp(1-(flight-left)/dt,0,1),end=clamp(1+left/dt,0,1)
+ const t=projectileFraction(ray,a,b,between(prev,now,start),between(prev,now,end),radius)
+ return t<=1?start+(end-start)*t:Infinity
 }
 
 const V=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]
@@ -435,7 +448,52 @@ function startJourney(s,legacy=false){
  return s.journey={chapter,seals:[],dust:legacy?500:0,stones:0,voucher:legacy,legend:legacy,executed:false,moon:0}
 }
 function offlineCredit(seconds){return Math.floor(Math.min(28800,seconds)+Math.min(14400,Math.max(0,seconds-28800))*.4)}
+// The worker and the screen advance the same simulation. Positions kept for
+// interpolation live outside the game and never enter a save or a hit test.
+class BattleClock{
+ static step=.05
+ constructor(){this.left=0;this.previous=new WeakMap();this.stops=[];this.frozenUntil=0}
+ advance(dt,tick){
+  this.left+=dt
+  while(this.left+1e-9>=BattleClock.step){
+   this.left=Math.max(0,this.left-BattleClock.step)
+   if(tick(BattleClock.step)){this.left=0;break}
+  }
+  return this.left/BattleClock.step
+ }
+ remember(game){
+  const keep=o=>{
+   if(!o)return
+   let at=this.previous.get(o)
+   if(!at)this.previous.set(o,at={})
+   at.x=o.x;at.y=o.y
+  }
+  keep(game.hero);keep(game.beast)
+  for(const m of game.mobs)keep(m)
+  for(const v of game.social.list)keep(v)
+ }
+ interpolate(o,k){
+  const p=this.previous.get(o)
+  if(!p||Math.abs(p[k]-o[k])>=1.5)return o[k]
+  return p[k]+(o[k]-p[k])*this.left/BattleClock.step
+ }
+ // Count an overlapping interval in full until it leaves the rolling window.
+ // Simultaneous hits extend the same freeze instead of stacking.
+ stop(now,duration){
+  this.stops=this.stops.filter(s=>s.end>now-1)
+  const used=this.stops.reduce((n,s)=>n+s.length,0)
+  const start=Math.max(now,this.frozenUntil)
+  const length=Math.max(0,Math.min(now+duration-start,.14-used))
+  if(length>1e-8){
+   this.frozenUntil=start+length
+   this.stops.push({length,end:this.frozenUntil})
+  }
+  return length
+ }
+}
 class Adventure{
+ get acc(){return this.timer.left}
+ set acc(v){this.timer.left=v}
  get levelCap(){return chapterCaps[this.s.journey?.chapter]??Infinity}
  get needsSeal(){return sealedGate(this.s,{n:this.s.n,d:this.s.raid})}
  gainLevels(){
@@ -458,6 +516,7 @@ class Adventure{
  constructor(state,notify=()=>{}){
  upgradeSave(state)
  if(state.chosen&&state.time)startJourney(state,true)
+ this.timer=new BattleClock()
  this.s=state;this.emit=notify;this.clock=0;this.lastHit=-100;this.serial=0
  state.job??=0;state.chosen??=false;state.loadouts??={};state.jobKills??=state.k
  discardMismatchedUndo(state)
@@ -1455,7 +1514,7 @@ class Adventure{
   }
   return true
  }
- advanceStrike(z,prev){
+ advanceStrike(z,prev,dt,step){
   const {path:p,m}=z
   const old=p.progress,h=this.hero
   p.charge=clamp((z.total-z.left)/(z.total-p.flight),0,1)
@@ -1470,11 +1529,16 @@ class Adventure{
   }
   if(p.action==='lane'&&p.progress>0&&!p.struck){
    const ray={start:p.from,end:p.to}
-   if(projectileContact(ray,old,p.progress,prev,h,z.radius)){
+   const contact=(from,to)=>flightContact(ray,old,p.progress,from,to,z.radius,z.left,p.flight,dt)
+   const t=contact(prev,h)
+   if(t<=1){
     p.struck=true
-    this.strikeDamage(z)
+    this.strikeDamage(z,this.clock-(1-t)*step)
     this.emit('bossHit',{...z,x:h.x,y:h.y,hit:true})
-   }else if(this.slip(m,at=>projectileContact(ray,old,p.progress,at,at,z.radius)))p.struck=true
+   }else if(this.dodge&&this.departure){
+    const echo=contact(this.departure,this.departure)
+    if(echo<=1&&this.perfect(m,this.clock-(1-echo)*step))p.struck=true
+   }
   }
  }
  strikeDamage(z,when){
@@ -1501,7 +1565,7 @@ class Adventure{
     this.zones.splice(i,1);continue
    }
    z.left-=dt
-   if(z.path)this.advanceStrike(z,prev)
+   if(z.path)this.advanceStrike(z,prev,dt,step)
    if(z.left>0)continue
    this.zones.splice(i,1)
    const hit=dist(z,h)<=z.radius&&z.path?.action!=='lane'
@@ -1611,23 +1675,13 @@ class Adventure{
  }
  }
  frameStep(dt,paused=()=>false){
-  this.acc=(this.acc||0)+dt
-  while(this.acc>=.05-1e-9){
-   this.acc=Math.max(0,this.acc-.05)
-   for(const v of [this.hero,...this.mobs,...this.social.list]){
-    v.prevX=v.x;v.prevY=v.y
-   }
-   this.update(.05)
-   if(paused()){this.acc=0;break}
-  }
-  this.alpha=this.acc*20
+  this.timer.advance(dt,step=>{
+   this.timer.remember(this)
+   this.update(step)
+   return paused()
+  })
  }
- freeze(seconds,t=this.clock){
-  this.stops=(this.stops||[]).filter(x=>x.t>t-1)
-  const amount=Math.min(seconds,Math.max(0,.14-this.stops.reduce((a,x)=>a+x.amount,0)))
-  if(amount)this.stops.push({t,amount})
-  return amount
- }
+ freeze(seconds,t=this.clock){return this.timer.stop(t,seconds)}
  impulse(m,a,force,damage,chain=new Set(),wall=.35){
   if(!m||m.structure||m.dead&&(m.boss||m.player)||m.boss&&!(m.broken>this.clock)||chain.has(m))return
   const slides=this.slides??=new Map()
@@ -1698,7 +1752,7 @@ class Adventure{
   if(!Number.isFinite(a))return
   const full=seconds>=.85,counter=this.counterUntil>=this.clock
   if(counter){this.counterUntil=-1;this.rage=Math.min(100,this.rage+22)}
-  this.manualAttack();this.strike=.32;this.chargedUntil=this.clock+1.1
+  this.manualAttack();this.cds[0]=this.job.cd[0];this.strike=.32;this.chargedUntil=this.clock+1.1
   this.emit('cleave',{...this.hero,a,angles:[a],reach:4})
   for(const v of this.mobs){
    if(v.dead||dist(v,this.hero)>4||Math.cos(aimAngle(this.hero,v)-a)<.35||!this.land.clear(this.hero,v))continue
@@ -1804,7 +1858,7 @@ class Adventure{
  for(let m of this.mobs)this.monster(m,enemyDt)
  this.mobs=this.mobs.filter(a=>!a.remove)
  this.resolveZones(enemyDt,prev,dt)
- if(contest&&contest===this.contest)contest.tick(enemyDt,prev)
+ if(contest&&contest===this.contest)contest.tick(enemyDt,prev,dt)
  else if(this.lordWatch)tickLords(this,dt)
  }
 }
