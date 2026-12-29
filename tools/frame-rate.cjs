@@ -1,8 +1,9 @@
 // Serve the baseline checkout and the candidate on separate loopback ports.
-// node tools/frame-rate.cjs 3120 3121 [rounds] [seconds]
+// Lv.40 with the first chapter cleared: street fights and sieges need both.
+// node tools/frame-rate.cjs 3120 3121 [rounds] [seconds] [lowest ratio]
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
-const [oldPort,newPort,rounds=3,seconds=6]=process.argv.slice(2).map(Number)
+const [oldPort,newPort,rounds=3,seconds=6,limit=.97]=process.argv.slice(2).map(Number)
 async function sample(browser,port,mode,seed){
  const p=await browser.newPage({viewport:{width:393,height:659},deviceScaleFactor:2,isMobile:true,hasTouch:true})
  try{
@@ -12,7 +13,7 @@ async function sample(browser,port,mode,seed){
   await p.goto('http://127.0.0.1:'+port+'/')
   await p.waitForFunction(()=>{try{return ready}catch{return false}})
   await p.evaluate(mode=>{
-   action('enterRole');S.muted=true;G.invul=1e6;S.hasSeenForms=true
+   action('enterRole');S.level=40;if(S.journey)S.journey.chapter=Math.max(1,S.journey.chapter);S.muted=true;G.invul=1e6;S.hasSeenForms=true
    if(mode==='field')toggleAuto(1)
    if(mode==='red'){
     const r=G.social.street;r.arm()
@@ -56,7 +57,7 @@ async function sample(browser,port,mode,seed){
    const mean=a=>a.reduce((s,f)=>s+f,0)/a.length
    const before=mean(samples[oldPort]),after=mean(samples[newPort])
    console.log(mode,before.toFixed(2),'→',after.toFixed(2),((after/before-1)*100).toFixed(1)+'%')
-   if(after<before*.9)process.exitCode=1
+   if(after<before*limit)process.exitCode=1
   }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

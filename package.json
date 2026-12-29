@@ -10,7 +10,7 @@
     "conservation": "node tools/bench/settle.mjs"
   },
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.16"
   },
   "dependencies": {
     "@netlify/blobs": "11.1.15",

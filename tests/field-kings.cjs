@@ -6,8 +6,11 @@ const src=['lands','clans','field','challenge','world-kings','guild-rally','fiel
 const math=Object.create(Math)
 let seed=337
 math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32)
-const {Adventure,FieldHunt,saveBase,newQuest,stockRoamer,walkToRoamer,tryFieldStrike,KingIds,fieldSignature,dist,kingMap,qKey,point,itemId,lordOffset,lordSample,guildTag}=new Function('Math',src+
- '\nreturn {Adventure,FieldHunt,saveBase,newQuest,stockRoamer,walkToRoamer,tryFieldStrike,KingIds,fieldSignature,dist,kingMap,qKey,point,itemId,lordOffset,lordSample,guildTag}')(math)
+// 珍獸種類每日輪換（香港時間）。固定日期，測試結果才不會隨執行當日改變。
+const day=Date.UTC(2026,11,28,4)
+class FixedDate extends Date{constructor(...a){a.length?super(...a):super(day)}static now(){return day}}
+const {Adventure,FieldHunt,saveBase,newQuest,stockRoamer,walkToRoamer,tryFieldStrike,KingIds,fieldSignature,dist,kingMap,qKey,point,itemId,lordOffset,lordSample,guildTag}=new Function('Math','Date',src+
+ '\nreturn {Adventure,FieldHunt,saveBase,newQuest,stockRoamer,walkToRoamer,tryFieldStrike,KingIds,fieldSignature,dist,kingMap,qKey,point,itemId,lordOffset,lordSample,guildTag}')(math,FixedDate)
 function character(n=0,job=0,gate=-1,strong=false){
  const s=saveBase()
  Object.assign(s,{chosen:true,n,job,raid:gate>0,hard:gate===2})
