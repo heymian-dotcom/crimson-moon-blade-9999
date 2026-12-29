@@ -1,4 +1,6 @@
 'use strict'
+// 完美格擋及極限閃避的時間窗（秒）。野外、爭王、六王試煉共用，以後只改這裏。
+const GuardTime={shield:.30,dash:.24}
 const rnd=Math.random, rand=n=>Math.floor(rnd()*n),choose=a=>a[rand(a.length)]
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 // A destination must count as reached as soon as pathfinding can discard
@@ -1004,7 +1006,7 @@ class Adventure{
  if(i===2||i===3)mult*=this.divine.skillBonus
  if(manual&&(i===1||i===4)){
   this.dodge=i===4
-  this.parryUntil=this.clock+(this.acc||0)+(i===1?.30:.24)+(this.bonuses?.[17]||0)/10
+  this.parryUntil=this.clock+(this.acc||0)+(i===1?GuardTime.shield:GuardTime.dash)+(this.bonuses?.[17]||0)/10
   if(this.dodge&&this.clock<this.nextDodge)this.parryUntil=-1
  }
  if(i===4){
@@ -1047,7 +1049,8 @@ class Adventure{
  }
  if(j){this.rage=Math.min(100,this.rage+10);return}
  }
- let center=j&&m?m:h,crit=this.combo%5===0||rnd()<.17+this.traits.crit+this.mods[4]*.04
+ const extreme=manual&&this.dodge&&this.counterUntil>=this.clock&&(!this.contest||this.clock<=this.manualUntil)
+ let center=j&&m?m:h,crit=extreme||this.combo%5===0||rnd()<.17+this.traits.crit+this.mods[4]*.04
  let damage=0,list=[]
  const around=(p,r)=>this.mobs.filter(e=>!e.dead&&dist(p,e)<r&&this.land.clear(p,e))
  if(!j){
@@ -1358,8 +1361,9 @@ class Adventure{
  }
  }
  }
- harm(d,m){
- if(!this.stun&&!this.wait&&!this.auto&&this.parryUntil>=this.clock&&d>0){
+ // 完美格擋及極限閃避都由這裏判定。when 是敵招真正落下的時刻，可以早於這一步的結尾。
+ perfect(m,when=this.clock){
+  if(this.stun||this.wait||this.auto||this.parryUntil<when-1e-6)return false
   this.parryUntil=-1;this.counterUntil=this.clock+(this.dodge?1.2:2)
   if(this.dodge){
    this.nextDodge=this.clock+2.5;this.slowUntil=this.clock+.35
@@ -1367,8 +1371,12 @@ class Adventure{
   }else this.stagger(m,35)
   this.invul=Math.max(this.invul,.33)
   this.cds[0]=0;this.emit('edge',{target:this.hero,kind:this.dodge?'極限閃避':'完美格擋',block:true})
-  return
+  return true
  }
+ // 瞬步離開後，敵招落在原來位置，同樣算極限閃避。
+ slip(m,inside,when){return !!this.dodge&&!!this.departure&&inside(this.departure)&&this.perfect(m,when)}
+ harm(d,m,when){
+ if(d>0&&this.perfect(m,when))return
  if(this.invul>0||this.wait>0||this.stun>0)return
  let taken=Math.round(d*(1-this.traits.guard)*(this.guard>0?.12:1)*(this.s.pet===6?.84:1))
  taken=this.divine.absorb(taken)
@@ -1458,16 +1466,19 @@ class Adventure{
    m.pose=p.charge<.46?0:!p.progress?1:p.progress<.65?2:3
    m.attacking=p.progress>0?.13:0
   }
-  if(p.action==='lane'&&p.progress>0&&!p.struck&&projectileContact({start:p.from,end:p.to},old,p.progress,prev,h,z.radius)){
-   p.struck=true
-   this.strikeDamage(z)
-   this.emit('bossHit',{...z,x:h.x,y:h.y,hit:true})
+  if(p.action==='lane'&&p.progress>0&&!p.struck){
+   const ray={start:p.from,end:p.to}
+   if(projectileContact(ray,old,p.progress,prev,h,z.radius)){
+    p.struck=true
+    this.strikeDamage(z)
+    this.emit('bossHit',{...z,x:h.x,y:h.y,hit:true})
+   }else if(this.slip(m,at=>projectileContact(ray,old,p.progress,at,at,z.radius)))p.struck=true
   }
  }
- strikeDamage(z){
+ strikeDamage(z,when){
   const {m}=z
   const received=this.invul<=0&&this.guard<=0&&this.stun<=0&&!this.wait
-  this.harm(z.d,m)
+  this.harm(z.d,m,when)
   if(z.kind===9&&this.guard>0)this.rage=100
   if(z.kind===3)this.cds[4]+=2
   if(z.kind===4)this.rage=Math.max(0,this.rage-25)
@@ -1477,7 +1488,7 @@ class Adventure{
    for(let i=0;i<4;i++)this.move(this.hero,Math.cos(a),Math.sin(a),.12)
   }
  }
- resolveZones(dt,prev){
+ resolveZones(dt,prev,step=dt){
   const h=this.hero
   for(let i=this.zones.length-1;i>=0;i--){
    const z=this.zones[i]
@@ -1492,7 +1503,9 @@ class Adventure{
    if(z.left>0)continue
    this.zones.splice(i,1)
    const hit=dist(z,h)<=z.radius&&z.path?.action!=='lane'
-   if(hit)this.strikeDamage(z)
+   const when=this.clock+z.left*step/dt
+   if(hit)this.strikeDamage(z,when)
+   else if(z.path?.action!=='lane')this.slip(m,at=>dist(z,at)<=z.radius,when)
    if(z.path){
     this.cancelStrike(m)
     m.pose=3;m.attacking=.23;m.route=[];m.timer=0
@@ -1788,7 +1801,7 @@ class Adventure{
  }
  for(let m of this.mobs)this.monster(m,enemyDt)
  this.mobs=this.mobs.filter(a=>!a.remove)
- this.resolveZones(enemyDt,prev)
+ this.resolveZones(enemyDt,prev,dt)
  if(contest&&contest===this.contest)contest.tick(enemyDt,prev)
  else if(this.lordWatch)tickLords(this,dt)
  }

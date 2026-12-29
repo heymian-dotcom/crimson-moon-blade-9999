@@ -38,7 +38,7 @@ test('the dragon leaps along a physical arc, plants, and knocks back on contact 
 })
 test('a redirect after a committed leap is not tracked or punished',()=>{
  const f=battle('fire'),target=posePoint(f.cue)
- until(f,()=>f.left<.54)
+ until(f,()=>f.left<.23)
  f.cast(4)
  assert(f.safe)
  assert.equal(f.cue.perfect,true)

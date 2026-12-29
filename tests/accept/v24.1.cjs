@@ -207,3 +207,50 @@ test('local scheduled backups are readable and only rotate timestamped files',as
  }
  assert.equal(fs.readFileSync(path.join(dir,'personal.db'),'utf8'),'keep')
 })
+
+for(const i of [1,4])test('field, hunt and crown share defensive window '+i,()=>{
+ const max=i===1?.30:.24
+ for(const lead of [max-.005,max+.06]){
+  const good=lead<max
+  const E=load({now}),make=()=>new E.Adventure({...E.saveBase(),chosen:true})
+  for(const hunt of [false,true]){
+   const g=make()
+   if(hunt)assert.ok(E.FieldHunt.start(g,true))
+   const m=hunt?g.contest.boss:g.mobs[0]
+   const events=[]
+   g.emit=(k,z)=>{if(k==='fieldParry'||k==='edge'&&z.block)events.push(k)}
+   g.manualSkill(i);g.clock+=lead
+   if(!hunt)g.harm(50,m)
+   else{
+    const f=g.contest.skills
+    f.impact(g.hero,{hits:new Set(),origin:m,power:.1})
+   }
+   assert.equal(events.length,Number(good))
+  }
+  const f=new E.CrownBattle(make(),{region:0,rank:0},E.rng(111))
+  f.chains[0]=['fire']
+  for(let t=0;t<1000&&(!f.warning||f.left>lead);t++)f.tick(.005)
+  const cue=f.cue
+  f.cast(i)
+  assert.equal(!!cue.perfect,good)
+ }
+})
+test('dashing clear still grants a single real critical counter',()=>{
+ for(let n=0;n<20;n++){
+  const E=load({seed:5+n,now}),g=hero(E,{job:1,n:8})
+  g.mobs=[];g.land.pass=()=>true;g.land.clear=()=>true
+  const m=g.spawn({x:g.hero.x+5,y:g.hero.y},1)
+  m.life=m.max=1e12;m.stopped=99
+  g.zones=[{...g.hero,radius:1.6,left:n%2?.1:.2,total:1,m}]
+  g.joy={x:1,y:0};g.manualSkill(4);g.joy={x:0,y:0}
+  assert.ok(E.dist(g.hero,g.zones[0])>1.6)
+  for(let k=0;k<6;k++)g.update(.05)
+  assert.ok(g.counterUntil>=g.clock)
+  g.combo=1;g.traits.crit=-1;g.target=m
+  let critical=false
+  E.Relics.strike=(game,enemy,d,crit)=>{critical=crit;return d}
+  g.manualSkill(0)
+  assert.equal(critical,true)
+  assert.equal(g.counterUntil,-1)
+ }
+})

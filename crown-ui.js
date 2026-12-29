@@ -84,7 +84,7 @@ function kingBook(){
  '<small class="block">過關、無傷、速勝各一星，可以分開幾次攞。<br>速勝目標 · '+kingTitle(kingPick)+'「'+CrownRanks[kingRank]+'」'+swiftGoal(kingPick,kingRank)+' 秒內</small>'+
  (pending.length?'<hr><h2>等緊你嘅尾王</h2>'+pending.map(g=>button('kingGate:'+g.region+':'+g.rank,throneNames[g.rank]+' · '+kingTitle(g.region)+' · '+(sealedGate(S,g)?'要親手突破':canSweepGate(G.kit,g)?'可掛機':'裝備未夠'))).join(''):'')+rows+
  '<hr><p>出招時可以先打走最多 35% 呢段血，拆晒一組連招先可以全力反擊。半血後首領會狂暴，出招加快。中招扣一條命，呢組要由第一招再拆。反擊期未斬完一段，打咗嘅傷害會保留。</p>'+
- '<p>拆招連擊每次加 12% 傷害，最多加 60%。破軍印額外加 25%。最後 0.55 秒用位移閃出危險區，或者金光亮起時用防技反震，下一次反擊再加 45%。完場額外一件至尊。天劍要最後 0.38 秒擋先有加成。</p>'+
+ '<p>拆招連擊每次加 12% 傷害，最多加 60%。破軍印額外加 25%。最後 0.24 秒用位移閃出危險區，或者金光亮起時用防技反震，下一次反擊再加 45%。完場額外一件至尊。天劍要最後 0.30 秒擋先有加成。</p>'+
  '<small>電腦用方向鍵移動，空白鍵追擊，Q 防技，E 主技，R 怒技，Shift 位移。數字鍵 1 至 3 點鳳卵或真身。</small>'+
  main('kingBack','返回試煉'),'kingBook')
 }

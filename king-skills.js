@@ -163,7 +163,7 @@ class FieldArts{
   c.hits.add(p)
   const a=aimAngle(c.origin,p)
   if(p===g.hero){
-   if(!g.auto&&g.clock-f.guardAt<=.30+1e-9){this.reflect();return}
+   if(!g.auto&&g.clock-f.guardAt<=GuardTime.shield+1e-9){this.reflect();return}
    const solid=g.invul<=0&&g.guard<=0
    const bonus=1+(this.rage?.21:0)+g.gateRank*.065
    const armor=clamp(.88+(.11*(g.region+1))/g.atk,.6,1.18)
@@ -197,11 +197,13 @@ class FieldArts{
   for(let soul of this.fighters){
    const before=soul===g.hero?prev:c.last.get(soul)||soul
    if(p&&!c.hits.has(soul)){
-    let hit=false
-    if(c.rays.length)hit=c.rays.some(ray=>projectileContact(ray,old,p,before,soul,c.radius))
-    else if(c.k==='claw')hit=sweepMargin(c,soul,old,p)<=0&&g.land.clear(c.origin,soul)
-    else if(p===1)hit=this.clear(c,soul)<=0
-    if(hit)this.impact(soul,c)
+    const touch=(from,to)=>{
+     if(c.rays.length)return c.rays.some(ray=>projectileContact(ray,old,p,from,to,c.radius))
+     if(c.k==='claw')return sweepMargin(c,to,old,p)<=0&&g.land.clear(c.origin,to)
+     return p===1&&this.clear(c,to)<=0
+    }
+    if(touch(before,soul))this.impact(soul,c)
+    else if(soul===g.hero)g.slip(b,at=>touch(at,at))
     if(this.cue!==c)return
    }
    c.last.set(soul,posePoint(soul))

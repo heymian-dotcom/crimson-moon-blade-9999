@@ -118,9 +118,9 @@ class CrownBattle{
  get canParry(){
   const c=this.cue
   if(!this.warning||c.blocked||c.early||this.g.cds[1]>0)return false
-  if(c.kind==='guard')return this.left<=Math.min(.30,c.window)
-  if(c.rays||c.kind==='sweep')return !this.safe&&this.nextHit<=.30
-  return !!c.window&&!this.safe&&this.left<=Math.min(.30,c.window)
+  if(c.kind==='guard')return this.left<=Math.min(GuardTime.shield,c.window)
+  if(c.rays||c.kind==='sweep')return !this.safe&&this.nextHit<=GuardTime.shield
+  return !!c.window&&!this.safe&&this.left<=Math.min(GuardTime.shield,c.window)
  }
  get nextHit(){
   const c=this.cue
@@ -357,13 +357,13 @@ class CrownBattle{
    g.skill(4);g.joy=joy
    Object.assign(g.hero,inRing(g.hero))
    if(g.beast)Object.assign(g.beast,g.hero)
-   if(!wasSafe&&this.safe&&contact<=.55)cue.perfect=true
+   if(!wasSafe&&this.safe&&contact<=GuardTime.dash)cue.perfect=true
    return
   }
   if(i===1){
    if(this.warning&&this.mark==='guard'){
     if(!this.canParry){if(!cue.blocked){cue.early=true;this.resolve(false)}return}
-    cue.blocked=true;cue.perfect=this.left<=.30
+    cue.blocked=true;cue.perfect=this.left<=GuardTime.shield
    }else if(this.canParry){
     // A tap just before contact reflects the active blow. A held shield cannot.
     cue.blocked=cue.perfect=true
