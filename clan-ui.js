@@ -154,9 +154,8 @@ function pkHall(){
 function challenge(v){
  let F=G.social,D=F.data,stolen=D.loot.find(o=>o.id===v.id&&o.job===S.job)
  if(!F.eligible(v)){viewPeer(v.id);return}
- let prize=G.job.parts[v.id%6]
  open('約戰 · '+v.name,'<div class="flex rival"><img src="hero'+v.icon+'.webp"><div><h2>'+jobsLine(v)+'</h2><small>'+RivalLevels[v.id%6]+' · 限時 90 秒</small></div></div>'+
- '<p>單對單決鬥，隊友唔會插手。手動開打，可切換自動。閃出紅色預警範圍再反擊，時間到當和局。</p><p class="good">贏咗必爆神裝或至尊'+prize+'，另加 800 金幣。'+(F.parcel(v.id)?'可奪回 '+F.parcel(v.id).items.map(itemLabel).join('、')+'。':'')+(D.claims[v.id]?'奪寶成功額外攞返兩件至尊裝備。':'')+(stolen?'復仇成功會取回 '+itemLabel(stolen.gear)+'。':'')+'</p>'+
+ '<p>單對單決鬥，隊友唔會插手。手動開打，可切換自動。閃出紅色預警範圍再反擊，時間到當和局。</p><p class="good">每日首勝得一件神裝，之後每位新對手首勝得 800 金幣。重複擊敗同一人無額外獎勵。'+(F.parcel(v.id)?'可奪回 '+F.parcel(v.id).items.map(itemLabel).join('、')+'。':'')+(D.claims[v.id]?'奪寶成功額外攞返兩件至尊裝備。':'')+(stolen?'復仇成功會取回 '+itemLabel(stolen.gear)+'。':'')+'</p>'+
  '<div class="risk">'+(S.equipped.some(Boolean)?'落敗或認輸會隨機跌一件身上裝備。可以按戰力付贖金取回，或者贏返同一個對手取回。':'你而家無穿戴裝備，輸咗唔會跌裝。')+'</div>'+
  main('fight:'+v.id,stolen?'接受風險 · 開始復仇':'接受風險 · 開始 PK')+button('pk','取消'),'challenge')
 }

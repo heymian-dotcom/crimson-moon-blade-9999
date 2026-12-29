@@ -61,3 +61,25 @@ test('lethal basic strike moves a corpse once without extra rewards',()=>{
   assert.equal(b.x,m.x)
  }
 })
+
+test('duels disable passive healing and count each opponent once per HK day',()=>{
+ let time=now
+ const E=load({now:()=>time}),g=new E.Adventure({...E.saveBase(),chosen:true}),f=g.social
+ const [a,b]=f.list.filter(v=>f.eligible(v))
+ function win(v){
+  v.dead=0
+  assert.ok(f.startPK(v))
+  const {drops,gold}=g.s
+  g.hp=g.max*.7
+  const hp=g.hp
+  g.update(.05)
+  assert.equal(g.hp,hp)
+  f.finishPK(true)
+  return [g.s.drops-drops,g.s.gold-gold]
+ }
+ assert.equal(win(a)[0],1)
+ assert.deepEqual(win(a),[0,0])
+ assert.deepEqual(win(b),[0,800])
+ time+=86400000
+ assert.equal(win(a)[0],1)
+})

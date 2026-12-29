@@ -10,6 +10,8 @@ const GuildColors=['#ff9872','#85caff','#89efba']
 const WarriorNames='孤城客 紅袖夜行 斬風 刀下留情 小魚仙 秋水 道玄 天涯過客 流星雨 金刀王 不醉無歸 青衣客 煙雨江南 風滿樓 我係大佬 雪無痕 逆水行舟 霜月 阿七 龍城老兵 飛雲 夜半打鐵 紫電 真武'.split(' ')
 const RingFoes=[0,4,8,13,16,20]
 const RivalArts=['裂地衝鋒','十字天火','噬魂陣']
+// 決鬥平衡表：對手氣血倍率、傷害倍率（戰士、法師、道士）、各職業標準氣血。
+const DuelBalance={life:3,force:[1.5,1.5,1.8],health:[13750,10615,11550]}
 const SiegeNames=['奪城','血戰','霸業']
 const RivalLevels=['新秀','好手','精銳','高手','名將','霸主']
 const RivalThreat=[1,1.05,1.15,1.24,1.37,1.54]
@@ -210,8 +212,9 @@ class Fellowship{
  this.duel={v,seconds:90,mobs:g.mobs}
  const challenge=v.id%6
  const factor=BotBrain.budget(g)
- v.max=v.life=Math.round(factor*(195000+46500*challenge))
- v.force=RivalThreat[challenge]
+ v.max=v.life=Math.round(factor*(195000+46500*challenge)*DuelBalance.life)
+ // duelAI 的傷害是「玩家最大血量的百分比」。除以血量對本區標準的比例，裝備好壞才會影響承受力。
+ v.force=RivalThreat[challenge]*DuelBalance.force[g.s.job]/clamp((g.max/(DuelBalance.health[g.s.job]*factor))**.625,.55,1.8)
  Object.assign(v,{side:-1,flash:0,attack:.6,cast:2,stopped:0,path:[],goal:null,poison:0,dead:0,origin:point(v.x,v.y)})
  if(dist(v,g.hero)>5.5){
   const spot=g.land.free.find(p=>dist(p,g.hero)>3&&dist(p,g.hero)<4.2&&g.land.clear(g.hero,p))
@@ -219,8 +222,17 @@ class Fellowship{
  }
  g.mobs=[v];g.target=v;g.resetEdge();g.invul=0;g.combo=0
  g.hp=g.max;g.healCd=0;g.cds.fill(0)
- this.log('挑戰 '+v.name+' · 勝方可獲裝備')
+ this.log('挑戰 '+v.name+' · 每日首勝獲神裝')
  return true
+ }
+ // 每名對手每日計一次獎勵；全日首勝一件神裝，其餘只有金幣。欄位可選，舊存檔照讀。
+ duelReward(v){
+ const D=this.data,day=huntDay(Date.now())
+ if(D.duels?.day!==day)D.duels={day,foes:[],gear:0}
+ const fresh=!D.duels.foes.includes(v.id),gear=fresh&&!D.duels.gear
+ if(fresh)D.duels.foes.push(v.id)
+ if(gear)D.duels.gear=1
+ return {fresh,gear}
  }
  finishPK(won,timeout=false){
  if(!this.duel)return
@@ -232,12 +244,17 @@ class Fellowship{
  v.side=0;v.goal=null;v.path=[];v.poison=0;v.life=v.max;v.dead=won?16:0
  let note='時間到，和局，雙方保留裝備。',prizes=[]
  if(!timeout&&won){
- D.pk++;if(this.clan>=0)D.marks[this.clan]+=10
- const slot=v.id%6,rank=g.tier+4+(v.id%3)
- let item={job:this.s.job,set:g.region,grade:rand(3)?4:5,slot,rank,mod:v.id%6,power:Math.round((rank*8+30)*1.36)}
+ const reward=this.duelReward(v),slot=v.id%6
+ D.pk++;if(reward.fresh&&this.clan>=0)D.marks[this.clan]+=10
+ g.emit('peerDown',v)
+ if(reward.gear){
+ const rank=g.tier+4+(v.id%3)
+ let item={job:this.s.job,set:g.region,grade:4,slot,rank,mod:v.id%6,power:Math.round((rank*8+30)*1.36)}
  const packet={x:v.x,y:v.y,age:0,g:item,gold:800,xp:100,jade:10,pk:true,name:itemLabel(item)}
- g.emit('peerDown',v);prizes.push(item);g.collect(packet);packet.claimed=true;g.pickups.push(packet)
- note='擊敗 '+v.name+'，爆出 '+Qual[item.grade]+'・'+itemLabel(item)
+ prizes.push(item);g.collect(packet);packet.claimed=true;g.pickups.push(packet)
+ note='今日首勝！擊敗 '+v.name+'，爆出 '+Qual[item.grade]+'・'+itemLabel(item)
+ }else if(reward.fresh){this.s.gold+=800;note='擊敗 '+v.name+' · 金幣 800'}
+ else note='擊敗 '+v.name+' · 今日已領過這位對手的獎勵'
  const claims=this.recoverClaim(v,slot)
  if(claims.length){prizes.push(...claims);note+='，奪回兩件至尊裝備'}
  const parcel=this.recoverParcel(v)

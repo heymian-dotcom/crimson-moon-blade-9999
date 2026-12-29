@@ -436,7 +436,7 @@ node tools/frame-rate.cjs 3120 3121 5
 | 2 | [24.1-1](11_ROAD_TO_V30.md#t241-1) | 掛機死循環 | 0.6 | [01](evidence/trial-patches/01-24.1-1.patch) | 🟡 | M02  自動推圖跳過未突破尾王並保留手動入口，待全套驗收 |
 | 3 | [24.1-6](11_ROAD_TO_V30.md#t241-6) | 手動普攻不慢過掛機 | 0.5 | [02](evidence/trial-patches/02-24.1-6.patch) | 🟡 | M03  手動與自動普攻共用冷卻補償，待全套驗收 |
 | 4 | [24.1-7](11_ROAD_TO_V30.md#t241-7) | 戰士見到擊退 | 1.5 | [03](evidence/trial-patches/03-24.1-7.patch) | 🟡 | M04  普攻擊殺保留短暫擊退和碰撞且不重複結算，待全套驗收 |
-| 5 | [24.1-2](11_ROAD_TO_V30.md#t241-2) | 正式決鬥有輸有贏 | 1.7 | [04](evidence/trial-patches/04-24.1-2.patch) | ⬜ | |
+| 5 | [24.1-2](11_ROAD_TO_V30.md#t241-2) | 正式決鬥有輸有贏 | 1.7 | [04](evidence/trial-patches/04-24.1-2.patch) | 🟡 | M05  決鬥停回血、每人每日計獎一次及全日首勝神裝，待全套驗收 |
 | 6 | [24.1-3](11_ROAD_TO_V30.md#t241-3) | 攻城、守城有輸有贏 | 3 | [05](evidence/trial-patches/05-24.1-3.patch)、[15](evidence/trial-patches/15-24.1-2-3-numbers.patch) | ⬜ | |
 | 7 | [24.1-4](11_ROAD_TO_V30.md#t241-4) | 赤月深入有真風險 | 2 | [06](evidence/trial-patches/06-24.1-4.patch) | ⬜ | |
 | 7 | [24.1-5](11_ROAD_TO_V30.md#t241-5) | 護鏢、宣戰限次 | 0.5 | [06](evidence/trial-patches/06-24.1-4.patch) | ⬜ | |

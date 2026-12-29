@@ -695,7 +695,7 @@ class Adventure{
  if(u?.open>0)return '破綻 '+u.open.toFixed(1)+' 秒 · 傷害 +38%'
  if(w?.boost>0)return '擂鼓助戰 '+Math.ceil(w.boost)+' 秒 · 傷害 +42%'
  if(w)return w.aim?'點地面瞄準 · 10 格內':(w.contested?'敵軍佔優 · 清場！':'擊敗 '+w.kills+' 人 · 點此指揮')
- if(u)return u.round?'手動連擊 · 三擊重創':'單挑 · 勝方爆裝'
+ if(u)return u.round?'手動連擊 · 三擊重創':'單挑 · 每日首勝獲神裝'
  if(this.kingReady||this.waitingBoss)return this.sweepBoss?'神裝達標 · 可掛機或親自迎戰':this.needsSeal&&canSweep(this.kit,this.bossRule)?'神裝達標 · 要親手突破':'裝備未達標 · 點任務睇差幾多'
  return this.s.raid?'第 '+(this.q.step+1)+' 層 · '+floorNames[this.q.step]+' · '+Hazards[this.hazard]:this.r.scenes[this.s.n%6]
  }
@@ -1747,7 +1747,7 @@ class Adventure{
  this.overrun=this.cds[0]>0?Math.max(0,dt-this.cds[0]):0
  for(let i=0;i<5;i++)this.cds[i]=Math.max(0,this.cds[i]-dt)
  if(this.clock-this.lastHit>2.6)this.combo=0
- if(!this.rest&&!this.social.duel?.round&&!this.social.street?.battle)this.hp=Math.min(this.max,this.hp+dt*this.max*(this.expedition ? .009 : .06))
+ if(!this.rest&&!this.social.duel&&!this.social.street?.battle)this.hp=Math.min(this.max,this.hp+dt*this.max*(this.expedition ? .009 : .06))
  for(let i=this.pickups.length-1;i>=0;i--){
  let o=this.pickups[i];o.age+=dt
  if(o.age>.82&&dist(h,o)<(this.attuned?.includes(35)?17.5:7)||o.age>3){this.collect(o);this.pickups.splice(i,1)}
