@@ -1,11 +1,19 @@
 # 赤月斬魂 · 上線紀錄
 
-## V24.1　2026-12-29　單機版發佈前驗收
+## V24.1　2026-12-29　GitHub Pages 已上線，Netlify 仍係 V18.0
+
+- 03:13 UTC 將 `main` 同 `gh-pages` 由 `1f9cb84` 快轉至 [3e4b0d7](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/3e4b0d7412123d61c765923664a133779b74754b)，03:14:36 UTC [首次部署](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52439302389)完成。[同一次 main 驗收](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52439307154)嘅 Chromium 工序達到 15 分鐘限時而終止。之後只改雙人連線測試關閉瀏覽器同伺服器嘅次序。03:26 UTC 兩條分支一齊快轉至 [80ba674](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/80ba674341f28bcb17fd17e7e3d303765adf30df)，遊戲程式冇再改。
+- 由覆核文件後起計共 33 個提交到正式版，當中 M01 至 M19 逐步提交。冇強制推送。最後一次嘅[工作分支測試](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52440363029)、[main 測試](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52440938231)同 [Pages 部署](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52440936575)全部成功。呢份上線紀錄只推工作分支。
+- **[GitHub Pages V24.1](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.1)**　03:27:00 UTC 完成更新。首頁加 82 個檔案共 83／83 符合 SHA-256，另測無參數入口共 7／7。Chromium 觸控同 WebKit 滑鼠試過拉出蓄力、拖回取消、六王戰績同繼續推圖。兩個引擎嘅選角、開紅門檻、掛機重載、V18.0 及正式 V18.1 舊檔原文備份都通過，公開多人入口冇開放。正式 `idle.js` 用模擬角色結算五分鐘，擊殺 263。再用公開站程式分別模擬戰士、法師、道士離線八小時，獨立重跑嘅總擊殺 30,584／30,493／30,929。每個職業 144 段都增加咗擊殺數，冇跳過要手動突破嘅章節。[核對數據](review-v24-final/evidence/v24.1/production.json) · [掛機](review-v24-final/evidence/v24.1/pages-game.jpg) · [六王決戰](review-v24-final/evidence/v24.1/pages-gate.jpg) · [開紅](review-v24-final/evidence/v24.1/pages-red.jpg)
+- **[Netlify](https://crimson-moon-blade-9999.netlify.app/)**　03:30 UTC 再查，加同唔加版本參數各查一次，首頁、`index.html`、`app.webmanifest`、`play.js`、`field.js`、`idle.js`、`style.css` 全部符合 V18.0。只有 `style.css` 亦符合 V24.1。Netlify CLI 27.33.0 喺 `80ba674` 嘅乾淨複本執行 `netlify build --offline --context production` 成功，兩個函數都打包成功。本機未登入，未能確認現有專案點解未更新。冇用舊站當新版做試玩，亦未建立 `v24.1` 標籤。
+- 下一步喺[原本 Netlify 專案](https://app.netlify.com/projects/crimson-moon-blade-9999/deploys)查 `main` 嘅 `80ba674` 有冇觸發部署、發佈係咪暫停。保留雲端存檔函數。同步後按[兩站核對做法](review-v24-final/evidence/v24.1/README.md)重跑，兩站確認後先標記版本。已有角色嘅玩家請沿用原網址同瀏覽器，兩站嘅本機進度唔共用。
+
+### 發佈前驗收
 
 - 擁有者已指示修復後直接上線。[驗收報告](review-v24-final/V24.1_REPORT.md) · [19 步同 23 項任務](review-v24-final/12_CODEX_HANDOFF.md#7-進度表) · [自動驗收原始結果](review-v24-final/evidence/v24.1/verify-24.1.json) · [82 檔清單](../releases/v24.1.json)
 - 發佈前，兩條正式分支同為 `1f9cb84`。GitHub Pages 首頁及六個檔案符合 V18.1，Netlify 同一組只符合 V18.0，主程式及離線程式均未跟隨上次更新。Netlify 平台註解除外。原本嘅雲端存檔函數、站點設定及 `.nojekyll` 保留。
 - 單元 244／244，Chromium 及 WebKit 各 49／49、124／124、兩項掛機檢查通過。V24.1 完整自動驗收 33／33，另核對處決錄影同戰鬥時鐘。未測實體 iPhone、真雲端存檔或真人多人連線。
-- 遊戲檔案定稿 [a7fec2a](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/a7fec2a)。[兩站核對做法](review-v24-final/evidence/v24.1/README.md)。公開網址實測會寫喺[工作分支上線紀錄](https://github.com/heymian-dotcom/crimson-moon-blade-9999/blob/claude/sleepy-carson-gudgzv/docs/RELEASE_LOG.md)，避免單為改文件再次觸發正式部署。
+- 遊戲檔案定稿 [a7fec2a](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/a7fec2a)。[兩站核對做法](review-v24-final/evidence/v24.1/README.md)。公開網址實測只寫喺[工作分支上線紀錄](https://github.com/heymian-dotcom/crimson-moon-blade-9999/blob/claude/sleepy-carson-gudgzv/docs/RELEASE_LOG.md)，避免單為改文件再次觸發正式部署。
 
 <a id="v181-candidate"></a>
 

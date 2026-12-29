@@ -16,9 +16,11 @@
 
 ## 現有正式版連結
 
-**Netlify**　[進入遊戲](https://crimson-moon-blade-9999.netlify.app/?v=24.1)　·　[跨裝置存檔](https://crimson-moon-blade-9999.netlify.app/?v=24.1#save)　·　[怪獸圖鑑](https://crimson-moon-blade-9999.netlify.app/?v=24.1#bestiary)　·　[裝備圖鑑](https://crimson-moon-blade-9999.netlify.app/?v=24.1#codex)　·　[自動升級](https://crimson-moon-blade-9999.netlify.app/?v=24.1#growth)　·　[今日三王](https://crimson-moon-blade-9999.netlify.app/?v=24.1#daily)
+2026-12-29 核對，GitHub Pages 係 V24.1，Netlify 仍係 V18.0。[詳情見上線紀錄](docs/RELEASE_LOG.md)。如有舊角色，請沿用原本網址同瀏覽器。
 
-**GitHub Pages**　[進入遊戲](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.1)　·　[跨裝置存檔](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.1#save)　·　[怪獸圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.1#bestiary)　·　[裝備圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.1#codex)　·　[自動升級](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.1#growth)　·　[今日三王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.1#daily)
+**GitHub Pages · V24.1**　[進入遊戲](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.1)　·　[跨裝置存檔](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.1#save)　·　[怪獸圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.1#bestiary)　·　[裝備圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.1#codex)　·　[自動升級](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.1#growth)　·　[今日三王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.1#daily)
+
+**Netlify · V18.0**　[進入遊戲](https://crimson-moon-blade-9999.netlify.app/?v=24.1)　·　[跨裝置存檔](https://crimson-moon-blade-9999.netlify.app/?v=24.1#save)　·　[怪獸圖鑑](https://crimson-moon-blade-9999.netlify.app/?v=24.1#bestiary)　·　[裝備圖鑑](https://crimson-moon-blade-9999.netlify.app/?v=24.1#codex)　·　[自動升級](https://crimson-moon-blade-9999.netlify.app/?v=24.1#growth)　·　[今日三王](https://crimson-moon-blade-9999.netlify.app/?v=24.1#daily)
 
 [60 秒 Boss 試刀](https://crimson-moon-blade-9999.netlify.app/?v=24.1&drill=1)　·　[連斬擂台](https://crimson-moon-blade-9999.netlify.app/?v=24.1#pk)
 

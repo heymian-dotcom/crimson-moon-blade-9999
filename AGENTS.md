@@ -1,5 +1,5 @@
 # 赤月斬魂
-> **最新指示　照 [V24.1 交接第 7 節](docs/review-v24-final/12_CODEX_HANDOFF.md#7-進度表) 接手，唔好自行上線。** 擁有者今次授權完成 V24.1 單機版驗收後同步兩站。多人只限本機。
+> **最新指示　照 [V24.1 交接第 7 節](docs/review-v24-final/12_CODEX_HANDOFF.md#7-進度表) 接手，唔好自行上線。** V24.1 已同步兩條正式分支。Pages 已上線，Netlify 待核對原本專案，見[上線紀錄](docs/RELEASE_LOG.md)。多人只限本機。
 
 ## 開工之前
 
