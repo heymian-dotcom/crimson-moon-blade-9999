@@ -1,5 +1,29 @@
 'use strict'
 const RoadPaint={
+ // Resize and mirror once at the current zoom. No per-soldier resampling in dense formations.
+ sprite(p,img,size,left){
+  const key=img.src+':'+left+':'+Math.round(size)
+  const cache=p.armyArt??=new Map()
+  if(cache.has(key))return cache.get(key)
+  if(cache.size>=96)cache.clear()
+  const a=document.createElement('canvas')
+  a.width=Math.ceil(size);a.height=Math.ceil(size*img.height/img.width)
+  const c=a.getContext('2d')
+  if(left){c.translate(a.width,0);c.scale(-1,1)}
+  c.drawImage(img,0,0,a.width,a.height)
+  cache.set(key,a);return a
+ },
+ signs(p){
+  const {g,u,v,w,h}=p
+  if(g.auto)return
+  const signs=g.roads.exits
+  for(let a of signs){
+   const X=p.x+a.x*u,Y=p.y+a.y*v
+   if(X<-u||X>w+u||Y<0||Y>h+u*2)continue
+   p.img('a25',X,Y,u*1.3)
+   p.label(a.name+(a.locked?' 鎖':''),X,Y-u*1.42,a.locked?'#ada697':'#ffe494',p.font,true)
+  }
+ },
  draw(p){
   const {g,x,y,w,h,c,u,v,font}=p,R=g.roads,d=R.d
   const on=(x,y)=>x>-3*u&&x<w+3*u&&y>-u&&y<h+4*u
@@ -18,7 +42,7 @@ const RoadPaint={
   for(let a of R.landmarks){
    const X=x+a.x*u,Y=y+a.y*v
    if(!on(X,Y))continue
-   if(a.art)p.img(a.name==='戰旗'&&d.crowned?'fort7':a.art,X,Y,3*u)
+   if(a.art)p.img(a.name==='戰旗'&&d.crowned?'fort7':a.art,X,Y-(a.shop?u*.75:0),3*u)
    p.label(a.name,X,Y-2.8*u,'#ffda85',font*1.1,true)
   }
   for(const o of R.props){
@@ -47,11 +71,11 @@ const RoadPaint={
      c.fillRect(X-size*.26,Y-2,size*.52,3)
     }
     const left=X-size/2+(m.attack>0?m.face*.17*u:0)
-    if(m.face<0){c.save();c.translate(left+size,0);c.scale(-1,1)}
-    c.drawImage(img,m.face<0?0:left,Y-height-dy,size,height)
-    if(m.face<0)c.restore()
+    const sprite=this.sprite(p,img,size,m.face<0)
+    c.drawImage(sprite,Math.round(left),Math.round(Y-height-dy))
+    if(m.role==='shield'&&m.armour){c.fillStyle='#d3b68a';c.fillRect(X+m.face*size*.26,Y-height*.55,4,size*.36)}
    }
-   if(major){
+   if(major&&(!m.battle||m.captain)){
     const col=m.friend?'#65ffd1':m.hostile?'#ff9167':'#ffe6a1'
     p.label(m.name+(m.flee?'！':''),X,Y-size-dy,col,font,true)
     c.fillStyle='#2a1312';c.fillRect(X-u*.6,Y-size+.35*font-dy,u*1.2,4)
@@ -91,7 +115,8 @@ const RoadPaint={
    p.ellipse(a.x,a.y,t.r*u,t.r*v,green?'#39ffb530':'#ff40202a',green?'#63ffd1':'#ff6341',3)
    p.label((green?'擋！':t.name)+' '+t.left.toFixed(1),w/2,h*.32,green?'#63ffd1':'#ffb768',font*1.35,true)
   }
+  if(R.summary&&R.summary.until>g.clock)p.label('-'+impactText(R.summary.damage,true)+' · '+R.summary.hits+' 擊',w*.68,h*.43,'#ffcf82',font,true)
   if(d.chain)p.label(d.chain+' 斬  '+d.chainLeft.toFixed(1)+'s',w*.78,h*.38,d.chain>=500?'#ff9056':'#ffd994',font*1.2,true)
   if(d.cuffs||d.rising)p.label(d.cuffs?'按突掙脫 · '+Math.ceil(d.cuffs):'原地再起',w/2,h*.45,'#ffdf94',font*1.6,true)
- }
+ },
 }

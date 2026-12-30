@@ -255,7 +255,7 @@ class Terrain{
  }
  this.queue=new Int32Array(N*M);this.prev=new Int32Array(N*M)
  }
- pass(x,y){x=Math.round(x);y=Math.round(y);if(x<0&&this.road)return this.road.pass(x,y);return x>=0&&y>=0&&x<this.w&&y<this.h&&!this.grid[x+y*this.w]}
+ pass(x,y){x=Math.round(x);y=Math.round(y);if(!x&&this.road&&y>=40&&y<=42)return this.road.pass(x,y);if(x<0&&this.road)return this.road.pass(x,y);return x>=0&&y>=0&&x<this.w&&y<this.h&&!this.grid[x+y*this.w]}
  closest(p){
  if(this.road&&p.x<0)return this.road.closest(p)
  let x=clamp(Math.round(p.x),1,this.w-2),y=clamp(Math.round(p.y),1,this.h-2)
@@ -592,6 +592,14 @@ class Adventure{
  const s=this.s;if(!this.open(n,d,h))return false
  if(this.pickups)for(let o of this.pickups)this.collect(o)
  if(!restore&&s.journey?.depth&&typeof Realm!=='undefined')Realm.extract(this,true)
+ this.selectRegion(n,d,h)
+ this.build(restore)
+ if(restore&&!s.roads?.state&&s.pendingDrops?.length){for(let o of s.pendingDrops)this.collect(o)}
+ s.pendingDrops=[]
+ return true
+ }
+ selectRegion(n,d,h){
+ const s=this.s
  this.realm=null;this.legend=null;this.worldEvent=-1
  s.n=n;s.raid=d;s.hard=h
  if(!d)s.returnTo=n
@@ -601,25 +609,27 @@ class Adventure{
  this.effect=Frontiers[this.region]
  this.tier=tier(n,d,h);this.title=areaName(n,d)
  this.steps=d?9:7
- this.build(restore)
- if(restore&&!s.roads?.state&&s.pendingDrops?.length){for(let o of s.pendingDrops)this.collect(o)}
- s.pendingDrops=[]
- return true
  }
- build(restore=false){
- this.resetEdge()
+ build(restore=false,walking=false){
+ if(!walking)this.resetEdge()
  const {s,q,r}=this,i=s.n%6,seed=this.expedition?.seed??(2741+s.n*127+(s.raid?7703+q.step*277:0)+(s.hard?99991:0))
  let t=this.expedition?.tile??r.terrain[s.raid?(i+q.step)%6:i]
- this.land=new Terrain(seed,r,t,s.raid,s.n);let L=this.land
- this.hero={...L.start};this.home={...L.start}
+ this.land=walking&&this.roads?.tile?.seed===seed?this.roads.tile:new Terrain(seed,r,t,s.raid,s.n);let L=this.land
+ if(!walking)this.hero={...L.start}
+ this.home={...L.start}
  this.roamer=null;this.contest=null;this.lordWatch=null;this.lordPlans=null;this.campKing=null
- this.waitForGear=false;this.manualUntil=0;this.bossReminder=-1
+ this.waitForGear=false;if(!walking)this.manualUntil=0;this.bossReminder=-1
  this.bossRule=bossNeed(s.n,s.raid,s.hard);this.wildRule=bossNeed(s.n,false,false,'wild')
  if(restore&&s.pos?.seed===seed&&L.pass(s.pos.x,s.pos.y))this.hero=point(s.pos.x,s.pos.y)
- this.mobs=[];this.pickups=[];this.zones=[];this.nodes=[];this.way=[];this.target=null;this.follow=null;this.goTo=null;this.chasing=null
+ this.mobs=[];this.pickups=[];if(!walking)this.zones=[];this.nodes=[];this.way=[];this.target=null;this.follow=null;this.goTo=null;this.chasing=null
+ if(!walking){
  this.cds=[0,0,0,0,0];this.rage=50;this.invul=1.6;this.guard=0;this.strike=0;this.repath=0;this.healCd=0;this.streak=0;this.stun=0;this.wait=0;this.petCd=0
  this.escort=null;this.defense=null;this.combo=0;this.blizzard=0;this.pulse=16;this.fire=0;this.cuts=0;this.souls=0;this.wild=null;this.hunting=false;this.braziers=[];this.refill=0;this.arrived=false;this.intent=null;this.danger=3
  this.resetClass();this.compute();this.hp=this.max
+ }else{
+  this.escort=this.defense=this.focus=this.wild=null;this.hunting=false;this.braziers=[]
+  this.refill=0;this.arrived=false;this.intent=null;this.danger=3;this.compute()
+ }
  const rand=rng(seed*37)
  this.randPoint=(min=6,away=L.start)=>{
  let p;for(let j=0;j<200;j++){p=L.free[Math.floor(rand()*L.free.length)];if(dist(p,away)>=min&&dist(p,L.start)>5.4)break}return {...p}}
@@ -657,7 +667,7 @@ class Adventure{
  this.social=new Fellowship(this)
  this.roads?.connect()
  if(q.count>=this.quota&&!q.done)this.wait=.9
- if(!this.expedition)this.emit('enter')
+ if(!this.expedition&&!walking)this.emit('enter')
  }
  compute(){
  const s=this.s
@@ -1405,6 +1415,7 @@ class Adventure{
  if(q.count>=this.quota){
  if(this.contest){this.contest.pendingQuest=true;return}
  if(this.social?.street?.battle){this.social.street.battle.pending=true;return}
+ if(this.roads?.active){this.finish();return}
  this.wait=1.55
  this.emit('message',this.type===8?'首領伏誅 · 神裝掉落！':'目標完成 · '+Trials[this.type])
  }
@@ -1412,8 +1423,11 @@ class Adventure{
  finish(){
  let q=this.q,s=this.s
  if(q.done||this.kingReady)return
- for(let o of this.pickups)this.collect(o)
- this.pickups=[];this.wait=0;this.cancelNav()
+ if(!this.roads?.active&&!this.roads?.d.walked){
+  for(let o of this.pickups)this.collect(o)
+  this.pickups=[]
+ }
+ this.wait=0;this.cancelNav()
  if(this.type===8){
  q.wins++;q.done=true;
  if(s.raid&&s.relic===-1)s.relic=this.region
@@ -1425,7 +1439,9 @@ class Adventure{
  if(s.raid){
  q.found=[];let choice=q.step%3
  q.bless[choice]++
- this.build();if(!this.auto)this.emit('bless',choice)
+ if(this.roads&&(this.roads.active||this.roads.d.walked&&!this.auto)){
+  this.roads.cross({...posePoint(this.hero),n:s.n,raid:true,hard:s.hard,floor:true})
+ }else{this.build();if(!this.auto)this.emit('bless',choice)}
  }else{
  this.assign();this.emit('progress')
  }
@@ -1897,7 +1913,7 @@ class Adventure{
  if(!this.rest&&!this.roads?.active&&!this.social.duel&&!this.social.street?.battle)this.hp=Math.min(this.max,this.hp+dt*this.max*(this.expedition ? .009 : .06))
  for(let i=this.pickups.length-1;i>=0;i--){
  let o=this.pickups[i];o.age+=dt
- if(o.event||this.roads?.active){
+ if(o.event||this.roads?.active||this.roads?.d.walked&&!this.auto){
   if(o.age>.35&&dist(h,o)<(o.artifact?3.8:1.45)){this.collect(o);this.pickups.splice(i,1)}
   else if(o.age>90&&!o.artifact)this.pickups.splice(i,1)
   continue

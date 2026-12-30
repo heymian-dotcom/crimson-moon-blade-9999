@@ -131,7 +131,7 @@ class FieldHunt{
   const red=g.social.street?.red&&!warp,pending=g.social.street?.battle?.pending
   if(g.social.street?.battle)g.social.street.end('轉戰爭王')
   g.social.street?.clear()
-  g.resetEdge()
+  if(!g.roads?.transit&&!g.roads?.active)g.resetEdge()
   g.contest=new FieldHunt(g,warp,strike)
   if(pending)g.contest.pendingQuest=true
   if(red)g.contest.togglePK()
@@ -159,7 +159,8 @@ class FieldHunt{
   this.boss=Object.assign(g.spawn(posePoint(t),2),{id:t.id,name:t.name,life:t.life,max:hp,overlord:true,
    face:t.face,pose:-1,air:0,ours:Math.round(w.ours*hp),shares:{},alert:999})
   encounter(g.s,this.boss)
-  g.cancel();g.manualUntil=-1;g.target=null;g.roamer=null
+  if(!g.roads?.transit&&!g.roads?.active){g.cancel();g.manualUntil=-1}
+  g.target=null;g.roamer=null
   if(warp){
    Object.assign(g.hero,fieldExit(L,t,Math.PI*.178,3.27))
    g.invul=Math.max(.9,g.invul)
@@ -625,7 +626,9 @@ class FieldHunt{
   dismissGuild(this)
   this.finalScores=this.labels.map(v=>({id:v.id,name:v.name,icon:v.icon,damage:this.score(v)}))
   for(const v of this.rivals)this.flee(v)
-  this.peace();g.cancel();g.resetEdge()
+  this.peace()
+  const continuous=g.roads?.active||this.expedition?.walked||g.roads?.d.walked
+  if(!continuous){g.cancel();g.resetEdge()}
   for(const v of this.rivals){
    if(v.fled)Object.assign(v,g.randPoint(9,g.hero))
    Object.assign(v,v.beforeHunt,{invader:false,seat:null,life:v.beforeHunt.max,dead:v.dead&&!v.fled?12:0,fled:false,pack:null,escape:null,
@@ -643,7 +646,8 @@ class FieldHunt{
   // Finish nearby monster objectives now. The result dialog pauses the world
   // clock, so leaving a transition timer here would swallow "fight again".
   if(this.pendingQuest)g.finish()
-  if(this.expedition)leaveOutland(g)
+  if(this.expedition?.walked){if(reason==='retired')g.roads.back();else g.roads.say('原路向南離開異境')}
+  else if(this.expedition)leaveOutland(g)
   else stockRoamer(g)
   g.emit('huntEnds',this)
  }

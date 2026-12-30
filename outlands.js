@@ -26,8 +26,12 @@ function enterOutland(g,id,depth,now=Date.now()){
  if(!Number.isInteger(depth)||depth<1||depth>permittedDepth(s,id))return false
  const home={n:s.n,raid:s.raid,hard:s.hard,returnTo:s.returnTo,pos:{...posePoint(g.hero),seed:g.land.seed}}
  const featured=featuredIds(day).includes(id),seed=day*103+id*877+1491
- g.cancel()
- for(const o of g.pickups)g.collect(o)
+ const walking=!!g.roads?.transit
+ if(!walking){
+  if(g.roads?.active)return false
+  g.cancel()
+  for(const o of g.pickups)g.collect(o)
+ }
  s.pendingDrops=[]
  const steps=depth>=3?[.76,.5,.23]:[.68,.31]
  const run=g.expedition={id,day,def,depth,home,featured,seed,passed:0,misses:0,steps,
@@ -37,7 +41,7 @@ function enterOutland(g,id,depth,now=Date.now()){
  g.q={...newQuest(),done:true};g.steps=7
  // Ambient monsters use the local chapter's ordinary loot table.
  g.tier=tier(s.n,false,false)
- g.build()
+ g.build(false,walking)
  for(const m of g.mobs){
   m.sprite='guard'+id;m.name=sentryNames[id]
   m.ranged=id%3===1
@@ -48,7 +52,7 @@ function enterOutland(g,id,depth,now=Date.now()){
  const strength=.7*Math.min(g.atk,16)+.3*Math.sqrt(g.atk)
  const max=Math.round(3230000*strength*(1+.245*(depth-1)+.055*g.social.data.team.length))
  Object.assign(g.roamer,{id:id+9,world,name:def.boss,max,life:Math.round(max*world.hp)})
- return FieldHunt.start(g)
+ return FieldHunt.start(g,!walking,false)
 }
 function leaveOutland(g){
  const home=g.expedition.home

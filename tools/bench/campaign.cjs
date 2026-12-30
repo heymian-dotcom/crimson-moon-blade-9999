@@ -1,0 +1,92 @@
+'use strict'
+// Deterministic browser input replay. Only the initial local save, time source,
+// frame scheduler and PRNG are installed before boot. No game commands or writes.
+const {chromium,webkit}=require('playwright'),fs=require('fs'),assert=require('node:assert/strict')
+const job=Number(process.argv[2]||0),out=process.env.MOON_OUT||'../evidence',seed=Number(process.env.SEED||790)
+const dir=out+'/campaign-'+job,rate=Number(process.env.RATE||10)
+const keys=new Set(),log=[],inputs=[],events=[]
+const inputFile=process.env.REPLAY&&JSON.parse(fs.readFileSync(process.env.REPLAY))
+const hero=require('../../docs/review-v24-final/evidence/data/natural/'+job+'-2h.json')
+fs.mkdirSync(dir,{recursive:true})
+;(async()=>{
+ const b=await (process.env.WEBKIT?webkit:chromium).launch()
+ try{
+ const p=await b.newPage({viewport:{width:490,height:800},deviceScaleFactor:1})
+ p.on('pageerror',e=>console.log('error',e.message))
+ await p.addInitScript(({hero,seed})=>{
+  Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
+  localStorage.setItem('crimson-six-v2',JSON.stringify({...hero,hasSeenForms:true,muted:true}))
+  const real=window.requestAnimationFrame.bind(window)
+  let frame,ms=0
+  window.requestAnimationFrame=cb=>{if(cb.name==='frame'){frame=cb;return 0}return real(cb)}
+  window.advanceMovie=dt=>{ms+=dt;frame(ms)}
+  performance.now=()=>ms
+  Date.now=()=>1798430400000+ms
+ },{hero,seed})
+ await p.goto(process.env.URL||'http://127.0.0.1:3121/')
+ await p.waitForFunction('ready && !menu',null,{timeout:15000})
+ await p.evaluate(()=>document.fonts.ready)
+ let phase=0,f=0,paused=0
+ const key=async(k,on)=>{
+  if(keys.has(k)===on)return
+  inputs.push({f,k,on});await p.keyboard[on?'down':'up'](k)
+  if(on)keys.add(k);else keys.delete(k)
+ }
+ const tap=async k=>{await key(k,true);await key(k,false)}
+ const move=async(x,y)=>{
+  for(const [k,on] of [['a',x<0],['d',x>0],['w',y<0],['s',y>0]])await key(k,on)
+ }
+ let last=0
+ for(;f<110*rate;f++){
+  const a=await p.evaluate(({dt,last})=>{
+   advanceMovie(dt)
+   const w=G.roads,d=w.d,h=G.hero,m=w.king
+   return {time:G.clock,player:'job'+S.job,position:{...h},area:w.place(),seed:G.land.seed,menu,fail:faults,
+    camera:[P.x,P.y,P.u,P.v],input:[G.joy.x,G.joy.y,G.press],hp:G.hp,max:G.max,cds:G.cds,rage:G.rage,
+    stars:d.stars,alive:w.army.length,visible:w.visibleCount,pursuers:w.army.map(v=>v.uid),kills:d.total,best:d.best,
+    flag:d.war?.flag,king:[m.x,m.y,m.life],seal:d.seal,crowned:d.crowned,cuffs:d.cuffs,held:d.war?.hold,
+    counters:d.counters,tell:w.tell?.left,loot:G.pickups.map(o=>[o.event,o.x,o.y]),tide:!!tideGame,events:w.events.filter(e=>e.seq>last)}
+  },{dt:1000/rate,last})
+  if(a.events.length)last=a.events.at(-1).seq
+  for(let e of a.events){if(!['damage','drop','loot','break','burst'].includes(e.type))console.log(f,e.type,e.stars??e.to??'');events.push(e)}
+  log.push(a)
+  if(a.menu||a.fail||a.cuffs||a.tide)throw Error(JSON.stringify({...a,pursuers:null,loot:null,events:null}))
+  if(process.env.CAPTURE)await p.screenshot({path:dir+'/'+String(f).padStart(5,'0')+'.jpg',quality:84})
+  const {x,y}=a.position,steer=(diff,t=.26)=>Math.abs(diff)<t?0:Math.sign(diff)
+  if(a.crowned&&y>=40&&a.seal)break
+  if(inputFile){for(const i of inputFile.filter(v=>v.f===f))await key(i.k,i.on);continue}
+  if(phase===0){
+   if(x>-15){await move(-1,0);continue}
+   await move(0,0);await tap('z');await key('Space',true);phase=1
+  }else if(phase===1){
+   if(x<2.4)await move(1,0)
+   else phase=2
+  }else if(phase===2){
+   if(x>-15)await move(-1,0)
+   else phase=3
+  }else if(a.crowned){
+   if(!a.seal){
+    const loot=a.loot.find(o=>o[0]==='jade-seal')
+    if(loot){await move(steer(loot[1]-x),steer(loot[2]-y));continue}
+   }
+   await key('Space',false);await move(steer(-15-x),1)
+  }else if(a.stars===7){
+   const dest=!a.flag?[-15,20]:a.king[2]?a.king:[-15,10]
+   await move(steer(dest[0]-x),steer(dest[1]-y))
+  }else await move(steer(-15-x),steer(41-y))
+  if(a.tell<=.24&&!a.cds[1])await tap('q')
+  if(a.stars>=4&&a.counters&&a.rage===100&&!a.cds[3]&&a.stars<7||a.stars===7&&a.rage===100&&!a.cds[3]&&y>22)await tap('r')
+  if(a.stars>=7&&!a.cds[2])await tap('e')
+  if(++paused%100===0)console.log(f,x.toFixed(1),y.toFixed(1),a.stars,a.kills,a.hp,a.counters)
+ }
+ const end=log.at(-1)
+ assert.ok(end.crowned&&end.seal&&end.position.y>=40&&end.counters>0)
+ assert.deepEqual(events.filter(e=>e.type==='stars').map(e=>e.stars),[1,2,3,4,5,6,7,0])
+ for(const type of ['flag','emperor','crown'])assert.equal(events.filter(e=>e.type===type).length,1)
+ assert.ok(log.some(a=>a.stars===4&&a.alive===160))
+ console.log('PASS',f,end.time,end.kills)
+ }finally{
+  for(const [name,data] of Object.entries({inputs,log,events}))fs.writeFileSync(dir+'/'+name+'.json',JSON.stringify(data))
+  await b.close()
+ }
+})()

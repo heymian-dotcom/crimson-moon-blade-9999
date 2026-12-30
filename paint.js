@@ -194,7 +194,13 @@ class Painter{
  case 'cleave':
  for(const angle of z.angles||[z.a])add(z,k,.39+level*.024,{a:angle,core:angle===z.a,reach:z.reach||5.6})
  break
- case 'hurt':add(h,'word',.65,{text:'−'+z,col:'#ff5446',hero:true});break
+ case 'hurt':{
+  if(g.roads?.active){
+   const hit=this.hurtGroup
+   if(hit&&hit.age<.18&&fx.includes(hit)){hit.sum+=z;hit.text='−'+hit.sum;break}
+  }
+  add(h,'word',.65,{text:'−'+z,col:'#ff5446',hero:true,sum:z});this.hurtGroup=fx.at(-1);break
+ }
  case 'heal':case 'level':add(h,'word',1.1,{text:k==='level'?'升級！':'回春',col:'#71ffbf'});add(h,'ring',.63,{col:'#6fffc2'});break
  case 'cut':case 'ultimate':{
  let side=this.g.face
@@ -523,8 +529,12 @@ class Painter{
  if(this.inHunt!==!!this.g.contest||this.inMelee!==!!(this.g.social.squad||this.g.roads?.d.stars))this.resize(this.w,this.h)
  let {c,g,w,h,u,v,font}=this,hero=g.hero,L=g.land,t=g.clock
  this.center(dt);c.save()
+ if(g.roads?.d.burst&&!g.s.noCinema&&!this.strikes.calm){
+  const zoom=1-.085*Math.sin(Math.min(1,g.roads.d.burst.age/.75)*Math.PI)
+  c.translate(w/2,h/2);c.scale(zoom,zoom);c.translate(-w/2,-h/2)
+ }
  if(this.shake>0){c.translate((rnd()-.5)*this.shake,(rnd()-.5)*this.shake);this.shake=Math.max(0,this.shake-40*dt)}
- this.ground();if(g.roads?.visible)RoadPaint.draw(this);if(g.realm)Realm.paint(this);DivineFX.terrain(this);this.strikes.floor(dt);this.magic();this.paintFX(dt,true)
+ this.ground();if(g.roads?.enabled)RoadPaint.signs(this);if(g.roads?.visible)RoadPaint.draw(this);if(g.realm)Realm.paint(this);DivineFX.terrain(this);this.strikes.floor(dt);this.magic();this.paintFX(dt,true)
  if(g.contest)fieldGround(this,g.contest)
  if(!g.social.war&&!g.social.duel&&(g.contest||g.roamer||g.campKing))guildGround(this)
  const list=[],names=[],war=g.social.war,duel=g.social.duel
@@ -663,6 +673,10 @@ class Painter{
  let g=o.g,col=g?Colors[g.grade]:'#ffdc75'
  y-=Math.max(0,Math.sin(o.age*8))*u*.48
  let grad=c.createLinearGradient(x,y,x,y-u*2);grad.addColorStop(0,col+'df');grad.addColorStop(1,col+'00')
+ if(o.artifact){
+  this.light(x,y,u*1.55,'#ffc23e');this.img('a16',x,y,u*1.22)
+  this.label(o.name,x,y-1.4*u,'#ffe063',font*1.2,true);continue
+ }
  if(g){c.fillStyle=grad;c.fillRect(x-4,y-u*2,8,u*2);this.light(x,y,u*.55,col)}
  this.img(g?gearImg(g):'ui3',x,y,u*.57)
  if(g)this.label((o.taken?'被奪走 · ':'')+itemLabel(g),x,y-u*.7,o.taken?'#ff7e76':col,font,true)
@@ -1001,7 +1015,7 @@ class Painter{
  dot(g.social.waypoint,10,'#fff299')
  }
  if(g.goTo)dot(g.goTo,6,'white')
- if(g.roads?.enabled)for(const a of g.roads.landmarks)dot(a,5,'#ffdf68')
+ if(g.roads?.enabled)for(const a of [...g.roads.landmarks,...g.roads.exits])dot(a,5,'#ffdf68')
  dot(g.hero,small?10:8,'#5dfbff')
  if(!small)this.projection={unit,ox,oy}
  }

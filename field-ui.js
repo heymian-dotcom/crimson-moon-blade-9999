@@ -255,6 +255,9 @@ function fieldEvent(k,z){
   case 'fieldLoss':save();break
   case 'eggOut':sound('block');break
   case 'huntEnds':
+   if(z.expedition?.walked||G.roads?.active||G.roads?.d.walked){
+    toast(z.won?'奪王成功 · '+z.taken.length+' 件':'已退出爭奪');save();break
+   }
    resetInputs();feed=[];setFieldNews('',0);toast('',0)
    P.resize(P.w,P.h);hud(0);fieldResult(z);save();break
   case 'message':if(f){setFieldNews(z);return true}return false

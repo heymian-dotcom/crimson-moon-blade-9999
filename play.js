@@ -129,6 +129,8 @@ function push(k,z){
  if(k.startsWith('street'))streetEvent(k,z)
  if(fieldEvent(k,z))return
  switch(k){
+ case 'neighbour':loadAsset('t'+z.theme);for(const i of z.r.dec)loadAsset('a'+i);break
+ case 'cross':P.tileStamp=null;preload();toast(z);break
  case 'roadImpact':
  if(!P.strikes.calm){P.pauseHit=(P.pauseHit||0)+z.pause;P.shake=4}
  monsterSound('land',S.job,.54);if(z.crit)sound('boom')
@@ -181,7 +183,7 @@ function push(k,z){
  break
  case 'level':line('突破至 Lv.'+z,'#82ffd8');sound(k);break
  case 'cut':case 'block':case 'lightning':case 'ultimate':case 'dash':sound(k);break
- case 'clear':if(crownFight)break;stockRoamer(G);save();if(!G.auto)victory();else line('已通關 '+z+'　靈玉 +60');break
+ case 'clear':if(crownFight)break;stockRoamer(G);save();if(!G.auto&&!G.roads?.active&&!G.roads?.d.walked)victory();else line('已通關 '+z+'　靈玉 +60');break
  case 'bless':blessing(z);break
  case 'interact':if(z==='npc')mission();if(z==='gate')atlas(S.raid);if(z==='king')kingGate(G.region,G.gateRank);break
  }
@@ -216,7 +218,7 @@ function preload(initial=false){
    delete art[name];cache.delete(name)
   }
  }
- if(G.expedition)keys.push(...huntAssets(G.contest.boss),'b'+G.contest.boss.id)
+ if(G.expedition&&G.contest)keys.push(...huntAssets(G.contest.boss),'b'+G.contest.boss.id)
  if(G.roamer)keys.push('b'+G.roamer.id,...huntAssets(G.roamer))
  if(!G.social.war)keys.push(...Array.from({length:9},(_,i)=>'fort'+i),'a1','a2','a3','a4','a17','a22','crest0','crest1','crest2','crest4','crest6')
  return Promise.all(keys.map(async n=>{let ok=await loadAsset(n);count++
@@ -294,6 +296,11 @@ function hud(dt){
   el('chapter',d.stars?'★'.repeat(d.stars)+'☆'.repeat(7-d.stars)+' '+d.why:R.place())
   el('task',d.stars?Pursuit.names[d.stars]+' · '+d.total+' 斬  最佳 '+d.best:'← 市集 · 長按人物拔刀')
   el('subtitle',d.stars?(m?'→↘↓↙←↖↑↗'[(Math.round(aimAngle(G.hero,m)*4/Math.PI)+8)%8]:'')+' 圍 '+(R.close||0)+' · 脫逃 '+Math.min(100,Math.floor(d.unseen*12.5))+'%':'長按開紅有跌裝風險')
+  if(!d.stars){
+   el('chapter',R.identity+' · '+R.place())
+   if(R.service)el('task','點 '+R.service.name+' 互動')
+  }
+  if(d.wound&&d.stars)el('health',fmt(G.hp)+' / '+fmt(G.max)+' · 傷')
   if(R.goal())el('task',R.goal()+' · '+d.total+'斬')
   if(R.siege){
    el('dailyNotice',R.siege.called?['推進','集火','護主'][R.siege.order]:'召援 19 人')
@@ -479,10 +486,11 @@ function showAreaMap(info,actions,onPoint){
 function mini(){
  const w=G.social.war,u=G.social.duel,m=G.roamer
  const info=w?'金色大點係當前目標，綠色係友軍，紅色係敵軍。':u?'紅色係對手，淺藍係你。':(m?'點「王」字步行搵王，行到再點佢開戰。':'')+'淺藍係你，綠色係隊友，藍紫係其他冒險者，紅色係怪，紫紅係精英，金色係任務。'
+ const steps=G.roads?.enabled?[...G.roads.exits,...(!S.raid&&!G.expedition?G.roads.landmarks:[])]:[]
  const actions=u?.round?main('guild','擂台戰況'):w||u?row(button('autoStart','自動戰鬥','main'),button('guild','戰況','')):
   (m?row(button('fieldWalk','步行搵王','main'),button('fieldGo:'+G.region,'傳送爭王','')):'')+
   row(button('guide','任務尋路',''),button('atlas','世界地圖',''))+row(button('crew','組隊',''),button('modes','掛機設定',''))
- showAreaMap('點地圖行過去。'+info,actions,at=>{
+ showAreaMap('點地圖行過去。'+info,actions+'<h2>路標 · 步行導航</h2>'+steps.map((e,i)=>button('walk:'+i,e.name+(e.locked?' · 未解鎖':''))).join(''),at=>{
   if(m&&!w&&!u&&dist(m,at)<2.2){fieldAction('fieldWalk');return}
   G.tap(at);close();toast('正在前往指定位置')
  })
@@ -601,6 +609,7 @@ function action(op){
  if(!op||entering||settling||SaveDesk.locked)return
  let [k,id,z]=op.split(':')
  if(G.roads?.active&&['redTide','redHunt','redStart','siege','ringBegin'].includes(k))return toast('先甩開追兵')
+ if(G.roads?.d.crowned&&!menu&&k==='mission'&&dist(G.hero,G.roads.city?G.roads.throne:G.land.gate)<2.6)return G.roads.serviceAt()
  if(G.roads?.active&&!menu&&!G.contest){
   if(G.roads.siege&&k==='daily')return G.roads.command()
   if(G.roads.siege&&k==='fieldHall')return G.roads.stone()
@@ -613,6 +622,11 @@ function action(op){
   return
  }
  const i=Number(id)
+ if(k==='walk'){
+  const R=G.roads,e=[...R.exits,...R.landmarks][i]
+  if(!e||e.locked)return toast('未解鎖')
+  R.grade();G.tap(e);close();return
+ }
  if(redAction(k,i))return
  if(SaveDesk.action(k))return
  if(k!=='sound')initSound()
@@ -891,6 +905,7 @@ window.addEventListener('keydown',e=>{
   if(cmd)action(cmd)
   return
  }
+ if(k==='h')G.roads?.serviceAt()
  if(k==='c')G.roads?.command()
  if(k==='t')G.roads?.stone()
  if(k==='z'&&G.roads){

@@ -83,3 +83,58 @@ test('only one on-site recovery per pursuit and the second loss results in arres
  g.invul=0;g.harm(g.max*4,w.civilians[0])
  assert.ok(w.d.cuffs);assert.equal(g.s.company.loot.length,1)
 })
+test('walk the full six-by-six road network in both directions and return via dungeon and outland exits',()=>{
+ const E=load({seed:50,now:1798430400000}),g=hero(E,{n:0,level:790,power:810}),w=g.roads,h=g.hero
+ const visited=new Set([0])
+ const walk=e=>{
+  assert.ok(e&&!e.locked)
+  w.grade();g.tap(e)
+  const before=g.land
+  for(let i=0;i<780&&g.land===before;i++)g.update(.05)
+  assert.notEqual(g.land.seed,before.seed,e.name)
+  assert.equal(g.hero,h);visited.add(g.s.n)
+ }
+ const path=[]
+ for(let r=0;r<6;r++){
+  for(let i=0;i<5;i++)path.push(r%2?'W':'E')
+  if(r<5)path.push('N')
+ }
+ for(let side of path)walk(w.exits.find(e=>e.side===side))
+ assert.equal(visited.size,36)
+ for(let side of path.reverse())walk(w.exits.find(e=>e.side===({N:'S',E:'W',W:'E'})[side]))
+ assert.equal(g.s.n,0)
+ walk(w.exits.find(e=>e.raid));assert.equal(g.s.raid,true)
+ walk(w.exits[0]);assert.equal(g.s.raid,false)
+ walk(w.exits.find(e=>e.out===0));assert.ok(g.expedition&&g.contest)
+ walk(w.exits[0]);assert.ok(!g.contest&&!g.expedition&&g.s.n===0)
+})
+test('trade, confiscation and recovery preserve the original equipment UID',()=>{
+ const g=market(),w=g.roads
+ const trader=w.civilians.find(m=>m.role==='cart')
+ Object.assign(g.hero,{x:trader.x,y:trader.y})
+ w.serviceAt(trader);assert.equal(w.d.city.goods,2)
+ const fence=w.civilians.find(m=>m.role==='fence'),gold=g.s.gold
+ Object.assign(g.hero,{x:fence.x,y:fence.y});w.serviceAt(fence)
+ assert.equal(w.d.city.goods,0);assert.ok(g.s.gold>gold)
+ const uid=g.s.equipped.map(v=>v.uid)
+ w.capture({role:'rival',name:'赤鴉幫'})
+ const stolen=g.s.company.loot[0].gear
+ assert.ok(uid.includes(stolen.uid))
+ for(let i=0;i<245;i++)g.update(.05)
+ const rival=w.civilians.find(m=>m.role==='nemesis')
+ Object.assign(g.hero,{x:rival.x,y:rival.y});w.draw(rival);w.hit(rival,1e7)
+ assert.ok(g.s.equipped.some(m=>m?.uid===stolen.uid))
+ assert.equal(g.s.company.loot.length,0)
+})
+test('turning away with no line of sight clears stars progressively and a defender can lose the throne',()=>{
+ const g=market(),w=g.roads,d=w.d
+ w.draw(w.civilians[0]);w.star(3);w.sheath()
+ d.last={x:30,y:32};d.unseen=2
+ for(const v of w.civilians)v.hostile=false
+ for(let i=0;i<480;i++)g.update(.05)
+ assert.equal(d.stars,0)
+ d.crowned=true;d.nextRaid=d.seconds;g.update(.05)
+ assert.ok(w.siege.defend);assert.equal(w.friends.length,19)
+ for(let i=0;i<1200&&d.crowned;i++)g.update(.05)
+ assert.equal(d.crowned,false)
+})
