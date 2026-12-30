@@ -38,7 +38,15 @@ test('a held attack cleaves groups, keeps the field populated and builds an actu
   run(g,.1)
   assert(g.kills>=3)
   const first=g.kills
-  run(g,12,(g,n)=>{if(n%30===0)crowded(g)})
+  const swings=[]
+  run(g,12,(g,n)=>{
+   if(n%30===0)crowded(g)
+   if(g.attacks>swings.length&&swings.length<6){
+    const strike=g.fx.find(f=>f.which===g.attacks&&(f.kind==='cut'||f.kind==='spin'))
+    swings.push(strike?.kind)
+   }
+  })
+  assert.deepEqual(swings,['cut','cut','spin','cut','cut','spin'])
   assert(g.kills>=first+55&&g.best>=35&&g.rage===100,[job,g.kills,g.best,g.rage].join(','))
   assert(!g.over)
   assert(g.enemies.some(e=>e.id>160))
@@ -71,6 +79,15 @@ test('a timed parry counters a real commander strike and grants a full special',
  assert.equal(g.counters,1)
  assert.equal(g.rage,100)
  assert(g.kills>0)
+ // A large group of fallen soldiers can also fill the rage bar. Isolate
+ // the counter bonus with high-HP generals who all survive the same parry.
+ const bosses=fight()
+ bosses.enemies=bosses.enemies.filter(e=>e.boss)
+ run(bosses,4,g=>{if(g.threat?.left<=.25&&!g.guardCd)g.command('guard')})
+ assert.equal(bosses.counters,1)
+ assert.equal(bosses.kills,0)
+ assert.equal(bosses.rage,100)
+ assert(bosses.command('burst'))
 })
 test('an idle hero gets surrounded, rises once and loses, and the results stay frozen',()=>{
  const g=fight()

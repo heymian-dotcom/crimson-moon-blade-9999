@@ -1,0 +1,56 @@
+[
+ {
+  "rule": "在場人數",
+  "test": "the arena starts full, with real targets on all four sides in both orientations",
+  "originalExit": 0,
+  "disabledExit": 1
+ },
+ {
+  "rule": "補位",
+  "test": "a held attack cleaves groups, keeps the field populated and builds an actual chain for each job",
+  "originalExit": 0,
+  "disabledExit": 1
+ },
+ {
+  "rule": "第三擊橫掃",
+  "test": "a held attack cleaves groups, keeps the field populated and builds an actual chain for each job",
+  "originalExit": 0,
+  "disabledExit": 1
+ },
+ {
+  "rule": "衝刺攻擊",
+  "test": "dash cuts along the path, cannot be spammed and preserves the crowd on rotation",
+  "originalExit": 0,
+  "disabledExit": 1
+ },
+ {
+  "rule": "主將重擊",
+  "test": "a timed parry counters a real commander strike and grants a full special",
+  "originalExit": 0,
+  "disabledExit": 1
+ },
+ {
+  "rule": "反殺滿怒",
+  "test": "a timed parry counters a real commander strike and grants a full special",
+  "originalExit": 0,
+  "disabledExit": 1
+ },
+ {
+  "rule": "無雙範圍",
+  "test": "a held attack cleaves groups, keeps the field populated and builds an actual chain for each job",
+  "originalExit": 0,
+  "disabledExit": 1
+ },
+ {
+  "rule": "再起庇護",
+  "test": "the first lethal blow powers a comeback and the next lethal blow ends the run",
+  "originalExit": 0,
+  "disabledExit": 1
+ },
+ {
+  "rule": "斷連斬",
+  "test": "a long break resets the current streak but preserves the best and total",
+  "originalExit": 0,
+  "disabledExit": 1
+ }
+]
