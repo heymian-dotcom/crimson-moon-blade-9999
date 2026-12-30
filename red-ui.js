@@ -6,6 +6,8 @@ function redLobby(id){
  const possible=r.allowed&&(!v||r.hostile(v))
  const hunt=r.allowed&&!S.journey?.depth&&r.patrol.length
  open('野外自由 PK','<div class="streetIntro">'+
+ (hunt?'<section class="tideInvite"><strong>百人圍城</strong><small>152 兵、8 將，斬完即補。滿怒放無雙。<br>單機練武 · 再起一次 · 無掉落同收益</small>'+
+ main('redTide','迎戰 160 人')+'</section>':'')+
  (hunt?'<section class="huntInvite"><div><strong>八將圍攻</strong><small>105 秒　破陣 '+(rec.breakouts||0)+' 次</small></div>'+
  '<p>八名電腦敵將合陣追殺你。紅光倒數到綠線，撳「'+G.job.skills[1]+'」或「'+G.job.skills[4]+'」破陣，再放「'+G.job.skills[3]+'」。</p>'+
  '<small>原地再起一次 · 親手擊倒賺經驗 · 雙方唔跌裝</small>'+
@@ -44,6 +46,10 @@ function redAction(k,i){
  if(G.contest||F.war||F.duel||crownFight)return false
  if(k==='redOutside'){G.cancel();G.enter(S.returnTo||0);redLobby();return true}
  if(k==='red'&&!r.red){redLobby(i);return true}
+ if(k==='redTide'){
+  if(!r.red&&r.allowed&&!S.journey?.depth&&r.patrol.length&&menu==='red')startTide()
+  return true
+ }
  if(k==='redHunt'&&!r.red){
   if(!r.surround()){redLobby();return true}
   close();hud(0);toast('八將殺到 · 倒數到綠線撳'+G.job.skills[1],1.5)

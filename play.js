@@ -7,7 +7,7 @@ const standalone=navigator.standalone===true||!!window.matchMedia?.('(display-mo
 if(!drill)SaveDesk.init(key)
 function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{storeOK=false;return null}}
 // 換版本時先把存檔原文抄一份，只留最近三份。空間不足就刪最舊一份再試一次，仍失敗就略過，不可阻止載入。
-const appBuild='24.1.1'
+const appBuild='24.1.2'
 function keepUpgradeCopy(saved){
  const head=key+'-up-',raw=localStorage.getItem(key),name=head+(saved.build||'old')
  if(!raw||localStorage.getItem(name)===raw)return
@@ -40,6 +40,7 @@ function loadHero(){
 let S=drill?TouchTrial.hero():loadHero(),G=new Adventure(S),art={},C=$('game').getContext('2d',{alpha:false}),P=new Painter(G,C,art)
 let menu='',region=Math.floor(S.n/6),hardTab=false,active=true,ready=false,toastTime=0,feed=[],last=0,elapsed=0,uiWait=0,downId=null,joyId=null,keys={},moved=false
 let ringRequest=location.hash==='#pk'
+let tideGame=null
 let trialRequest=window.location?.hash==='#trial'
 let music=$('music'),ac,noise,worker=null,settling=false,sleepAt=0
 let hitReel,hitMix
@@ -68,7 +69,7 @@ function snapshot(){
  if(G.contest)saveLord(G.contest)
  S.pendingDrops=G.pickups.map(o=>({...o}))
  S.pos=G.social.war?.returnPos||G.social.duel?.returnPos||{seed:G.land.seed,x:G.hero.x,y:G.hero.y}
- const manual=crownFight||G.contest||G.hunting||G.social.war||G.social.duel||G.social.street?.red
+ const manual=menu==='tide'||crownFight||G.contest||G.hunting||G.social.war||G.social.duel||G.social.street?.red
  S.away=owed?{...owed}:{time:Date.now(),mode:manual?0:G.idleMode}
  return JSON.stringify(storeProgress(G.expedition?{...S,...G.expedition.home}:S))
 }
@@ -180,7 +181,7 @@ function push(k,z){
 }
 G.emit=push
 const cache=new Map()
-const assetURL=n=>(/^[amrntw]\d+$/.test(n)?'a/':'')+n+'.webp?v=24.1.1'
+const assetURL=n=>(/^[amrntw]\d+$/.test(n)?'a/':'')+n+'.webp?v=24.1.2'
 function loadAsset(n){
  if(cache.has(n))return cache.get(n)
  let a=new Image(),p=new Promise(resolve=>{
@@ -384,7 +385,7 @@ function info(){
  open(G.job.name+' · Lv.'+S.level,'<div class="flex"><img src="class'+S.job+'.webp"><div><h2>戰力 '+fmt(G.rating)+'</h2><small>最高氣血 '+fmt(G.max)+'<br>'+G.job.stat+'倍率 ×'+G.atk.toFixed(2)+'<br>經驗 '+S.xp+' / '+cost(S.level)+'</small></div></div>'+levelHint()+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<hr><h2>征戰 '+duration(S.seconds)+'</h2><p>斬妖 '+fmt(S.k)+' 隻　首領 '+S.boss+' 隻<br>獲得裝備 '+fmt(S.drops)+' 件　通關 '+w+' 區<br>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</p>'+(S.legacy?'<small>承接舊傳 '+S.legacy+' 勝，開局已帶入舊傳金幣、靈玉及勝場加成。</small>':'')+main('gear',suitTitle(G)+' · 查看神裝')+button('fitting','試穿・試招')+button('relics','六境神器')+button('bounty','野外懸賞')+button('settings','操作與設定'))
 }
 function settings(){
- open('赤月斬魂',journeyButton()+button('cinema','處決特寫 · '+(S.noCinema?'關':'開'))+main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=24.1.1&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
+ open('赤月斬魂',journeyButton()+button('cinema','處決特寫 · '+(S.noCinema?'關':'開'))+main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=24.1.2&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
 }
 function modes(){
  open('自動掛機',growthLink()+'<p>自動尋路、追擊、放技、拾取、回血同復活。推搖桿、點地或者再撳掛機就可以接管。</p>'+button('skills',G.job.name+' · 自動技能設定')+button('bossKit','查看打王裝備要求')+entry('mode:1','ui1','自動推圖','野外尾王要先親手突破一次。未突破或裝備未達標，會繼續推其他關或刷怪。',S.mode!==2?'已選':'選用')+entry('mode:2','i0','留圖刷怪','留喺呢張地圖，循環清怪執裝。',S.mode===2?'已選':'選用')+'<hr><small>開住掛機離開，首 8 小時全數計，之後 4 小時按四成計。返嚟先模擬戰鬥，鎖屏期間唔會持續執行。</small>'+main('autoStart','開始掛機')+button('autoStop','停止掛機'),'modes')
@@ -542,11 +543,31 @@ function forge(){
  let [g,j]=price(slot)
  open('鑄魂鍛造',growthLink()+gearHeader()+'<small>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</small><div class="grid">'+G.job.parts.map((v,i)=>button('forgeSlot:'+i,v+' +'+S.forge[i],slot===i?'selected':'')).join('')+'</div><div class="flex"><img src="ui2.webp"><h2>'+G.job.parts[slot]+' +'+S.forge[slot]+'</h2></div><p>提升攻擊同氣血，換裝保留鍛造等級。每級鍛造喺穿戴時加 40 點神裝值。</p><small>需要 '+fmt(g)+' 金幣 ＋ '+fmt(j)+' 靈玉</small>'+(S.gold>=g&&S.jade>=j?main('upgrade','提升一級'):button('modes','材料不足 · 去刷怪'))+button('gear','神裝寶庫'),'forge')
 }
+// Keep the field and its save paused. Only combat inputs and score belong to this arena.
+function startTide(){
+ resetInputs();menu='tide';$('shade').hidden=true
+ save()
+ tideGame=new TideArena($('play'),{
+  job:S.job,level:S.level,muted:S.muted,calm:P.strikes.calm,locked:()=>SaveDesk.locked,
+  image:async name=>{await loadAsset(name);return art[name]},
+  unlock:initSound,mute:on=>{if(S.muted!==on)toggleSound()},
+  sound:k=>{
+   if(k==='hit')sound('cut')
+   else if(k==='guard'||k==='counter')monsterSound('parry',S.job)
+   else if(k==='rush'||k==='spin')monsterSound('rush',S.job,.66)
+   else if(k==='burst'||k==='rise')monsterSound(['fire','ice','thunder'][S.job],S.job)
+   else if(k==='warn')monsterSound('roar',S.job,.45)
+   else sound('boom')
+  },
+  leave:()=>{tideGame=null;resetInputs();redLobby()}
+ })
+}
 function action(op){
+ if(tideGame)return
  if(!op||entering||settling||SaveDesk.locked)return
  let [k,id,z]=op.split(':')
  if(drill){
-  if(k==='kingCancel')location.replace('?v=24.1.1')
+  if(k==='kingCancel')location.replace('?v=24.1.2')
   else if(crownFight)kingAction(k,Number(id),z)
   return
  }
@@ -868,7 +889,7 @@ function settle(){
  loop()
  }
  try{
- worker=new Worker('idle.js?v=24.1.1')
+ worker=new Worker('idle.js?v=24.1.2')
  worker.onmessage=e=>{settled=e.data.elapsed||0;snap=e.data.state;el('progress',e.data.percent+'%');if(e.data.done)finish(snap)}
  worker.onerror=fallback;worker.postMessage({state:S,...debt})
  }catch{fallback()}
@@ -900,6 +921,7 @@ function frame(now){
 function step(now){
  if(!drill)SaveDesk.tick()
  let dt=clamp((now-last)/1000,0,.12);last=now
+ if(tideGame){if(ready&&active)tideGame.frame(dt);return}
  if(location.hash==="#journey"&&ready&&!menu&&S.chosen&&!drill&&!G.contest&&!G.social.street?.battle){history.replaceState(null,"",location.pathname+location.search);journey()}
  if(!drill&&ready&&active&&huntRequest&&!G.social.street.battle&&S.chosen&&!menu&&!crownFight&&!G.contest&&!G.social.war&&!G.social.duel){
   const command=huntRequest;huntRequest='';action(command)
