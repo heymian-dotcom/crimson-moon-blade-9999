@@ -39,13 +39,13 @@ const TouchTrial=(()=>{
  function report(f,finish=false){
   stick(false);sample()
   if(finish){running=false;$('trialReadout').hidden=true;leaveKing()}
-  const roleButtons=Jobs.map((job,i)=>'<a class="wide" href="?v=24.1&drill=1&job='+i+'">'+job.name+'再試</a>').join('')
+  const roleButtons=Jobs.map((job,i)=>'<a class="wide" href="?v=24.1.1&drill=1&job='+i+'">'+job.name+'再試</a>').join('')
   open(finish?'試刀紀錄':'試刀暫停',
    '<div class="trialReport"><strong>最高縮放 '+peak.toFixed(2)+'×</strong>'+
    '<p>推住搖桿出招 '+paired+' 次<br>推桿 '+held.toFixed(1)+' 秒　普攻 '+basic+' 次　技能 '+skills+' 次<br>系統取消觸控 '+cancelled+' 次</p></div>'+
    '<small>只計今場收到嘅按掣，包括冷卻中。取消觸控可能由系統手勢引起。練習唔會改存檔，數據只留喺呢一頁。</small>'+
    (finish?roleButtons:main('kingResume','繼續試刀'))+
-   '<a class="wide" href="?v=24.1">返回主遊戲</a>',finish?'drillDone':'kingPause',false)
+   '<a class="wide" href="?v=24.1.1">返回主遊戲</a>',finish?'drillDone':'kingPause',false)
  }
  if(drill){
   window.visualViewport?.addEventListener('resize',sample)
