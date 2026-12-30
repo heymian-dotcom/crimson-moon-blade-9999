@@ -1,5 +1,12 @@
 # 赤月斬魂 · 上線紀錄
 
+## V24.1.1　2026-12-30　工作分支試玩，未上線
+
+- [790 級、八將同國戰試玩報告](review-v24-final/V24.1.1_REPORT.md)　·　[遊戲清單](../releases/v24.1.1.json)　·　[兩站核對結果](review-v24-final/evidence/v24.1.1/public-sites.json)。試玩程式定稿 `79caf3c`，只推 `claude/sleepy-carson-gudgzv`。冇郁正式分支、玩家存檔或版本標籤。
+- `main` 同 `gh-pages` 仍然係 V24.1 嘅 `80ba674`。03:34 UTC [GitHub Pages](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.1) 核對 V24.1 共 83／83 相符，無版本參數 7／7 相符。
+- [Netlify](https://crimson-moon-blade-9999.netlify.app/) 仲係 V18.0。03:34 UTC 有同冇版本參數都係 7／7 符合 V18.0，跟 V24.1 比較只有 `style.css` 相符。03:51 UTC 再逐檔查舊版清單，53／53 符合 V18.0。未取得[原站部署紀錄](https://app.netlify.com/projects/crimson-moon-blade-9999/deploys)嘅存取權，未能確認點解未更新。未由中國內地網絡實測。
+- 原站授權後先查正式部署，沿用原本雲端存檔函數同網址。確認發佈範圍後按[交接第 10 節](review-v24-final/12_CODEX_HANDOFF.md#10-擁有者說發佈之後)核對兩站。已有角色請保留原本網址同瀏覽器，先另存 JSON 備份。
+
 ## V24.1　2026-12-29　GitHub Pages 已上線，Netlify 仍係 V18.0
 
 - 03:13 UTC 將 `main` 同 `gh-pages` 由 `1f9cb84` 快轉至 [3e4b0d7](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/3e4b0d7412123d61c765923664a133779b74754b)，03:14:36 UTC [首次部署](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52439302389)完成。[同一次 main 驗收](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52439307154)嘅 Chromium 工序達到 15 分鐘限時而終止。之後只改雙人連線測試關閉瀏覽器同伺服器嘅次序。03:26 UTC 兩條分支一齊快轉至 [80ba674](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/80ba674341f28bcb17fd17e7e3d303765adf30df)，遊戲程式冇再改。

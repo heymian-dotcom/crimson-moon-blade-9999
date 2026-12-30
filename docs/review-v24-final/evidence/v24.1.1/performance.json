@@ -1,0 +1,504 @@
+{
+ "standard": {
+  "engine": "Chromium",
+  "mandatory": true,
+  "rounds": 5,
+  "firstSeed": 181,
+  "seconds": 6,
+  "reference": "cdfcb82",
+  "candidate": "79caf3c",
+  "threshold": 0.97,
+  "scenes": {
+   "field": {
+    "before": [
+     22.08,
+     26.58,
+     26.63,
+     22.4,
+     20.12
+    ],
+    "after": [
+     27.02,
+     26.64,
+     30.45,
+     19.01,
+     21.8
+    ],
+    "beforeMean": 23.56,
+    "afterMean": 24.98,
+    "change": "6.0%",
+    "pass": true
+   },
+   "red": {
+    "before": [
+     26.2,
+     24.31,
+     25.98,
+     26.77,
+     26.9
+    ],
+    "after": [
+     29.3,
+     26.22,
+     31.58,
+     29.02,
+     29.02
+    ],
+    "beforeMean": 26.03,
+    "afterMean": 29.03,
+    "change": "11.5%",
+    "pass": true
+   },
+   "siege": {
+    "before": [
+     41.11,
+     43.93,
+     36.5,
+     40.09,
+     36.36
+    ],
+    "after": [
+     48.31,
+     39.09,
+     41.18,
+     46.38,
+     34.4
+    ],
+    "beforeMean": 39.6,
+    "afterMean": 41.87,
+    "change": "5.7%",
+    "pass": true
+   }
+  },
+  "exitCode": 0
+ },
+ "extraRuns": [
+  {
+   "engine": "WebKit",
+   "mandatory": false,
+   "rounds": 5,
+   "firstSeed": 181,
+   "seconds": 6,
+   "reference": "cdfcb82",
+   "candidate": "79caf3c",
+   "threshold": 0.97,
+   "scenes": {
+    "field": {
+     "before": [
+      4.17,
+      4.83,
+      3.33,
+      5.33,
+      4.67
+     ],
+     "after": [
+      3.49,
+      4.17,
+      2.97,
+      4.0,
+      4.67
+     ],
+     "beforeMean": 4.47,
+     "afterMean": 3.86,
+     "change": "-13.6%",
+     "pass": false
+    },
+    "red": {
+     "before": [
+      3.17,
+      5.67,
+      6.15,
+      4.95,
+      4.17
+     ],
+     "after": [
+      6.33,
+      4.79,
+      6.88,
+      6.48,
+      6.78
+     ],
+     "beforeMean": 4.82,
+     "afterMean": 6.25,
+     "change": "29.7%",
+     "pass": true
+    },
+    "siege": {
+     "before": [
+      18.5,
+      18.33,
+      18.66,
+      15.33,
+      16.99
+     ],
+     "after": [
+      18.5,
+      19.5,
+      19.5,
+      18.5,
+      12.83
+     ],
+     "beforeMean": 17.56,
+     "afterMean": 17.77,
+     "change": "1.2%",
+     "pass": true
+    }
+   },
+   "exitCode": 1
+  },
+  {
+   "engine": "WebKit",
+   "mandatory": false,
+   "rounds": 10,
+   "firstSeed": 186,
+   "seconds": 10,
+   "reference": "cdfcb82",
+   "candidate": "79caf3c",
+   "threshold": 0.97,
+   "scenes": {
+    "field": {
+     "before": [
+      7.17,
+      8.46,
+      8.0,
+      7.8,
+      8.3,
+      8.38,
+      7.4,
+      8.2,
+      8.6,
+      4.58
+     ],
+     "after": [
+      7.8,
+      8.6,
+      8.2,
+      7.6,
+      8.1,
+      7.8,
+      9.4,
+      7.49,
+      8.49,
+      5.2
+     ],
+     "beforeMean": 7.69,
+     "afterMean": 7.87,
+     "change": "2.3%",
+     "pass": true
+    }
+   },
+   "exitCode": 0
+  },
+  {
+   "engine": "WebKit",
+   "mandatory": false,
+   "rounds": 5,
+   "firstSeed": 181,
+   "seconds": 6,
+   "reference": "cdfcb82",
+   "candidate": "79caf3c",
+   "threshold": 0.97,
+   "scenes": {
+    "field": {
+     "before": [
+      4.17,
+      5.83,
+      6.78,
+      6.75,
+      6.67
+     ],
+     "after": [
+      4.67,
+      4.31,
+      7.33,
+      7.0,
+      6.49
+     ],
+     "beforeMean": 6.04,
+     "afterMean": 5.96,
+     "change": "-1.3%",
+     "pass": true
+    }
+   },
+   "exitCode": 0
+  }
+ ],
+ "crowd": {
+  "reference": "5719984",
+  "candidate": "79caf3c",
+  "size": [
+   393,
+   659
+  ],
+  "deviceScaleFactor": 2,
+  "duration": 6,
+  "chromium": {
+   "before": {
+    "huntFps": 21.53,
+    "warFps": 21.31,
+    "samples": [
+     {
+      "mode": "hunt",
+      "seed": 181,
+      "fps": 22.85,
+      "p95ms": 57.4
+     },
+     {
+      "mode": "war",
+      "seed": 181,
+      "fps": 22.03,
+      "p95ms": 60.7
+     },
+     {
+      "mode": "war",
+      "seed": 182,
+      "fps": 21.88,
+      "p95ms": 60.9
+     },
+     {
+      "mode": "hunt",
+      "seed": 182,
+      "fps": 21.03,
+      "p95ms": 65.6
+     },
+     {
+      "mode": "hunt",
+      "seed": 183,
+      "fps": 20.82,
+      "p95ms": 67.8
+     },
+     {
+      "mode": "war",
+      "seed": 183,
+      "fps": 21.99,
+      "p95ms": 80.1
+     },
+     {
+      "mode": "war",
+      "seed": 184,
+      "fps": 22.6,
+      "p95ms": 62.4
+     },
+     {
+      "mode": "hunt",
+      "seed": 184,
+      "fps": 20.4,
+      "p95ms": 104.4
+     },
+     {
+      "mode": "hunt",
+      "seed": 185,
+      "fps": 22.55,
+      "p95ms": 62.6
+     },
+     {
+      "mode": "war",
+      "seed": 185,
+      "fps": 18.04,
+      "p95ms": 103.6
+     }
+    ]
+   },
+   "after": {
+    "huntFps": 29.32,
+    "warFps": 30.72,
+    "samples": [
+     {
+      "mode": "hunt",
+      "seed": 181,
+      "fps": 30.08,
+      "p95ms": 51.2
+     },
+     {
+      "mode": "war",
+      "seed": 181,
+      "fps": 31.37,
+      "p95ms": 45.6
+     },
+     {
+      "mode": "war",
+      "seed": 182,
+      "fps": 30.56,
+      "p95ms": 51
+     },
+     {
+      "mode": "hunt",
+      "seed": 182,
+      "fps": 30.58,
+      "p95ms": 44.4
+     },
+     {
+      "mode": "hunt",
+      "seed": 183,
+      "fps": 28.42,
+      "p95ms": 52.9
+     },
+     {
+      "mode": "war",
+      "seed": 183,
+      "fps": 30.32,
+      "p95ms": 58
+     },
+     {
+      "mode": "war",
+      "seed": 184,
+      "fps": 30.88,
+      "p95ms": 51.2
+     },
+     {
+      "mode": "hunt",
+      "seed": 184,
+      "fps": 28.74,
+      "p95ms": 54.6
+     },
+     {
+      "mode": "hunt",
+      "seed": 185,
+      "fps": 28.76,
+      "p95ms": 50.5
+     },
+     {
+      "mode": "war",
+      "seed": 185,
+      "fps": 30.49,
+      "p95ms": 55.5
+     }
+    ]
+   }
+  },
+  "webkit": {
+   "before": {
+    "huntFps": 4.3,
+    "warFps": 8.07,
+    "samples": [
+     {
+      "mode": "hunt",
+      "seed": 181,
+      "fps": 4.67,
+      "p95ms": 329
+     },
+     {
+      "mode": "war",
+      "seed": 181,
+      "fps": 8.6,
+      "p95ms": 211
+     },
+     {
+      "mode": "war",
+      "seed": 182,
+      "fps": 8.47,
+      "p95ms": 229
+     },
+     {
+      "mode": "hunt",
+      "seed": 182,
+      "fps": 4.67,
+      "p95ms": 339
+     },
+     {
+      "mode": "hunt",
+      "seed": 183,
+      "fps": 4.83,
+      "p95ms": 334
+     },
+     {
+      "mode": "war",
+      "seed": 183,
+      "fps": 9.15,
+      "p95ms": 208
+     },
+     {
+      "mode": "war",
+      "seed": 184,
+      "fps": 8.11,
+      "p95ms": 196
+     },
+     {
+      "mode": "hunt",
+      "seed": 184,
+      "fps": 3.49,
+      "p95ms": 429
+     },
+     {
+      "mode": "hunt",
+      "seed": 185,
+      "fps": 3.83,
+      "p95ms": 390
+     },
+     {
+      "mode": "war",
+      "seed": 185,
+      "fps": 6,
+      "p95ms": 323
+     }
+    ]
+   },
+   "after": {
+    "huntFps": 4.44,
+    "warFps": 9.62,
+    "samples": [
+     {
+      "mode": "hunt",
+      "seed": 181,
+      "fps": 4.33,
+      "p95ms": 334
+     },
+     {
+      "mode": "war",
+      "seed": 181,
+      "fps": 9.48,
+      "p95ms": 204
+     },
+     {
+      "mode": "war",
+      "seed": 182,
+      "fps": 9.83,
+      "p95ms": 168
+     },
+     {
+      "mode": "hunt",
+      "seed": 182,
+      "fps": 3.73,
+      "p95ms": 447
+     },
+     {
+      "mode": "hunt",
+      "seed": 183,
+      "fps": 4.33,
+      "p95ms": 347
+     },
+     {
+      "mode": "war",
+      "seed": 183,
+      "fps": 9.97,
+      "p95ms": 200
+     },
+     {
+      "mode": "war",
+      "seed": 184,
+      "fps": 9.33,
+      "p95ms": 202
+     },
+     {
+      "mode": "hunt",
+      "seed": 184,
+      "fps": 4.79,
+      "p95ms": 318
+     },
+     {
+      "mode": "hunt",
+      "seed": 185,
+      "fps": 5,
+      "p95ms": 275
+     },
+     {
+      "mode": "war",
+      "seed": 185,
+      "fps": 9.49,
+      "p95ms": 194
+     }
+    ]
+   }
+  }
+ }
+}

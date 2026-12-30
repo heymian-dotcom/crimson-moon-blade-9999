@@ -1,0 +1,155 @@
+{
+ "source": "79caf3c98294e1ac9a6418475d8abb8882ccf349",
+ "tools": "a7b29ff43342d923b0a574ee7ef0f9ee8c37fdc2",
+ "CI": [
+  52670744100,
+  52672316183
+ ],
+ "platform": "Linux x64",
+ "node": "v24.22.3",
+ "playwright": "1.66.1",
+ "files": 82,
+ "commandExits": {
+  "unit": {
+   "exitCode": 0,
+   "seconds": 26
+  },
+  "accept": {
+   "exitCode": 0,
+   "seconds": 236
+  },
+  "webkit": {
+   "exitCode": 0,
+   "seconds": 337
+  },
+  "net": {
+   "exitCode": 0,
+   "seconds": 1
+  },
+  "conservation": {
+   "exitCode": 0,
+   "seconds": 5
+  },
+  "saves-v24": {
+   "exitCode": 0,
+   "seconds": 6
+  },
+  "save-compat": {
+   "exitCode": 0,
+   "seconds": 29
+  },
+  "14-saves": {
+   "exitCode": 0,
+   "seconds": 12
+  },
+  "chr-monkey-1": {
+   "exitCode": 0,
+   "seconds": 62
+  },
+  "wk-monkey-1": {
+   "exitCode": 0,
+   "seconds": 63
+  },
+  "chr-monkey-2": {
+   "exitCode": 0,
+   "seconds": 63
+  },
+  "wk-monkey-2": {
+   "exitCode": 0,
+   "seconds": 62
+  },
+  "chr-monkey-3": {
+   "exitCode": 0,
+   "seconds": 63
+  },
+  "wk-monkey-3": {
+   "exitCode": 0,
+   "seconds": 63
+  },
+  "full": {
+   "exitCode": 0,
+   "seconds": 2048
+  }
+ },
+ "tests": {
+  "unit": {
+   "tests": 260,
+   "pass": 260,
+   "fail": 0,
+   "cancelled": 0,
+   "skipped": 0,
+   "todo": 0
+  },
+  "accept": {
+   "tests": 146,
+   "pass": 146,
+   "fail": 0,
+   "cancelled": 0,
+   "skipped": 0,
+   "todo": 0,
+   "legacy": 49,
+   "afk": 2
+  },
+  "webkit": {
+   "tests": 146,
+   "pass": 146,
+   "fail": 0,
+   "cancelled": 0,
+   "skipped": 0,
+   "todo": 0,
+   "legacy": 49,
+   "afk": 2
+  },
+  "net": {
+   "tests": 12,
+   "pass": 12,
+   "fail": 0,
+   "cancelled": 0,
+   "skipped": 0,
+   "todo": 0
+  },
+  "unit-bench": {
+   "tests": 260,
+   "pass": 260,
+   "fail": 0,
+   "cancelled": 0,
+   "skipped": 0,
+   "todo": 0
+  }
+ },
+ "conservation": {
+  "attempts": 100000,
+  "commits": 69879,
+  "aborts": 30121,
+  "difference": 0
+ },
+ "saves": [
+  "18.1 → V24 → previous OK",
+  "18.2 → V24 → previous OK",
+  "18.3 → V24 → previous OK",
+  "19.0 → V24 → previous OK",
+  "19.1 → V24 → previous OK",
+  "19.2 → V24 → previous OK",
+  "19.3 → V24 → previous OK",
+  "20.0 → V24 → previous OK",
+  "20.1 → V24 → previous OK",
+  "20.2 → V24 → previous OK",
+  "21 → V24 → previous OK",
+  "22 → V24 → previous OK",
+  "23 → V24 → previous OK",
+  "24 → V24 → previous OK"
+ ],
+ "compat": [
+  "首發     7cc89a6 舊檔→現行 驗證 通過 等級/裝備保留 ✓ 金幣 38754→38754 再玩一分鐘 ✓ ｜現行檔→舊版 ✓",
+  "六王試煉   2e60fb8 舊檔→現行 驗證 通過 等級/裝備保留 ✓ 金幣 32181→32181 再玩一分鐘 ✓ ｜現行檔→舊版 ✓",
+  "野外爭王   e600f3f 舊檔→現行 驗證 通過 等級/裝備保留 ✓ 金幣 34935→34935 再玩一分鐘 ✓ ｜現行檔→舊版 ✓",
+  "V12    574478a 舊檔→現行 驗證 通過 等級/裝備保留 ✓ 金幣 34389→34389 再玩一分鐘 ✓ ｜現行檔→舊版 ✓",
+  "V13    a4ce073 舊檔→現行 驗證 通過 等級/裝備保留 ✓ 金幣 347→347 再玩一分鐘 ✓ ｜現行檔→舊版 ✓",
+  "V14    8c079fe 舊檔→現行 驗證 通過 等級/裝備保留 ✓ 金幣 36→36 再玩一分鐘 ✓ ｜現行檔→舊版 ✓",
+  "V15    51bef6c 舊檔→現行 驗證 通過 等級/裝備保留 ✓ 金幣 506→506 再玩一分鐘 ✓ ｜現行檔→舊版 ✓",
+  "V16    9167cb1 舊檔→現行 驗證 通過 等級/裝備保留 ✓ 金幣 84→84 再玩一分鐘 ✓ ｜現行檔→舊版 ✓",
+  "V17    dcdee24 舊檔→現行 驗證 通過 等級/裝備保留 ✓ 金幣 108→108 再玩一分鐘 ✓ ｜現行檔→V17 轉職→現行 ✓ ｜現行檔→舊版 ✓",
+  "V18    e830d08 舊檔→現行 驗證 通過 等級/裝備保留 ✓ 金幣 453→453 再玩一分鐘 ✓ ｜現行檔→舊版 ✓"
+ ],
+ "randomSteps": 40208
+}

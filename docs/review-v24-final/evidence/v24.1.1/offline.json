@@ -1,0 +1,148 @@
+{
+ "files": {
+  "小红书-一打八-发布素材.zip": {
+   "sha256": "ad96d8dfec0d449c2abd359fa9c8a2efe451d1535c2d70c6703759f3440ff7aa",
+   "bytes": 42402925
+  },
+  "赤月斩魂-V24.1.1-一打八.mp4": {
+   "sha256": "76bc1b92149f9692753b148fc910de6cb93d3b45f2a51ef62b76e3130b36e613",
+   "bytes": 41823658
+  },
+  "赤月斩魂-V24.1.1-离线单机.zip": {
+   "sha256": "a26c0af920260829d7dbc1c6e738220721c2767d4c3855a9e46fc5e53b419c05",
+   "bytes": 45715633
+  },
+  "赤月斬魂-790試玩.html": {
+   "sha256": "1fbc43398e05e8c0012555f2e1104cb280cd85fa5af3878811e63fd6520a3bcf",
+   "bytes": 51853596
+  },
+  "赤月斬魂-790試玩.zip": {
+   "sha256": "5380cabf5c63a1c526ce7d6cc6b3b9acde5b151f0c3c9e970d501f007962a3ad",
+   "bytes": 38729306
+  },
+  "赤月斬魂-離線單機.html": {
+   "sha256": "fadad372b62f72d57b50c509a413dd65cf59472da8f1f680a58b7cf58a3dae8b",
+   "bytes": 61068168
+  }
+ },
+ "tests": {
+  "chr-393x659": [
+   "393x659 [ 659, 659, 393 ]",
+   "done hunt 790 0",
+   "done attack 790 0",
+   "done defend 790 0",
+   "done level 791 0",
+   "network 0 errors 0"
+  ],
+  "wk-375x667": [
+   "375x667 [ 667, 667, 375 ]",
+   "done hunt 790 0",
+   "done attack 790 0",
+   "done defend 790 0",
+   "done level 791 0",
+   "network 0 errors 0"
+  ],
+  "chr-852x393": [
+   "852x393 [ 393, 393, 852 ]",
+   "done hunt 790 0",
+   "done defend 790 0",
+   "network 0 errors 0"
+  ],
+  "chr-320x568": [
+   "320x568 [ 568, 568, 320 ]"
+  ],
+  "chr-1280x790": [
+   "1280x790 [ 790, 790, 1280 ]"
+  ],
+  "offline-chr": [
+   "exported [ 1, 1, true, 0, undefined ]",
+   "exported [ 0, 790, true, 6883, 67500321 ]",
+   "network 0 errors 0"
+  ],
+  "offline-wk": [
+   "exported [ 1, 1, true, 0, undefined ]",
+   "exported [ 0, 790, true, 6883, 67500321 ]",
+   "network 0 errors 0"
+  ],
+  "offline-chromium-normal": {
+   "open": 4,
+   "reload": 4,
+   "storageIssues": 0
+  },
+  "offline-chromium-temp": {
+   "open": 3,
+   "reload": 3,
+   "storageIssues": 0
+  },
+  "offline-webkit-normal": {
+   "open": 3,
+   "reload": 3,
+   "storageIssues": 0
+  }
+ },
+ "trailerSource": {
+  "fps": 30,
+  "events": [
+   [
+    187,
+    "message",
+    "背水一戰 · 即將原地再起"
+   ],
+   [
+    212,
+    "edge",
+    "再起 · 滿怒"
+   ],
+   [
+    315,
+    "edge",
+    "完美格擋"
+   ],
+   [
+    315,
+    "edge",
+    "破陣 · 滿怒"
+   ],
+   [
+    426,
+    "edge",
+    "極限閃避"
+   ],
+   [
+    426,
+    "edge",
+    "破陣 · 滿怒"
+   ],
+   [
+    544,
+    "edge",
+    "極限閃避"
+   ],
+   [
+    544,
+    "edge",
+    "破陣 · 滿怒"
+   ],
+   [
+    664,
+    "edge",
+    "完美格擋"
+   ],
+   [
+    664,
+    "edge",
+    "破陣 · 滿怒"
+   ],
+   [
+    665,
+    "edge",
+    "8 連斬"
+   ],
+   [
+    668,
+    "streetEnd",
+    "清場"
+   ]
+  ]
+ }
+}

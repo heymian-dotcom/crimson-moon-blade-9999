@@ -1,0 +1,66 @@
+{
+ "red-xp": {
+  "tests": 3,
+  "failed": 3,
+  "failedCases": [
+   "Lv.790 keeps old progress and can reach 791 and 792 from real field drops",
+   "the six story gates still bank regular XP and never multiply an old balance",
+   "returning through an older client cannot freeze an existing over-180 hero at a stale chapter"
+  ]
+ },
+ "red-pack": {
+  "tests": 7,
+  "failed": 4,
+  "failedCases": [
+   "32 active travellers across every field, while the 24 stealable identities stay compatible",
+   "eight enemies encircle without a target tap, use all three jobs and have at least local boss health",
+   "encirclement has one comeback, no equipment loss, no retaliation on reload and no free gear",
+   "a readied attack has frozen geometry and a last-moment guard breaks the encirclement"
+  ]
+ },
+ "red-war-unit": {
+  "tests": 12,
+  "failed": 2,
+  "failedCases": [
+   "veterans start a 20-v-24 siege, all 43 AI units deploy and four bosses flank the hero on either side",
+   "the classic siege and mass battle keep the original lock, shared daily reward and control rules"
+  ]
+ },
+ "old-xp-red": {
+  "tests": 1,
+  "failed": 1,
+  "failedCases": [
+   "Lv.790 saves survive V18, V18.1 and V24.1 without runaway levels, rounding loss or double credit"
+  ]
+ },
+ "integer-red": {
+  "tests": 1,
+  "failed": 1,
+  "failedCases": [
+   "compact XP is reversible even when the scaled product exceeds safe integer precision"
+  ]
+ },
+ "red-stamp": {
+  "tests": 1,
+  "failed": 1,
+  "failedCases": [
+   "repeated crowd shadows and glows reuse their gradients without changing colour or footprint"
+  ]
+ },
+ "dpr-red": {
+  "tests": 1,
+  "failed": 1,
+  "failedCases": [
+   "only slow high-DPI fights reduce canvas pixels and leaving restores them without moving touch controls"
+  ]
+ },
+ "red-war": {
+  "tests": 15,
+  "failed": 3,
+  "failedCases": [
+   "the two siege sizes, charge, orders and return to the field work via touch controls",
+   "veterans start a 20-v-24 siege, all 43 AI units deploy and four bosses flank the hero on either side",
+   "the classic siege and mass battle keep the original lock, shared daily reward and control rules"
+  ]
+ }
+}

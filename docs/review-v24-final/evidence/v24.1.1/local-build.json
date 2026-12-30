@@ -1,0 +1,24 @@
+{
+ "published": false,
+ "source": "79caf3c98294e1ac9a6418475d8abb8882ccf349",
+ "sourceCommand": "git archive 79caf3c",
+ "install": "npm ci --offline --no-fund --no-audit",
+ "command": "netlify build --offline --context production",
+ "buildTool": "@netlify/build 37.11.4",
+ "functions": [
+  "game-save.mjs",
+  "shadow.mjs"
+ ],
+ "configuration": {
+  "netlify.toml": "5cd133fb81324a1d45fd88322cbb1bf8feb051896813c4eefe41bd9a2ecf619a",
+  ".netlifyignore": "0e8f36889f5ea4cadc8912f5382fa1b046883af4cf370ce7c937211f531d78d4",
+  "netlify/functions/game-save.mjs": "4561c4add295a20091878a14e08242ee9c1e204c4beaeba4c9dfc9ea377c3037",
+  "netlify/functions/shadow.mjs": "bec01a78d40718c801e88974c2ce9b1479288a0f4ee5be53828c2c0f177ad617"
+ },
+ "checked": 82,
+ "matches": 82,
+ "rebuilt": {
+  "赤月斬魂-790試玩.html": "1fbc43398e05e8c0012555f2e1104cb280cd85fa5af3878811e63fd6520a3bcf",
+  "赤月斬魂-離線單機.html": "fadad372b62f72d57b50c509a413dd65cf59472da8f1f680a58b7cf58a3dae8b"
+ }
+}
