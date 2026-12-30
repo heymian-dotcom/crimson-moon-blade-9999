@@ -55,6 +55,33 @@ if(require.main===module)for(let i=0;i<3;i++){
   assert(inputs.some(v=>v.k==='r'&&v.on&&v.f<=idx&&v.f>=idx-4),'burst without a button')
  }
  if(!process.env.OLDER_MOVIE){
+  // The provincial roster must never filter a palace unit out of targeting or drawing.
+  const atWar=log.filter(v=>v.palace?.length)
+  assert.ok(atWar.length>0,'missing garrison')
+  const ids=atWar[0].palace.map(v=>v[0])
+  assert.equal(new Set(ids).size,24)
+  assert.equal(atWar[0].palace.filter(v=>v[1]).length,4)
+  let contact=0,inFrame=0
+  const casualties=new Set(),onScreen=new Set()
+  for(const a of atWar){
+   const [x,y,u,v]=a.camera
+   assert.deepEqual(a.palace.map(v=>v[0]),ids)
+   for(const [uid,leader,life,targetable,here,X,Y,max,hit] of a.palace){
+    assert(here&&(!life||targetable),'palace soldier hidden or invulnerable')
+    if(!life)casualties.add(uid)
+    if(life&&x+X*u>=0&&x+X*u<490&&y+Y*v>=0&&y+Y*v<800){inFrame++;onScreen.add(uid)}
+    if(life<max||hit!=null)contact++
+   }
+  }
+  assert(contact>0&&inFrame>0&&casualties.size>0,'no physical engagement')
+  result.palace={guards:ids.length,leaders:4,seen:onScreen.size,observations:inFrame,fallen:casualties.size}
+  const order=[['stars',1],['break','木門'],['cross','赤沙城郊'],['stars',2],['stars',3],['cross','赤沙市集'],['stars',4],['counter'],['burst'],['stars',5],['stars',6],['stars',7],['war'],['break','皇城門'],['flag'],['emperor'],['crown'],['loot','first-crown'],['cross','赤沙市集']]
+  let pos=0
+  for(const e of events){
+   const [type,detail]=order[pos]||[]
+   if(e.type===type&&(detail==null||detail===(e.stars??e.name??e.to??e.id)))pos++
+  }
+  assert.equal(pos,order.length,'missing action '+JSON.stringify(order[pos]))
   const crown=events.find(e=>e.type==='crown')
   assert(events.some(e=>e.type==='loot'&&e.id==='first-crown'&&e.time>=crown.time))
   assert(log.some(v=>v.stars===3&&v.position.x>0&&v.input[2]))

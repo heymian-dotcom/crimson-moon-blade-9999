@@ -44,6 +44,7 @@ fs.mkdirSync(dir,{recursive:true})
    return {time:G.clock,player:'job'+S.job,position:{...h},area:w.place(),seed:G.land.seed,menu,fail:faults,
     camera:[P.x,P.y,P.u,P.v],input:[G.joy.x,G.joy.y,G.press],hp:G.hp,max:G.max,cds:G.cds,rage:G.rage,
     stars:d.stars,alive:w.army.length,visible:w.visibleCount,generals:w.army.filter(v=>v.rank>=0).map(v=>[v.uid,v.rank,v.name]),level:S.level,power:G.rating,atk:G.atk,invul:G.invul,gear:S.equipped.map(v=>v?.uid),pursuers:w.army.map(v=>v.uid),kills:d.total,best:d.best,
+    palace:w.civilians.filter(v=>v.battle).map(v=>[v.uid,v.captain,v.life,w.targetable(v),w.here(v),v.x,v.y,v.max,v.engaged]),
     flag:d.war?.flag,king:[m.x,m.y,m.life],seal:d.seal,crowned:d.crowned,cuffs:d.cuffs,held:d.war?.hold,
     counters:d.counters,tell:w.tell?.left,loot:G.pickups.map(o=>[o.event,o.x,o.y]),tide:!!tideGame,events:w.events.filter(e=>e.seq>last)}
   },{dt:1000/rate,last})

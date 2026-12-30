@@ -192,7 +192,7 @@ class Roads{
   c.front={n:g.s.n,region:g.region,remaining:6+g.region*2}
   for(let i=0;i<c.front.remaining;i++){
    const a=this.closest(radialPoint(g.land.gate,i*2.4,i?3:1.5))
-   const m=this.citizen(a.x,a.y,i?p.name+'衛':p.name+'守將','garrison',i?86000+g.region*22500:960000+g.region*310000,(g.region+i)%9)
+   const m=this.citizen(a.x,a.y,i?p.name+'衛':p.name+'守將','provinceGuard',i?86000+g.region*22500:960000+g.region*310000,(g.region+i)%9)
    m.hostile=true;m.province=g.region;m.captain=!i;m.armour=i?g.region%3:6
    m.speed=2.4+g.region*.3
   }
@@ -212,7 +212,7 @@ class Roads{
  }
  endChallenge(){
   if(!this.d.city.front)return
-  this.civilians=this.civilians.filter(m=>m.role!=='garrison')
+  this.civilians=this.civilians.filter(m=>m.role!=='provinceGuard')
   this.d.city.front=null
   if(!this.d.stars&&!this.d.war)this.d.red=false
  }
@@ -369,7 +369,7 @@ class Roads{
    if(m.role==='rival'||m.role==='peer')d.rival.hates++
    if(m.role==='nemesis'){d.rival.hates=0;g.social.log('霜月伏誅 · 恩怨清算')}
   }
-  if(m.role==='garrison'&&d.city.front){
+  if(m.role==='provinceGuard'&&d.city.front){
    m.recover=null;d.city.front.remaining--
    if(!d.city.front.remaining)this.say('守軍投降 · 回城門按 H 受降')
   }
@@ -722,7 +722,7 @@ class Roads{
    if(solid&&!g.land.pass(o.x,o.y))Object.assign(o,this.closest(o))
   }
   shift(g.hero,true);shift(g.beast,true);if(g.beast)g.beast.path=[]
-  for(const o of [...this.civilians.filter(m=>m.role!=='garrison'&&m.hostile&&dist(m,old)<8),...this.army,...this.shots,...this.fx,...this.friends,this.tell,d.last,g.ember,g.departure,g.divine.pool])shift(o,o?.world)
+  for(const o of [...this.civilians.filter(m=>m.role!=='provinceGuard'&&m.hostile&&dist(m,old)<8),...this.army,...this.shots,...this.fx,...this.friends,this.tell,d.last,g.ember,g.departure,g.divine.pool])shift(o,o?.world)
   for(const w of g.walls)for(const p of w.segments)shift(p)
   for(const z of g.zones){shift(z);shift(z.from);shift(z.to)}
   for(const m of from.social.list)if(m.side===1){
@@ -809,7 +809,7 @@ class Roads{
   this.say((n?'★'.repeat(n)+' ':'')+Pursuit.names[n]+' · '+d.why)
  }
  here(m){
-  return m.role!=='garrison'||!this.g.s.raid&&!this.g.expedition&&this.d.city.front?.n===this.g.s.n
+  return m.role!=='provinceGuard'||!this.g.s.raid&&!this.g.expedition&&this.d.city.front?.n===this.g.s.n
  }
  targetable(m){return m&&this.here(m)&&!m.dead&&!m.friend&&(m.hostile||m===this.mark)}
  near(p,r){
@@ -885,7 +885,7 @@ class Roads{
   m.life=0;m.dead=true
   if(m.home)m.recover=d.seconds+45
   this.fallen(m,ally)
-  if(ally||m.role==='garrison')return
+  if(ally||m.role==='provinceGuard')return
   d.total++;d.lifeKills++;d.chain++;d.chainLeft=8;d.best=Math.max(d.best,d.chain)
   if(d.chain===10000)d.invincible=true
   const index=Pursuit.bonus.indexOf(d.chain)
@@ -1151,7 +1151,7 @@ class Roads{
   }
   this.grudge(dt);this.battle(dt);this.burst(dt);this.allyStep(dt)
   for(const v of this.civilians){
-   if(v.role==='garrison'){
+   if(v.role==='provinceGuard'){
     if(!v.dead&&d.city.front?.n===g.s.n&&!g.s.raid&&!g.expedition&&dist(h,v)<12)this.unit(v,dt,h)
     continue
    }

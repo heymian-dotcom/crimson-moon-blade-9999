@@ -245,7 +245,7 @@ test('a conquered province has an independent garrison, first oath, taxation, re
   const jade=g.s.jade
   const conquer=()=>{
    w.serviceAt();assert.equal(c.front.region,region)
-   const troops=w.civilians.filter(m=>m.role==='garrison')
+   const troops=w.civilians.filter(m=>m.role==='provinceGuard')
    assert.equal(troops.length,6+region*2);w.serviceAt()
    assert.equal(c.regions.length,0)
    for(const v of troops)w.hit(v,1e8)
@@ -283,5 +283,34 @@ test('each side projects its neighbour on the same plane, including the first fr
   const back=w.exits.find(a=>a.n===16),tile=w.pendingTiles.get(back),inverse=w.offset(back,tile)
   assert.equal(tile,old)
   assert.equal(offset.x+inverse.x,0);assert.equal(offset.y+inverse.y,0)
+ }
+})
+test('24 palace guards and four captains remain visible, hostile and physically vulnerable during attack and defence',()=>{
+ for(const defend of [false,true]){
+  const g=market(),w=g.roads,d=w.d
+  d.red=true;d.crowned=defend
+  w.startWar(defend)
+  if(!defend)w.command()
+  const guard=w.civilians.filter(m=>m.battle)
+  assert.equal(new Set(guard.map(v=>v.uid)).size,24)
+  assert.equal(guard.filter(m=>m.captain).length,4)
+  assert.equal(w.friends.filter(m=>m.battle).length,19)
+  for(const m of guard){
+   assert.equal(m.role,'garrison')
+   assert.ok(w.here(m)&&w.targetable(m)&&w.near(m,.1).includes(m))
+  }
+  Object.assign(g.hero,{x:-15,y:defend?29:22})
+  g.press=true
+  for(let i=0;i<100&&!guard.some(m=>m.dead);i++)g.update(.05)
+  assert(guard.some(m=>m.dead))
+  assert(guard.every(m=>m.life<m.max||!m.dead))
+  if(defend){
+   for(let i=0;i<240&&d.war;i++){
+    const m=guard.find(v=>!v.dead)
+    if(m){g.joy.x=Math.sign(m.x-g.hero.x);g.joy.y=Math.sign(m.y-g.hero.y)}
+    g.update(.05)
+   }
+   assert.ok(!d.war&&d.crowned&&d.why==='守城成功')
+  }
  }
 })
