@@ -324,6 +324,12 @@ function hud(dt){
   }
   if(d.wound&&d.stars)el('health',fmt(G.hp)+' / '+fmt(G.max)+' · 傷')
   if(R.goal())el('task',R.goal()+' · '+d.total+'斬')
+  if(d.crowned&&d.city.front&&!R.siege){
+   const f=R.front||d.city.front
+   el('dailyNotice',f.column.length?['圍攻','斬將','結盾'][f.order]:'分兵')
+   $('dailyDoor').querySelector('span').firstChild.textContent='軍令'
+   if(!verb)el('subtitle',d.city.provinces.map((p,i)=>d.city.fronts[i]?.remaining??(d.city.regions.includes(i)?'旗':'–')).join(' · '))
+  }
   if(d.stars===6&&!R.siege){
    el('dailyNotice',d.rallied?'援兵已到':'同會來援')
    $('dailyDoor').querySelector('span').firstChild.textContent='呼援'
@@ -339,7 +345,7 @@ function hud(dt){
    $('auto').lastElementChild.textContent='投降'
   }
  }
- if(!R?.siege&&R?.d.stars!==6){
+ if(!R?.siege&&R?.d.stars!==6&&!R?.d.city.front){
   $('dailyDoor').querySelector('span').firstChild.textContent='異境獵場'
   $('fieldDoor').querySelector('span').firstChild.textContent='野外爭王'
  }
@@ -637,6 +643,7 @@ function action(op){
  if(G.roads?.active&&['redTide','redHunt','redStart','siege','ringBegin'].includes(k))return toast('先甩開追兵')
  if(!menu&&k==='mission'&&G.roads?.city&&G.roads.serviceName())return G.roads.serviceAt()
  if(G.roads?.d.crowned&&!menu&&k==='mission'&&dist(G.hero,G.roads.city?G.roads.throne:G.land.gate)<2.6)return G.roads.serviceAt()
+ if(!menu&&!G.contest&&k==='daily'&&G.roads?.d.crowned&&G.roads.d.city.front)return G.roads.command()
  if(G.roads?.active&&!menu&&!G.contest){
   if((G.roads.siege||G.roads.d.stars===6)&&k==='daily')return G.roads.command()
   if(G.roads.siege&&k==='fieldHall')return G.roads.stone()
@@ -938,7 +945,7 @@ window.addEventListener('keydown',e=>{
  if(k==='z'&&G.roads){
   const R=G.roads
   if(R.d.red)R.sheath()
-  else R.draw(G.nearest([...R.civilians,...R.army,...G.social.list],G.hero,m=>!m.dead&&(!m.player||G.social.street.hostile(m))))
+  else R.draw(G.nearest([...R.civilians,...R.army,...G.social.list],G.hero,m=>R.here(m)&&!m.dead&&(!m.player||G.social.street.hostile(m))))
  }
  if(k==='x'&&G.roads?.d.stars)G.roads.capture()
  if(k==='v')castDivine()

@@ -48,3 +48,55 @@ test('captured at a distant field, dungeon or outland, the party walks to jail w
   w.escape();assert(w.d.red&&w.d.stars)
  }
 })
+test('six independent fronts keep fighting through save, army orders, personal annexation and a palace defence',()=>{
+ let g=create(),w=g.roads
+ for(let i=0;i<6;i++)g.s.quests['f'+i*6]={...E.newQuest(),wins:1}
+ g.q.wins=1
+ Object.assign(g.hero,w.drum);w.d.crowned=true;w.d.owner='義軍';w.serviceAt()
+ assert.equal(w.theatres.length,6)
+ assert.equal(new Set(w.theatres.flatMap(f=>f.column.map(v=>v.uid))).size,30)
+ tick(g,180)
+ const state=()=>w.theatres.map(a=>[a.remaining,a.column.map(v=>[v.uid,v.life]),a.age])
+ const before=state()
+ for(let i=0;i<6;i++)assert(before[i][0]<6+2*i||before[i][1].length<5)
+ g=reopen(g);w=g.roads;assert.deepEqual(state(),before)
+ w.command();assert(w.theatres.every(a=>a.order===1))
+ w.d.nextRaid=w.d.seconds;tick(g,20)
+ assert(w.siege.defend);assert.equal(w.theatres.length,6)
+ assert(w.theatres.every(a=>a.age>before[0][2]))
+ assert.equal(w.civilians.filter(v=>v.battle).length,24)
+ const f=w.front
+ Object.assign(g.hero,g.land.gate)
+ const jade=g.s.jade
+ for(const m of w.civilians.filter(m=>m.role==='provinceGuard')){
+  if(m.province===0)w.hit(m,1e9)
+  else assert(!w.targetable(m))
+ }
+ assert.equal(f.remaining,0)
+ w.serviceAt();assert.equal(g.s.jade,jade+80);assert.equal(w.theatres.length,5)
+ assert(w.d.city.regions.includes(0));assert(w.siege.defend)
+ w.serviceAt();assert.equal(g.s.jade,jade+80)
+})
+test('citizens remember services, repay favours, appoint actual deputies and form coalitions',()=>{
+ const g=create(),w=g.roads,d=w.d
+ const resident=r=>w.civilians.find(v=>v.role===r)
+ const inn=resident('inn')
+ Object.assign(g.hero,inn.home);g.s.gold+=100;w.serviceAt(inn)
+ assert.equal(inn.bond.debt,22)
+ w.draw(resident('rival'));tick(g)
+ assert(w.events.some(e=>e.type==='repay'))
+ const m=resident('merchant')
+ w.draw(m);w.hit(m,1e8)
+ tick(g,65)
+ const deputy=w.civilians.find(v=>v.subFor===m.uid)
+ assert(deputy&&!deputy.dead&&deputy.role===m.role)
+ assert(m.bond.trust<0)
+ for(const v of [resident('officer'),resident('dice')])w.remember(v,-40,'遇襲')
+ w.star(3);tick(g,15)
+ assert(d.city.alliance.length>=2);assert(w.civilians.some(v=>v.name.includes('討伐使')))
+ const x=reopen(g)
+ assert.deepEqual(x.roads.d.city.alliance,d.city.alliance)
+ assert.equal(x.roads.civilians.find(v=>v.uid===m.uid).bond.trust,m.bond.trust)
+ w.star(0);w.fill();d.seconds+=47;tick(g,14)
+ assert(!m.dead&&!w.civilians.some(v=>v.subFor===m.uid))
+})

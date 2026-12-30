@@ -174,6 +174,13 @@ const RoadPaint={
   for(let m of R.army)if(m.rank<0)draw(m)
   for(let m of R.army)if(m.rank>=0)draw(m)
   for(let m of R.friends)draw(m)
+  const f=R.front
+  if(f)for(const m of f.column)draw(m)
+  if(d.crowned&&!R.city&&!g.s.raid&&!g.expedition&&(f||d.city.regions.includes(g.region))){
+   const a=p.screen(g.land.gate)
+   p.img(f?.remaining?'fort6':'fort7',a.x,a.y,u*2)
+   p.label(f?'守 '+f.remaining+' · 我 '+f.column.length:d.owner,a.x,a.y-u*2.2,'#ffe3a0',font,true)
+  }
   for(let m of R.civilians)if(R.here(m))draw(m)
   if(d.cuffs&&d.escort){
    const a=p.screen(g.hero)
