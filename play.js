@@ -213,10 +213,25 @@ function preload(initial=false){
  if(!ok)setTimeout(()=>loadAsset(n),1650)
  }))
 }
+// 在高密度螢幕連續一段戰鬥低於 28 fps 才減少畫布像素。
+// 每場只切換一次，介面及觸控仍用原本 CSS 尺寸。離場恢復原解像度。
+function crowdResolution(dt){
+ if(!G.social.squad){
+  if(P.crowd?.reduced){P.crowd=null;fit()}
+  else P.crowd=null
+  return
+ }
+ if(devicePixelRatio<=1.6||P.crowd?.reduced)return
+ const sample=P.crowd??={frames:0,time:0}
+ sample.frames++;sample.time+=dt
+ if(sample.time<1.25)return
+ if(sample.frames/sample.time<28){sample.reduced=true;fit()}
+ else P.crowd=null
+}
 function fit(){
  let {clientWidth:w,clientHeight:h}=$('play')
  if(!w||!h)return
- let scale=Math.min(devicePixelRatio||1,2,Math.sqrt(3100000/(w*h)))
+ let scale=Math.min(devicePixelRatio||1,P.crowd?.reduced?1.6:2,Math.sqrt(3100000/(w*h)))
  const canvas=$('game'),width=Math.round(w*scale),height=Math.round(h*scale)
  // A visual-only zoom must not reset the world or reframe a boss fight.
  if(P.w===w&&P.h===h&&canvas.width===width&&canvas.height===height)return
@@ -923,6 +938,7 @@ function step(now){
  }
  G.frameStep(left,()=>!!menu)
  if(chargeDrag?.at)$('hit').dataset.left=performance.now()-chargeDrag.at>=850?'滿':'蓄'
+ crowdResolution(dt)
  P.draw(dt);uiWait+=dt
  if(uiWait>=.1){hud(uiWait);uiWait=0}
  if((elapsed+=dt)>5){elapsed=0;save()}

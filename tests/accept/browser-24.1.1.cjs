@@ -65,3 +65,70 @@ test('the two siege sizes, charge, orders and return to the field work via touch
  await p.waitForFunction(()=>!G.social.war)
  assert.deepEqual(await p.evaluate(()=>[S.n,S.company.loot.length,G.social.list.length,Rescue.log.length]),[35,0,24,0])
 })
+test('repeated crowd shadows and glows reuse their gradients without changing colour or footprint',async t=>{
+ const p=await veteran(t)
+ const result=await p.evaluate(()=>{
+  const make=()=>{
+   const a=document.createElement('canvas')
+   a.width=320;a.height=150
+   const c=a.getContext('2d')
+   c.fillStyle='#412739';c.fillRect(0,0,320,150)
+   return c
+  }
+  const actual=make(),reference=make(),renderer=new Painter(G,actual,art)
+  const proto=CanvasRenderingContext2D.prototype,create=proto.createRadialGradient
+  let count=0
+  try{
+   proto.createRadialGradient=function(...a){count++;return create.apply(this,a)}
+   for(let i=0;i<50;i++){
+    renderer.shadow(72,75,65)
+    renderer.light(240,75,60,'#ff4812')
+    if(i<49){actual.fillStyle='#412739';actual.fillRect(0,0,320,150)}
+   }
+  }finally{proto.createRadialGradient=create}
+  const c=reference
+  c.save();c.translate(72,75);c.scale(1,.33)
+  const sh=c.createRadialGradient(0,0,0,0,0,65)
+  sh.addColorStop(0,'#060309d9');sh.addColorStop(.66,'#05040976');sh.addColorStop(1,'#09071100')
+  c.fillStyle=sh;c.beginPath();c.arc(0,0,65,0,2*Math.PI);c.fill();c.restore()
+  c.globalCompositeOperation='lighter'
+  const glow=c.createRadialGradient(240,75,0,240,75,60)
+  glow.addColorStop(0,'#ff481274');glow.addColorStop(1,'#ff481200')
+  c.fillStyle=glow;c.fillRect(180,15,120,120)
+  const from=c.getImageData(0,0,320,150).data,to=actual.getImageData(0,0,320,150).data
+  let error=0,max=0
+  for(let i=0;i<from.length;i++){
+   const d=Math.abs(from[i]-to[i]);error+=d;max=Math.max(max,d)
+  }
+  return {count,mean:error/from.length,max,composite:actual.globalCompositeOperation}
+ })
+ assert.ok(result.count<=2,JSON.stringify(result))
+ assert.ok(result.mean<1&&result.max<12,JSON.stringify(result))
+ assert.equal(result.composite,'source-over')
+})
+test('only slow high-DPI fights reduce canvas pixels and leaving restores them without moving touch controls',async t=>{
+ const p=await veteran(t,{dsf:2})
+ const out=await p.evaluate(()=>{
+  const r=G.social.street,canvas=$('game'),record=()=>{
+   const {x,y,width,height}=$('hit').getBoundingClientRect()
+   const h=P.screen(G.hero),at=P.world(h.x,h.y)
+   return {pixels:canvas.width,css:canvas.clientWidth,controls:[x,y,width,height],world:[P.w,P.h,P.u,P.v],offset:dist(at,G.hero)}
+  }
+  const initial=record()
+  r.surround()
+  for(let i=0;i<85;i++)step(last+16.7)
+  const fast=record()
+  for(let i=0;i<44;i++)step(last+50)
+  const slow=record()
+  r.end('退戰');step(last+16)
+  return {initial,fast,slow,exit:record(),errors:Rescue.log}
+ })
+ assert.deepEqual(out.errors,[])
+ assert.equal(out.fast.pixels,2*out.initial.css)
+ assert.equal(out.slow.pixels,Math.round(1.6*out.initial.css))
+ assert.equal(out.slow.css,out.initial.css)
+ assert.deepEqual(out.fast.controls,out.slow.controls)
+ assert.deepEqual(out.fast.world,out.slow.world)
+ assert.ok(out.slow.offset<.01)
+ assert.equal(out.exit.pixels,out.initial.pixels)
+})

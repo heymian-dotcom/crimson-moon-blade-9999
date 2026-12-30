@@ -254,16 +254,31 @@ class Painter{
  c.drawImage(img,a*scale,b*scale,r*scale,h*scale,-size*.5,-height*.968,size,height)
  c.restore()
  }
- shadow(x,y,w){
- const c=this.c;c.save();c.translate(x,y);c.scale(1,.33)
- let g=c.createRadialGradient(0,0,0,0,0,w);g.addColorStop(0,'#060309d9');g.addColorStop(.66,'#05040976');g.addColorStop(1,'#09071100')
- this.ellipse(0,0,w,w,g);c.restore()
+ // 每個顏色只畫一次，陰影同光暈共用。上限 24 張，連透明邊約 1.5 MiB。
+ radial(x,y,w,h,col){
+  const c=this.c,cache=this.glows??=new Map()
+  let tile=cache.get(col)
+  if(!tile){
+   let back
+   if(cache.size<24&&typeof document!=='undefined'&&document.createElement){
+    tile=document.createElement('canvas');tile.width=tile.height=128
+    back=tile.getContext('2d')
+   }
+   const p=back||c
+   if(!back){p.save();p.translate(x,y);p.scale(w/63,h/63);p.translate(-64,-64)}
+   const a=p.createRadialGradient(64,64,0,64,64,63)
+   if(col){a.addColorStop(0,col+'74');a.addColorStop(1,col+'00')}
+   else{a.addColorStop(0,'#060309d9');a.addColorStop(.66,'#05040976');a.addColorStop(1,'#09071100')}
+   p.fillStyle=a;p.fillRect(1,1,126,126)
+   if(!back){p.restore();return}
+   cache.set(col,tile)
+  }
+  c.drawImage(tile,1,1,126,126,x-w,y-h,2*w,2*h)
  }
+ shadow(x,y,w){this.radial(x,y,w,w*.33,null)}
  light(x,y,r,col){
- const c=this.c;c.save();c.globalCompositeOperation='lighter'
- let grad=c.createRadialGradient(x,y,0,x,y,r)
- grad.addColorStop(0,col+'74');grad.addColorStop(1,col+'00')
- c.fillStyle=grad;c.fillRect(x-r,y-r,2*r,2*r);c.restore()
+  const c=this.c;c.save();c.globalCompositeOperation='lighter'
+  this.radial(x,y,r,r,col);c.restore()
  }
  landscape(){
  const {c,g,u,v,w,h,x,y}=this,L=g.land
