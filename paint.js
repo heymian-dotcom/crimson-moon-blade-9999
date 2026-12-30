@@ -14,9 +14,9 @@ class Painter{
  resize(w,h){
  this.w=w;this.h=h
  this.inHunt=!!this.g.contest
- this.inMelee=!!this.g.social.squad
+ this.inMelee=!!(this.g.social.squad||this.g.roads?.d.stars)
  this.tileStamp=null
- this.u=this.inHunt||this.inMelee?Math.min(w/11.2,h/13.8,99):Math.min(w/8.3,h/10.4,111);this.v=this.u*.77
+ this.u=this.g.roads?.d.stars?Math.min(w/14,h/16,70):this.inHunt||this.inMelee?Math.min(w/11.2,h/13.8,99):Math.min(w/8.3,h/10.4,111);this.v=this.u*.77
  this.font=clamp(this.u*.25,12,19)
  this.center()
  }
@@ -92,7 +92,7 @@ class Painter{
   add(z.target,'word',.78,{text:z.kind,col,big:true,dx:.35,y:z.target.y-1})
   if(!this.strikes.calm){
    this.shake=Math.max(this.shake,z.strong?5:2.8)
-   if(z.strong||z.block)this.pauseHit=(this.pauseHit||0)+g.freeze(z.block?.09:.06)
+   if(!g.roads?.active&&(z.strong||z.block))this.pauseHit=(this.pauseHit||0)+g.freeze(z.block?.09:.06)
   }
   break}
  case 'rivalArt':
@@ -203,7 +203,7 @@ class Painter{
  for(let i=0;i<count;i++)add(h,'slash',.26+i*.042,{side,a:k==='cut'?i*.32:i*6.283/count,flip:(this.g.combo+i)%2,ult:k==='ultimate',echo:k==='cut'&&i>0})
  break}
  case 'damage':{
- if(z.crit&&!g.auto&&!this.strikes.calm)this.pauseHit=(this.pauseHit||0)+g.freeze(.035)
+ if(z.crit&&!g.roads?.active&&!g.auto&&!this.strikes.calm)this.pauseHit=(this.pauseHit||0)+g.freeze(.035)
  if(z.m.dead||z.m.life<=0)add(z.m,'fall',.39,{body:z.m,sprite:z.m.sprite||'m'+z.m.id,dir:z.m.x>h.x?1:-1,variant:z.m.uid%4})
  const crowd=!!(z.m.hunter||g.social.war?.large)
  const prev=!z.instant&&fx.find(f=>f.mode==='word'&&f.uid===z.m.uid&&f.hits&&f.age<(crowd?.32:.18))
@@ -520,11 +520,11 @@ class Painter{
  }
  }
  draw(dt){
- if(this.inHunt!==!!this.g.contest||this.inMelee!==!!this.g.social.squad)this.resize(this.w,this.h)
+ if(this.inHunt!==!!this.g.contest||this.inMelee!==!!(this.g.social.squad||this.g.roads?.d.stars))this.resize(this.w,this.h)
  let {c,g,w,h,u,v,font}=this,hero=g.hero,L=g.land,t=g.clock
  this.center(dt);c.save()
  if(this.shake>0){c.translate((rnd()-.5)*this.shake,(rnd()-.5)*this.shake);this.shake=Math.max(0,this.shake-40*dt)}
- this.ground();if(g.realm)Realm.paint(this);DivineFX.terrain(this);this.strikes.floor(dt);this.magic();this.paintFX(dt,true)
+ this.ground();if(g.roads?.visible)RoadPaint.draw(this);if(g.realm)Realm.paint(this);DivineFX.terrain(this);this.strikes.floor(dt);this.magic();this.paintFX(dt,true)
  if(g.contest)fieldGround(this,g.contest)
  if(!g.social.war&&!g.social.duel&&(g.contest||g.roamer||g.campKing))guildGround(this)
  const list=[],names=[],war=g.social.war,duel=g.social.duel
@@ -725,8 +725,9 @@ class Painter{
  }
  this.paintFX(dt,false)
  if(g.contest)fieldPrizes(this,g.contest,mobTags)
- this.compass()
+ if(!g.roads?.visible)this.compass()
  Scenery.weather(this)
+ if(g.roads?.visible)RoadPaint.front(this)
  const squad=g.social.squad,wind=duel?.tell||squad?.tell
  if(wind||duel?.open>0||squad?.open>0){
   const x=this.w/2,y=this.h*(this.w<this.h?.318:.22),k=wind?wind.left/wind.total:squad?squad.open/2:duel.open/1.28
@@ -1000,6 +1001,7 @@ class Painter{
  dot(g.social.waypoint,10,'#fff299')
  }
  if(g.goTo)dot(g.goTo,6,'white')
+ if(g.roads?.enabled)for(const a of g.roads.landmarks)dot(a,5,'#ffdf68')
  dot(g.hero,small?10:8,'#5dfbff')
  if(!small)this.projection={unit,ox,oy}
  }

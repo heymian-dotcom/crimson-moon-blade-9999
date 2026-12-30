@@ -255,8 +255,9 @@ class Terrain{
  }
  this.queue=new Int32Array(N*M);this.prev=new Int32Array(N*M)
  }
- pass(x,y){x=Math.round(x);y=Math.round(y);return x>=0&&y>=0&&x<this.w&&y<this.h&&!this.grid[x+y*this.w]}
+ pass(x,y){x=Math.round(x);y=Math.round(y);if(x<0&&this.road)return this.road.pass(x,y);return x>=0&&y>=0&&x<this.w&&y<this.h&&!this.grid[x+y*this.w]}
  closest(p){
+ if(this.road&&p.x<0)return this.road.closest(p)
  let x=clamp(Math.round(p.x),1,this.w-2),y=clamp(Math.round(p.y),1,this.h-2)
  if(this.pass(x,y))return point(x,y)
  let best=Infinity,o
@@ -269,6 +270,7 @@ class Terrain{
  return true
  }
  path(a,b){
+ if(this.road&&(a.x<0||b.x<0))return this.road.path(a,b)
  let end=this.closest(b)
  if(dist(a,end)<1.1&&this.clear(a,end))return [end]
  let w=this.w,src=Math.round(a.x)+w*Math.round(a.y),dst=end.x+end.y*w
@@ -377,7 +379,7 @@ class DivineLoadout{
   return !m.boss||(!m.throne&&!g.auto&&g.clock<=g.manualUntil)||(m.wild?g.sweepWild:g.sweepBoss)
  }
  nearby(h,r){
-  return this.g.mobs.filter(v=>this.valid(v)&&dist(v,h)<=r&&this.g.land.clear(h,v))
+  return this.g.targets().filter(v=>this.valid(v)&&dist(v,h)<=r&&this.g.land.clear(h,v))
  }
  cast(auto=false){
   const g=this.g,p=this.active,h=g.hero
@@ -570,6 +572,7 @@ class Adventure{
  state.wild??={};recoverBestiary(state);state.relic??=-1;state.revivedAt??=-200
  this.resetEdge();this.auto=0;this.joy=point(0,0);this.press=false;this.face=1;this.rest=0;this.direction=0
  this.enter(state.n,state.raid,state.hard,true)
+ if(typeof Roads!=="undefined"&&this.land)this.roads=new Roads(this)
  }
  quest(n=this.s.n,d=this.s.raid,h=this.s.hard){return this.s.quests[qKey(n,d,h)]??newQuest()}
  get kingReady(){return awaitsKing(this.s.n,this.s.raid,this.s.hard,this.q)}
@@ -585,7 +588,7 @@ class Adventure{
  return n%6===0||!!this.quest(n-1,d,false).wins||!!this.quest(n,d,false).wins||(d&&!!this.quest(n,false,false).wins)
  }
  enter(n,d=false,h=false,restore=false){
- if(this.contest||this.social?.street?.battle)return false
+ if(this.contest||this.social?.street?.battle||this.roads?.active)return false
  const s=this.s;if(!this.open(n,d,h))return false
  if(this.pickups)for(let o of this.pickups)this.collect(o)
  if(!restore&&s.journey?.depth&&typeof Realm!=='undefined')Realm.extract(this,true)
@@ -599,7 +602,7 @@ class Adventure{
  this.tier=tier(n,d,h);this.title=areaName(n,d)
  this.steps=d?9:7
  this.build(restore)
- if(restore&&s.pendingDrops?.length){for(let o of s.pendingDrops)this.collect(o)}
+ if(restore&&!s.roads?.state&&s.pendingDrops?.length){for(let o of s.pendingDrops)this.collect(o)}
  s.pendingDrops=[]
  return true
  }
@@ -652,6 +655,7 @@ class Adventure{
  if(this.expedition){this.type=9;this.quota=1;this.leader=null;this.nodes=[]}
  else this.assign()
  this.social=new Fellowship(this)
+ this.roads?.connect()
  if(q.count>=this.quota&&!q.done)this.wait=.9
  if(!this.expedition)this.emit('enter')
  }
@@ -924,6 +928,7 @@ class Adventure{
  }
  this.emit('summon',this.beast)
  }
+ targets(){return this.roads?.d.red?this.mobs.concat(this.roads.near(this.hero,12)):this.mobs}
  classTick(dt){
  const h=this.hero,j=this.s.job
  if(j===1){
@@ -931,7 +936,7 @@ class Adventure{
  w.ttl-=dt;w.pulse-=dt
  if(w.pulse<=0){
  w.pulse+=.5
- for(let m of [...this.mobs])if(!m.dead&&w.segments.some(a=>dist(a,m)<w.radius&&this.land.clear(a,m)))this.hit(m,Math.round(w.damage*this.divine.skillBonus),false)
+ for(let m of [...this.targets()])if(!m.dead&&w.segments.some(a=>dist(a,m)<w.radius&&this.land.clear(a,m)))this.hit(m,Math.round(w.damage*this.divine.skillBonus),false)
  }
  }
  this.walls=this.walls.filter(a=>a.ttl>0)
@@ -946,7 +951,7 @@ class Adventure{
  b.cd-=dt;b.fury=Math.max(0,b.fury-dt);b.hit=Math.max(0,b.hit-dt);b.timer-=dt
  if(dist(b,h)>9){Object.assign(b,point(h.x,h.y));b.path=[];b.timer=0}
  let target=this.target
- if(!target||target.dead||dist(target,h)>6.75)target=this.nearest(this.mobs,b,m=>!m.dead&&dist(m,h)<5&&this.land.clear(h,m))
+ if(!target||target.dead||dist(target,h)>6.75)target=this.nearest(this.targets(),b,m=>!m.dead&&dist(m,h)<5&&this.land.clear(h,m))
  let dest=target||h,d=dist(b,dest),clear=this.land.clear(b,dest)
  b.run=false
  if(Math.abs(dest.x-b.x)>.05)b.face=Math.sign(dest.x-b.x)
@@ -963,7 +968,7 @@ class Adventure{
  let aoe=b.swings%(stage>=2?2:3)===0||b.fury>0||stage===4
  const power=(aoe?12200:9650)+this.mods[3]*840
  this.emit('beastHit',{b,target,aoe,stage})
- for(let m of [...this.mobs]){
+ for(let m of [...this.targets()]){
  if(m.dead||m!==target&&(!aoe||dist(target,m)>beastRadius(stage)||!this.land.clear(target,m)))continue
  const resist=m.overlord&&this.expedition?.depth>=3 ? .67 : 1
  if(b.venom>this.clock){m.poison=6;m.dot=.5}
@@ -974,6 +979,11 @@ class Adventure{
  }
  aim(){
  let m=this.target
+ if(this.roads?.d.red&&!this.auto){
+  const enemy=this.nearest(this.roads.near(this.hero,this.job.range),this.hero,v=>this.land.clear(this.hero,v))
+  if(enemy)return enemy
+ }
+ if(m?.world)m=null
  const squad=this.social.street?.battle?.squad
  if(squad&&(!m?.hunter||m.dead||dist(this.hero,m)>this.job.range||!this.land.clear(this.hero,m))){
   const v=this.nearest(squad.members,this.hero,a=>!a.dead&&dist(this.hero,a)<this.job.range&&this.land.clear(a,this.hero))
@@ -999,7 +1009,7 @@ class Adventure{
  this.cancelNav();this.moving=this.move(h,this.joy.x,this.joy.y,spd)
  this.direction=this.joy.y;this.face=h.face||1
  }else{
- if(this.press&&!this.chasing&&!this.aim())this.chasing=this.nearest(this.mobs,h,a=>!a.dead)
+ if(this.press&&!this.roads?.d.red&&!this.chasing&&!this.aim())this.chasing=this.nearest(this.mobs,h,a=>!a.dead)
  if(this.auto&&this.contest){
  if(!this.contest.canAuto){this.cancel();return}
  if(!this.contest.boss.dead)m=this.contest.boss
@@ -1054,7 +1064,7 @@ class Adventure{
   this.automate(victim)
   if(this.auto&&victim&&!victim.dead&&!this.social.duel)this.divine.cast(true)
  }
- if(victim&&!victim.dead&&!this.cds[0]){
+ if((victim&&!victim.dead||this.roads?.d.red&&this.press)&&!this.cds[0]){
   const manualRing=this.social.duel?.round
   if(this.press&&!this.auto)this.manualAttack()
   this.skill(0,null,this.press)
@@ -1093,7 +1103,7 @@ class Adventure{
  manual=manual&&!this.auto
  if(i===3&&this.rage<100){this.emit('message','怒氣儲滿先可以施放'+this.job.skills[3]);return}
  let m=this.aim()
- if(i===0&&!m&&!this.joy.x&&!this.joy.y){
+ if(i===0&&!m&&!this.roads?.d.red&&!this.joy.x&&!this.joy.y){
  this.chasing=this.nearest(this.mobs,h,a=>!a.dead)
  if(this.chasing){this.target=this.chasing;return}
  this.cds[0]=.32;this.strike=.22;this.emit(j?'miss':'cut',h);return
@@ -1113,6 +1123,10 @@ class Adventure{
  if(i!==0||m)this.train(i)
  let mult=this.factor(i),stage=this.artLevel(i)
  if(i===2||i===3)mult*=this.divine.skillBonus
+ if(manual&&this.roads?.d.red){
+  this.roads.swing(i,mult,at?aimAngle(h,at):null)
+  if(m?.world)m=null
+ }
  if(manual&&(i===1||i===4)){
   this.dodge=i===4
   this.parryUntil=this.clock+(this.acc||0)+(i===1?GuardTime.shield:GuardTime.dash)+(this.bonuses?.[17]||0)/10
@@ -1244,6 +1258,7 @@ class Adventure{
  for(let m of this.mobs.filter(e=>!e.dead&&dist(e,p)<r))this.hit(m,Math.round(d*this.atk),true)
  }
  hit(m,d,crit,instant=false,ally=false){
+ if(m.world&&this.roads)return this.roads.hit(m,d,ally)
  if(m.dead)return
  encounter(this.s,m)
  if(this.contest&&(m===this.contest.boss||m.invader)){
@@ -1352,7 +1367,7 @@ class Adventure{
  this.pickups.push({x:m.x+rnd()*.7-.35,y:m.y+rnd()*.7-.35,age:0,g,gold:(rarity+1)*(14+this.tier*2+rand(22)),xp:(rarity+1)*(10+this.tier),jade:rarity*3+(rnd()<.18?1:0),name:g?itemLabel(g):'金幣'})
  }
  collect(o){
- if(o.claimed)return
+ if(o.claimed||o.event&&this.roads&&!this.roads.collect(o))return
  let s=this.s,g=o.g
  s.gold+=o.gold;s.jade+=o.jade;s.xp+=o.xp*this.xpRate
  this.gainLevels()
@@ -1478,7 +1493,7 @@ class Adventure{
   if(this.stun||this.wait||this.auto||this.parryUntil<when-1e-6)return false
   // 格擋窗內先到的雜兵攻擊照樣擋住，保留反擊畀已預告的重擊。
   // 八將落招前會先清除 tell，屆時才消耗這次格擋或極限閃避。
-  if(this.social.squad?.tell?.left<=GuardTime.shield)return true
+  if(this.roads?.tell?.left<=GuardTime.shield||this.social.squad?.tell?.left<=GuardTime.shield)return true
   this.parryUntil=-1;this.counterUntil=this.clock+(this.dodge?1.2:2)
   if(this.dodge){
    this.nextDodge=this.clock+2.5;this.slowUntil=this.clock+.35
@@ -1491,6 +1506,7 @@ class Adventure{
  // 瞬步離開後，敵招落在原來位置，同樣算極限閃避。
  slip(m,inside,when){return !!this.dodge&&!!this.departure&&inside(this.departure)&&this.perfect(m,when)}
  harm(d,m,when){
+ if(this.roads?.d.rising||this.roads?.d.cuffs)return
  if(d>0&&this.perfect(m,when))return
  if(this.invul>0||this.wait>0||this.stun>0)return
  let taken=Math.round(d*(1-this.traits.guard)*(this.guard>0?.12:1)*(this.s.pet===6?.84:1))
@@ -1501,6 +1517,7 @@ class Adventure{
  if(this.hp<=0&&this.s.relic===2&&this.s.seconds-this.s.revivedAt>120){
  this.s.revivedAt=this.s.seconds;this.hp=this.max*.5;this.invul=3;this.emit('message','長明燈 · 原地還魂')
  }else if(this.hp<=0){
+ if(this.roads?.d.stars)return this.roads.capture(m)
  if(this.social.street?.lastStand())return
  for(const m of this.mobs)if(m.assault&&!m.overlord)this.cancelStrike(m)
  const streetDefeat=!!this.social.street?.battle
@@ -1809,6 +1826,7 @@ class Adventure{
   if(counter){this.counterUntil=-1;this.rage=Math.min(100,this.rage+22)}
   this.manualAttack();this.cds[0]=this.job.cd[0];this.strike=.32;this.chargedUntil=this.clock+1.1
   this.emit('cleave',{...this.hero,a,angles:[a],reach:4})
+  this.roads?.swing(0,1,a,full?48000:22500)
   for(const v of this.mobs){
    if(v.dead||dist(v,this.hero)>4||Math.cos(aimAngle(this.hero,v)-a)<.35||!this.land.clear(this.hero,v))continue
    let d=Math.round((full?48000:22500)*this.atk*(counter?2.45:1))
@@ -1841,6 +1859,7 @@ class Adventure{
  }
  update(dt){
  this.dt=dt;this.clock+=dt;this.s.seconds+=dt
+ if(this.roads?.hold(dt))return
  if(this.s.journey?.depth?.exit&&typeof Realm!=='undefined')Realm.leaving(this,dt)
  // Shared by touch play, auto-battle and the offline worker. Do not spend on
  // construction, in the wardrobe preview or when loading an inactive job.
@@ -1878,6 +1897,11 @@ class Adventure{
  if(!this.rest&&!this.social.duel&&!this.social.street?.battle)this.hp=Math.min(this.max,this.hp+dt*this.max*(this.expedition ? .009 : .06))
  for(let i=this.pickups.length-1;i>=0;i--){
  let o=this.pickups[i];o.age+=dt
+ if(o.event||this.roads?.active){
+  if(o.age>.35&&dist(h,o)<1.45){this.collect(o);this.pickups.splice(i,1)}
+  else if(o.age>90&&!o.artifact)this.pickups.splice(i,1)
+  continue
+ }
  if(o.age>.82&&dist(h,o)<(this.attuned?.includes(35)?17.5:7)||o.age>3){this.collect(o);this.pickups.splice(i,1)}
  }
  if(this.wait>0){
@@ -1916,6 +1940,7 @@ class Adventure{
  for(let m of this.mobs)this.monster(m,enemyDt)
  this.mobs=this.mobs.filter(a=>!a.remove)
  this.resolveZones(enemyDt,prev,dt)
+ this.roads?.tick(dt)
  if(contest&&contest===this.contest)contest.tick(enemyDt,prev,dt)
  else if(this.lordWatch)tickLords(this,dt)
  }

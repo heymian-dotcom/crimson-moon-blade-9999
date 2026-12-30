@@ -322,6 +322,7 @@ class Fellowship{
   return {prizes,gold,jade}
  }
  startPK(v){
+ if(this.g.roads?.active)return false
  if(!this.eligible(v))return false
  this.street?.clear()
  const g=this.g
@@ -635,6 +636,7 @@ class Fellowship{
  }
  get massDefault(){return this.s.level>=180}
  siege(difficulty=0,defend=false,large=this.massDefault){
+ if(this.g.roads?.active)return false
  if(this.g.contest||this.siegeLock)return false
  const g=this.g,s=this.s,D=this.data
  if(this.street?.battle||this.clan<0||this.duel||this.war||g.stun||g.wait||defend&&D.owner!==this.clan)return false

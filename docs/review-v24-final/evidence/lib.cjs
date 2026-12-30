@@ -5,7 +5,7 @@
 const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process')
 const REPO=path.join(__dirname,'../../..')
 const ROOT=process.env.MOON_ROOT||REPO
-const ORDER=['lands','clans','relics','realm','field','challenge','world-kings','guild-rally','field-kings','king-skills','outlands','archive','street']
+const ORDER=['lands','clans','relics','realm','field','challenge','world-kings','guild-rally','field-kings','king-skills','outlands','archive','street','roads']
 const NAMES=['lordRound','lordAt','Realm','legendNames','Relics','treasures','affixes','Adventure','saveBase','waitingKings','canSweepGate','tier','gearState','bossKit','bossNeed','canSweep','Regalia','Jobs','Outlands','Realms','dist','point','posePoint','soulRank','autoSpend','cost','itemId','StreetBattle','Fellowship','FieldHunt','CrownBattle','enterOutland','stockRoamer','kingHealth','HeroArchive','settleCrown','rng','newQuest','pathDistance','qKey','crownDrop','BotBrain','startJourney','chapterCaps','offlineCredit','gearTitle','Kings','WarriorNames','GuildNames','identify','aimAngle','radialPoint','upgradeSave','stash','Terrain','areaName','outland','growthPlan','GuildRally','WildNames','Legends','ringCenter','ringRadius','crownClearance','kingMap','strikeSeal']
 const cache=new Map()
 function source({commit,root=ROOT,files=ORDER}={}){

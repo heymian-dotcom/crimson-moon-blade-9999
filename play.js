@@ -7,7 +7,7 @@ const standalone=navigator.standalone===true||!!window.matchMedia?.('(display-mo
 if(!drill)SaveDesk.init(key)
 function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{storeOK=false;return null}}
 // 換版本時先把存檔原文抄一份，只留最近三份。空間不足就刪最舊一份再試一次，仍失敗就略過，不可阻止載入。
-const appBuild='24.1.2'
+const appBuild='24.2'
 function keepUpgradeCopy(saved){
  const head=key+'-up-',raw=localStorage.getItem(key),name=head+(saved.build||'old')
  if(!raw||localStorage.getItem(name)===raw)return
@@ -67,9 +67,10 @@ function monsterSound(key,element=0,strength=1){
 const lootNames=['青銅','秘銀','玄天','赤金','神裝','至尊']
 function snapshot(){
  if(G.contest)saveLord(G.contest)
- S.pendingDrops=G.pickups.map(o=>({...o}))
+ if(G.roads)S.roads=G.roads.save()
+ S.pendingDrops=S.roads?.state?[]:G.pickups.map(o=>({...o}))
  S.pos=G.social.war?.returnPos||G.social.duel?.returnPos||{seed:G.land.seed,x:G.hero.x,y:G.hero.y}
- const manual=menu==='tide'||crownFight||G.contest||G.hunting||G.social.war||G.social.duel||G.social.street?.red
+ const manual=G.roads?.active||menu==='tide'||crownFight||G.contest||G.hunting||G.social.war||G.social.duel||G.social.street?.red
  S.away=owed?{...owed}:{time:Date.now(),mode:manual?0:G.idleMode}
  return JSON.stringify(storeProgress(G.expedition?{...S,...G.expedition.home}:S))
 }
@@ -127,6 +128,11 @@ function push(k,z){
  if(k.startsWith('street'))streetEvent(k,z)
  if(fieldEvent(k,z))return
  switch(k){
+ case 'roadImpact':
+ if(!P.strikes.calm){P.pauseHit=(P.pauseHit||0)+z.pause;P.shake=4}
+ monsterSound('land',S.job,.54);if(z.crit)sound('boom')
+ if(S.vibration)navigator.vibrate?.(24)
+ break
  case 'star':case 'transform':case 'mantle':case 'skillUp':gearAlert(k,z);break
  case 'profession':prepareOutfit();break
  case 'improved':
@@ -181,7 +187,7 @@ function push(k,z){
 }
 G.emit=push
 const cache=new Map()
-const assetURL=n=>(/^[amrntw]\d+$/.test(n)?'a/':'')+n+'.webp?v=24.1.2'
+const assetURL=n=>(/^[amrntw]\d+$/.test(n)?'a/':'')+n+'.webp?v=24.2'
 function loadAsset(n){
  if(cache.has(n))return cache.get(n)
  let a=new Image(),p=new Promise(resolve=>{
@@ -205,13 +211,13 @@ function preload(initial=false){
  let keys=loadList(),count=0
  const pinned=new Set(keys)
  for(const name of cache.keys()){
-  if(!pinned.has(name)&&/^(m\d|b\d|guard|beast|fort|arm|rare|sprint|stride|swing)/.test(name)){
+  if(!pinned.has(name)&&/^(m\d|b\d|guard|beast|fort|arm|rare|sprint|stride|swing)/.test(name)&&!name.startsWith('fort')){
    delete art[name];cache.delete(name)
   }
  }
  if(G.expedition)keys.push(...huntAssets(G.contest.boss),'b'+G.contest.boss.id)
  if(G.roamer)keys.push('b'+G.roamer.id,...huntAssets(G.roamer))
- if(!G.social.war)keys.push('crest0','crest1','crest2','crest4','crest6')
+ if(!G.social.war)keys.push(...Array.from({length:9},(_,i)=>'fort'+i),'a1','a2','a3','a4','a17','a22','crest0','crest1','crest2','crest4','crest6')
  return Promise.all(keys.map(async n=>{let ok=await loadAsset(n);count++
  if(initial)$('loaded').style.width=100*count/keys.length+'%'
  if(!ok)setTimeout(()=>loadAsset(n),1650)
@@ -220,7 +226,7 @@ function preload(initial=false){
 // 在高密度螢幕連續一段戰鬥低於 28 fps 才減少畫布像素。
 // 每場只切換一次，介面及觸控仍用原本 CSS 尺寸。離場恢復原解像度。
 function crowdResolution(dt){
- if(!G.social.squad){
+ if(!G.social.squad&&!G.roads?.d.stars){
   if(P.crowd?.reduced){P.crowd=null;fit()}
   else P.crowd=null
   return
@@ -235,7 +241,7 @@ function crowdResolution(dt){
 function fit(){
  let {clientWidth:w,clientHeight:h}=$('play')
  if(!w||!h)return
- let scale=Math.min(devicePixelRatio||1,P.crowd?.reduced?1.6:2,Math.sqrt(3100000/(w*h)))
+ let scale=Math.min(devicePixelRatio||1,G.roads?.d.stars?1:2,P.crowd?.reduced?1.6:2,Math.sqrt(3100000/(w*h)))
  const canvas=$('game'),width=Math.round(w*scale),height=Math.round(h*scale)
  // A visual-only zoom must not reset the world or reframe a boss fight.
  if(P.w===w&&P.h===h&&canvas.width===width&&canvas.height===height)return
@@ -280,6 +286,19 @@ function hud(dt){
  let markup=feed.map(f=>'<div style="color:'+f.color+'">'+f.t+'</div>').join('')
  if($('feed').dataset.feed!==markup){$('feed').dataset.feed=markup;html('feed',markup)}
  P.map($('radar'),true)
+ const R=G.roads
+ if(R?.visible&&!G.contest){
+  const d=R.d,m=R.closestEnemy
+  el('area',R.place())
+  el('chapter',d.stars?'★'.repeat(d.stars)+'☆'.repeat(7-d.stars)+' '+d.why:R.place())
+  el('task',d.stars?Pursuit.names[d.stars]+' · '+d.total+' 斬  最佳 '+d.best:'← 市集 · 長按人物拔刀')
+  el('subtitle',d.stars?(m?'→↘↓↙←↖↑↗'[(Math.round(aimAngle(G.hero,m)*4/Math.PI)+8)%8]:'')+' 圍 '+(R.close||0)+' · 脫逃 '+Math.min(100,Math.floor(d.unseen*12.5))+'%':'長按開紅有跌裝風險')
+  if(R.active){
+   $('redDoor').hidden=false;el('redLabel',d.red?'收刀':'拔刀')
+   $('auto').lastElementChild.textContent='投降'
+  }
+ }
+ $('ult').querySelector('span').textContent=R?.d.red?'無雙':G.job.skills[3]
 }
 function skillHUD(g){
  let span=g.job.cd
@@ -297,6 +316,7 @@ function skillHUD(g){
 }
 let buffered=null
 function resetInputs(){
+ if(heldPerson){clearTimeout(heldPerson.timer);heldPerson=null}
  if(drill)TouchTrial.stick(false)
  buffered=null
  if(crownFight){crownFight.g.press=false;crownFight.g.joy=point(0,0);crownPainter.aimAt=null}
@@ -385,12 +405,13 @@ function info(){
  open(G.job.name+' · Lv.'+S.level,'<div class="flex"><img src="class'+S.job+'.webp"><div><h2>戰力 '+fmt(G.rating)+'</h2><small>最高氣血 '+fmt(G.max)+'<br>'+G.job.stat+'倍率 ×'+G.atk.toFixed(2)+'<br>經驗 '+S.xp+' / '+cost(S.level)+'</small></div></div>'+levelHint()+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<hr><h2>征戰 '+duration(S.seconds)+'</h2><p>斬妖 '+fmt(S.k)+' 隻　首領 '+S.boss+' 隻<br>獲得裝備 '+fmt(S.drops)+' 件　通關 '+w+' 區<br>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</p>'+(S.legacy?'<small>承接舊傳 '+S.legacy+' 勝，開局已帶入舊傳金幣、靈玉及勝場加成。</small>':'')+main('gear',suitTitle(G)+' · 查看神裝')+button('fitting','試穿・試招')+button('relics','六境神器')+button('bounty','野外懸賞')+button('settings','操作與設定'))
 }
 function settings(){
- open('赤月斬魂',journeyButton()+button('cinema','處決特寫 · '+(S.noCinema?'關':'開'))+main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=24.1.2&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
+ open('赤月斬魂',journeyButton()+button('cinema','處決特寫 · '+(S.noCinema?'關':'開'))+main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=24.2&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
 }
 function modes(){
  open('自動掛機',growthLink()+'<p>自動尋路、追擊、放技、拾取、回血同復活。推搖桿、點地或者再撳掛機就可以接管。</p>'+button('skills',G.job.name+' · 自動技能設定')+button('bossKit','查看打王裝備要求')+entry('mode:1','ui1','自動推圖','野外尾王要先親手突破一次。未突破或裝備未達標，會繼續推其他關或刷怪。',S.mode!==2?'已選':'選用')+entry('mode:2','i0','留圖刷怪','留喺呢張地圖，循環清怪執裝。',S.mode===2?'已選':'選用')+'<hr><small>開住掛機離開，首 8 小時全數計，之後 4 小時按四成計。返嚟先模擬戰鬥，鎖屏期間唔會持續執行。</small>'+main('autoStart','開始掛機')+button('autoStop','停止掛機'),'modes')
 }
 function toggleAuto(force){
+ if(G.roads?.active)return toast('脫離通緝先可以掛機')
  if(G.social.street.red){toast('收刀後先可以掛機');return}
  if(G.social.duel?.round){toast('連斬擂台要親手出招');return}
  if(G.contest&&!G.auto&&force!==0&&!G.contest.canAuto){
@@ -545,6 +566,7 @@ function forge(){
 }
 // Keep the field and its save paused. Only combat inputs and score belong to this arena.
 function startTide(){
+ if(G.roads?.active)return
  resetInputs();menu='tide';$('shade').hidden=true
  save()
  tideGame=new TideArena($('play'),{
@@ -566,8 +588,12 @@ function action(op){
  if(tideGame)return
  if(!op||entering||settling||SaveDesk.locked)return
  let [k,id,z]=op.split(':')
+ if(G.roads?.active&&!menu&&!G.contest){
+  if(k==='red')return G.roads.d.red?G.roads.sheath():G.roads.draw(G.roads.closestEnemy)
+  if(k==='auto')return G.roads.capture()
+ }
  if(drill){
-  if(k==='kingCancel')location.replace('?v=24.1.2')
+  if(k==='kingCancel')location.replace('?v=24.2')
   else if(crownFight)kingAction(k,Number(id),z)
   return
  }
@@ -683,6 +709,7 @@ function castInput(i,at){
  executeSkill(i,at)
 }
 function executeSkill(i,at){
+ if(i===4&&G.roads?.d.cuffs){G.roads.d.cuffs=0;G.roads.d.red=true;G.roads.crime(38,'越獄');G.hp=G.max*.32}
  if(crownFight){crownFight.cast(i,at);return}
  if(tryFieldStrike(G,i,at))hud(0)
  if(window.transportFor)window.transportFor(G).send({kind:'skill',slot:i,at})
@@ -714,6 +741,14 @@ $('joystick').onpointerdown=e=>{
 }
 $('joystick').onpointermove=e=>{if(e.pointerId===joyId)moveStick(e)}
 function release(e){
+ if(heldPerson?.id===e.pointerId){
+  const {m,timer}=heldPerson;clearTimeout(timer);heldPerson=null
+  if(e.type==='pointerup'&&!menu){
+   if(m.world)G.roads.talk(m)
+   else if(m.scout)redLobby()
+   else viewPeer(m.id)
+  }
+ }
  if(e.type==='lostpointercapture'&&!e.target.matches?.('#joystick,.skill'))return
  if(dragCast&&e.pointerId===dragCast.id){
  if(e.type==='pointerup'&&!menu)castInput(2,activeView().aimAt)
@@ -766,6 +801,7 @@ $('awaken').onpointerdown=e=>{
  e.preventDefault();castDivine()
 }
 $('awaken').onclick=e=>{if(!e.detail)castDivine()}
+let heldPerson=null
 $('game').onpointerdown=e=>{
  if(!ready||menu||e.button!==0)return
  e.preventDefault();initSound()
@@ -780,7 +816,20 @@ $('game').onpointerdown=e=>{
  }
  if(w&&!w.drum.claimed&&dist(p,w.drum)<1.15){G.social.seekDrum();return}
  const near=(o,w)=>Math.abs(o.x-p.x)<w*.48&&p.y>o.y-w*1.24&&p.y<o.y+.26
- const street=G.social.street
+ const street=G.social.street,R=G.roads
+ if(R?.enabled&&!G.contest&&!SaveDesk.locked){
+  const v=G.nearest([...R.civilians,...G.social.list,...street.visiblePatrol,...R.props,...R.army],point(p.x,p.y+.6),o=>!o.dead&&near(o,1.4))
+  if(v&&(!G.auto||dist(h,v)<5)&&!(S.raid&&!v.world)){
+   if(R.d.red&&v.world&&!v.home&&!v.structure){R.mark=v;castInput(0);return}
+   if(heldPerson)return
+   capture($('game'),e.pointerId)
+   heldPerson={id:e.pointerId,m:v,timer:setTimeout(()=>{
+    heldPerson=null
+    if(!menu&&active&&G.roads===R&&!SaveDesk.locked)R.draw(v)
+   },420)}
+   return
+  }
+ }
  if(street.red&&!G.contest){
   const v=G.nearest(street.battle?.squad?street.enemies:G.social.list,point(p.x,p.y+.55),o=>!o.dead&&near(o,1.58))
   if(v){
@@ -826,6 +875,12 @@ window.addEventListener('keydown',e=>{
   if(cmd)action(cmd)
   return
  }
+ if(k==='z'&&G.roads){
+  const R=G.roads
+  if(R.d.red)R.sheath()
+  else R.draw(G.nearest([...R.civilians,...R.army,...G.social.list],G.hero,m=>!m.dead&&(!m.player||G.social.street.hostile(m))))
+ }
+ if(k==='x'&&G.roads?.d.stars)G.roads.capture()
  if(k==='v')castDivine()
  if(k==='f')toggleAuto()
  if(k==='g'&&canRallyHere())action('guildCall')
@@ -847,10 +902,12 @@ window.addEventListener('hashchange',()=>{
  armoryRequest=location.hash==='#arts'
 })
 window.addEventListener('resize',fit)
+window.addEventListener('orientationchange',resetInputs)
 window.addEventListener('pagehide',()=>{if(ready&&active)save(true)})
 let debt=null
 function resume(){
  let saved=owed||S.away
+ if(G.roads?.active)return
  if(!saved||settling||!saved.mode||menu==='away'||menu==='working')return
  // These pages hold a choice in progress. Settle as soon as they close:
  // close() would otherwise save and restart the offline clock.
@@ -889,7 +946,7 @@ function settle(){
  loop()
  }
  try{
- worker=new Worker('idle.js?v=24.1.2')
+ worker=new Worker('idle.js?v=24.2')
  worker.onmessage=e=>{settled=e.data.elapsed||0;snap=e.data.state;el('progress',e.data.percent+'%');if(e.data.done)finish(snap)}
  worker.onerror=fallback;worker.postMessage({state:S,...debt})
  }catch{fallback()}

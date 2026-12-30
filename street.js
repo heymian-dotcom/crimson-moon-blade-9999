@@ -17,7 +17,7 @@ class StreetBattle{
   })
  }
  get visiblePatrol(){
-  return this.g.contest||this.F.war||this.F.duel||this.red&&!this.battle?.squad?[]:this.patrol
+  return this.g.roads?.visible||this.g.contest||this.F.war||this.F.duel||this.red&&!this.battle?.squad?[]:this.patrol
  }
  patrolStep(dt){
   const {g,F}=this
@@ -59,7 +59,7 @@ class StreetBattle{
   return this.g.nearest(this.F.list,this.g.hero,v=>this.hostile(v)&&dist(v,this.g.hero)<10)
  }
  arm(){
-  if(!this.allowed||this.battle)return false
+  if(this.g.roads?.active||!this.allowed||this.battle)return false
   this.g.cancel();this.red=true;return true
  }
  begin(guild){
