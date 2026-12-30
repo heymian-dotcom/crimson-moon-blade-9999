@@ -214,7 +214,10 @@ const SaveDesk=(()=>{
    // Never allow a late visibilitychange, pagehide or worker callback to
    // write the previous game after a restore has been committed.
    const before=S.chosen?snapshot():null
-   if(before)localStorage.setItem(backupKey,before)
+   if(before){
+    localStorage.setItem(backupKey,before)
+    if(typeof localClaims!=='undefined')localClaims.record(G)
+   }
    const oldLink=storageGet(linkKey)
    try{
     if(data.pair)localStorage.setItem(linkKey,JSON.stringify({...data.pair,auto:link?.code===data.pair.code?link.auto:true}))

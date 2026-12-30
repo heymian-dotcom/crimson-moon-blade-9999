@@ -1,10 +1,15 @@
 # 赤月斬魂 · V24.2.1
 
-**V24.2 本機開發版，未發佈。** 兩個網址嘅本機存檔分開，已有角色請沿用原本網址。真實玩家配對、交易及多人服務未開放。要試本機版，請先用 Node 22.16 或以上執行 `npm ci`。
+**V24.2.1 本機開發版，未發佈。** 兩個網址嘅本機存檔分開，已有角色請沿用原本網址。真實玩家配對、交易及多人服務未開放。要試本機版，請先用 Node 22.16 或以上執行 `npm ci`。
 
 - 單機執行 `node docs/review-v17/evidence/browser/server.cjs`，開 [本機單機版](http://127.0.0.1:8123/)。選角後由「神裝 → 江湖誌」試每日一刀、神器與野外首領。
 - 多人原型另開終端執行 `npm run world`，再開 [本機多人版](http://127.0.0.1:8310/)。用終端顯示的臨時測試碼，兩個獨立瀏覽器設定檔各自建立角色。單機進度與訪客角色分開。
 - [V24.1.2 百人圍城試玩同驗收](docs/review-v24-final/V24.1.2_REPORT.md)　·　[V24.1.1 試玩同驗收](docs/review-v24-final/V24.1.1_REPORT.md)　·　[V24.1 驗收報告](docs/review-v24-final/V24.1_REPORT.md)　·　[上線紀錄](docs/RELEASE_LOG.md)　·　[V24 覆核](docs/review-v24-final/FINAL_REVIEW_V24.md)　·　[逐版清單](docs/review-v24/changes.json)
+
+## V24.2.1 六境戰線
+
+- 執行 `node tools/pack-world.cjs ../V24.2.1`。進入輸出資料夾執行 `node local.cjs`，喺本機開 http://127.0.0.1:24202/ 。唔需要啟動多人服務。
+- 南面路口往返副本、異境，戰鬥中重開會沿用場上角色同傷勢。稱王後去戰鼓按 H，向已打通嘅境分兵，C 轉軍令，逐個城門按 H 受降。詳見[操作](tools/local/README.txt)同[本機開發紀錄](docs/review-v24-final/WORLD-24.2.1.md)。
 
 ## V24.2 主世界街戰
 

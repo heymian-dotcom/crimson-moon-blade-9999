@@ -1,0 +1,89 @@
+'use strict'
+const test=require('node:test'),assert=require('node:assert/strict')
+const {open,character}=require('../../docs/review-v24-final/evidence/browser/web.cjs')
+const create=()=>character({n:16,job:1,level:790,rank:64,power:810,grade:5},s=>s.hasSeenForms=true)
+test('both orientations dispatch two touch pointers through actual controls and cancel on hide',async()=>{
+ const run=await open({save:create(),size:'i15'}),p=run.page
+ try{
+  for(const [width,height] of [[393,659],[852,393]]){
+   await p.setViewportSize({width,height})
+   await p.waitForTimeout(200)
+   const data=await p.evaluate(()=>{
+    if(menu)close()
+    const h=G.hero,w=G.roads
+    if(!w.d.red){Object.assign(h,{x:-15,y:41});w.draw(w.civilians[0])}
+    const fire=(key,id,kind,x,y)=>{
+     const node=$(key),b=node.getBoundingClientRect()
+     node.dispatchEvent(new PointerEvent('pointer'+kind,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',button:0,buttons:1,clientX:b.left+b.width*x,clientY:b.top+b.height*y}))
+    }
+    fire('joystick',1,'down',.92,.5);fire('hit',2,'down',.5,.5);fire('hit',2,'move',.14,.5)
+    const both=G.joy.x>.75&&G.press&&G.sweepAngle!=null
+    fire('hit',2,'move',-1.5,.5)
+    const charging=!!chargeDrag?.at
+    fire('hit',2,'move',.5,.5)
+    const cancelled=G.press&&!chargeDrag.at
+    fire('hit',2,'cancel',.5,.5)
+    const independent=joyId===1&&G.joy.x>.75&&!G.press
+    fire('hit',3,'down',.5,.5)
+    const actual=G.hp
+    Object.defineProperty(document,'hidden',{configurable:true,value:true})
+    document.dispatchEvent(new Event('visibilitychange'))
+    const s=JSON.parse(localStorage.getItem(key)),safe=!active&&!downId&&!joyId&&!G.press&&!G.joy.x
+    delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'))
+    return {both,charging,cancelled,independent,safe,awake:active,stars:s.roads.stars,mode:s.away.mode,hp:s.roads.state.hp===actual}
+   })
+   assert.deepEqual(data,{both:true,charging:true,cancelled:true,independent:true,safe:true,awake:true,stars:1,mode:0,hp:true})
+  }
+  assert.deepEqual(run.errors,[])
+ }finally{await run.close()}
+})
+test('same-browser rollback preserves caps, receipts, prior oaths and peer cooldowns, not other saves',async()=>{
+ const r=await open({save:create(),size:'i15'}),p=r.page
+ try{
+  const result=await p.evaluate(()=>{
+   if(menu)close()
+   const old=snapshot(),d=G.roads.d,F=G.social
+   Object.assign(d,{day:huntDay(Date.now()),coins:240,rare:12,firstCrown:true})
+   G.collect({event:'test-claim',gold:8,jade:0,xp:0})
+   d.city.provinces[4].defeats=2
+   F.street.share({id:2});F.siegeLoot(2,false,true);save(true)
+   const restored=new Adventure(HeroArchive.validate(old))
+   localClaims.merge(restored)
+   const a=restored.roads.d,gold=restored.s.gold
+   restored.collect({event:'test-claim',gold:8,jade:0,xp:0})
+   const other=new Adventure(JSON.parse(old));other.s.roadOwner='414-5579'
+   localClaims.merge(other)
+   return [a.coins,a.rare,a.firstCrown,a.city.provinces[4].defeats,restored.s.gold===gold,restored.social.data.roster[2].spoil.n,restored.social.data.sieges.first[2],!!other.roads.d.paid['test-claim']]
+  })
+  assert.deepEqual(result,[240,12,true,2,true,1,1,false])
+  assert.deepEqual(r.errors,[])
+ }finally{await r.close()}
+})
+test('normal, nightmare and outland show the actual other side before crossing and restore their mobile camera',async()=>{
+ const r=await open({save:create()}),p=r.page
+ try{
+  const results=await p.evaluate(()=>{
+   if(menu)close()
+   const w=G.roads
+   S.quests.d16={...newQuest(),wins:1};w.prepare(G.land);w.grade()
+   return [0,1,2].map(i=>{
+    const e=w.exits.find(a=>i===2?a.out!=null:a.raid&&!!a.hard===!!i)
+    const old=G.land
+    Object.assign(G.hero,{x:e.x,y:e.y-.5});w.warm(e)
+    const L=w.pendingTiles.get(e)
+    P.draw(.05)
+    const prepared=P.adjacent?.has(L),units=L.population?.mobs.slice()
+    w.cross(e);P.draw(.05)
+    const beside=P.adjacent?.has(old),identity=G.mobs.includes(units[0]),hero=G.hero
+    Object.assign(hero,w.exits[0])
+    if(G.contest)G.contest.end('retired')
+    else w.cross(w.exits[0])
+    P.draw(.05)
+    return [prepared,beside,identity,G.hero===hero,G.land===old]
+   })
+  })
+  assert(results.flat().every(Boolean),JSON.stringify(results))
+  assert.deepEqual(r.errors,[])
+ }finally{await r.close()}
+})

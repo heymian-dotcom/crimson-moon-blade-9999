@@ -22,10 +22,14 @@ function lordRound(g,n,at=lordNow(g)){
  const born=wave*LORD_PERIOD-lordOffset(n)
  return {n,wave,born,age:at-born,next:born+LORD_PERIOD}
 }
-// Four percent maximum for the legacy loadout modifier. The rest is fixed by the map.
-function kingForce(g){return (1+Math.min(51,g.tier)*.17)*(1+.04*clamp(g.atk-1,0,1))}
+// Walking campaigns use the map table even if the hero swaps all six pieces.
+// Preserve the old lobby and unattended balance on existing saves.
+function kingForce(g){
+ const force=1+Math.min(51,g.tier)*.17
+ return g.roads?.onFoot?force:force*(1+.04*clamp(g.atk-1,0,1))
+}
 function kingHealth(g,gate=false){
- const base=!gate&&g.tier>=32?17200000:1910000
+ const base=!gate&&(g.tier>=32||g.roads?.onFoot)?17200000:1910000
  return Math.round(base*kingForce(g)*(1+g.gateRank*.15+(gate?.09:0)+g.social.data.team.length*.047))
 }
 // A party sets out at a particular time and has named members. It does not

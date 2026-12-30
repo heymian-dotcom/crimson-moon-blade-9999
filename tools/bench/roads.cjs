@@ -2,12 +2,16 @@
 const {load,hero}=require('../../docs/review-v24-final/evidence/lib.cjs')
 const assert=require('node:assert/strict')
 const now=1798430400000
-function fight(job,type,seed){
+function fight(job,type,seed,map){
  const E=load({seed,now}),s=JSON.parse(JSON.stringify(require('../../docs/review-v24-final/evidence/data/natural/'+job+'-2h.json')))
- s.n=15;s.raid=s.hard=false
+ s.n=map??15;s.raid=s.hard=false
+ // Standalone timing across all terrain. Only open the measured map for this
+ // fixture. The role, items, practice, forge and skills come from a natural save.
+ if(map!=null)s.quests['f'+map]={...E.newQuest(),wins:1,done:true,step:6,count:1}
  const g=new E.Adventure(s)
  g.cancel()
- if(type!==0)g.roads.cross(g.roads.exits.find(e=>e.side==='E'))
+ if(map!=null)g.roads.d.walked=true
+ else if(type!==0)g.roads.cross(g.roads.exits.find(e=>e.side==='E'))
  g.lordTime=()=>120-E.lordRound(g,s.n,0).age+g.clock
  // Each duel starts within reach on clear ground. Only one opponent and no friendly or hostile parties.
  // Keep the real timers, AI, armour, health, passives and loot. A world king uses the live contest instead.
@@ -99,5 +103,11 @@ function endurance(size=160,seconds=1200,job=0){
  console.log(JSON.stringify({size,seconds,job,before,full,max,meanEngaged:engaged/timings.length,peak,ten,kills:d.total,best:d.best,over:d.cuffs,steps:timings.length,stepP95:timings[Math.floor(.95*timings.length)],memory}))
  assert.equal(full,seconds*20)
 }
-if(process.argv[2]==='ttk')matrix()
+if(process.argv[2]==='maps'){
+ const seed=Number(process.argv[3]||790)
+ for(let map=0;map<36;map++)for(let job=0;job<3;job++){
+  const rows=[1,2,3,4,5].map(type=>fight(job,type,seed,map))
+  console.log(JSON.stringify({map,job,seed,rows}))
+ }
+}else if(process.argv[2]==='ttk')matrix()
 else endurance(...process.argv.slice(2).map(Number))

@@ -16,14 +16,14 @@ class Painter{
  this.inHunt=!!this.g.contest
  this.inMelee=!!(this.g.social.squad||this.g.roads?.d.stars)
  this.tileStamp=null
- this.u=this.g.roads?.d.stars?Math.min(w/14,h/16,70):this.inHunt||this.inMelee?Math.min(w/11.2,h/13.8,99):Math.min(w/8.3,h/10.4,111);this.v=this.u*.77
+ this.u=this.g.roads?.d.stars?Math.min(w/14,h/16,70):this.inHunt&&!this.g.expedition?.walked||this.inMelee?Math.min(w/11.2,h/13.8,99):Math.min(w/8.3,h/10.4,111);this.v=this.u*.77
  this.font=clamp(this.u*.25,12,19)
  this.center()
  }
  center(dt=0){
  const h=this.g.hero
  this.x=this.w*.5-this.interpolate(h,'x')*this.u;this.y=this.h*(this.w<this.h?.506:.544)-this.interpolate(h,'y')*this.v
- if(!this.g.contest){
+ if(!this.g.contest||this.g.expedition?.walked&&h.y<5){
   this.focusOn=null
   // Give a king approached on foot enough room on a narrow portrait screen.
   // The ground transform remains the source of truth for touch coordinates.
@@ -80,6 +80,7 @@ class Painter{
  switch(k){
  case 'decoy':add(z,'silhouette',.45);break
  case 'finishMove':{
+  if(g.s.noCinema)break
   const calm=this.strikes.calm
   if(!g.s.noCinema&&!calm){
    this.pauseHit=(this.pauseHit||0)+g.freeze(.12);this.shake=8
@@ -557,6 +558,7 @@ class Painter{
   const zoom=1-.085*Math.sin(Math.min(1,g.roads.d.burst.age/.75)*Math.PI)
   c.translate(w/2,h/2);c.scale(zoom,zoom);c.translate(-w/2,-h/2)
  }
+ if(this.strikes.calm)this.shake=0
  if(this.shake>0){c.translate(Math.round((rnd()-.5)*this.shake),Math.round((rnd()-.5)*this.shake));this.shake=Math.max(0,this.shake-40*dt)}
  this.ground();if(g.roads?.enabled)RoadPaint.signs(this);if(g.roads?.visible)RoadPaint.draw(this);if(g.realm)Realm.paint(this);DivineFX.terrain(this);this.strikes.floor(dt);this.magic();this.paintFX(dt,true)
  if(g.contest)fieldGround(this,g.contest)

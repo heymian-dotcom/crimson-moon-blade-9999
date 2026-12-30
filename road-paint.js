@@ -2,10 +2,13 @@
 const RoadPaint={
  // Resize and mirror once at the current zoom. No per-soldier resampling in dense formations.
  sprite(p,img,size,left){
-  const key=img.src+':'+left+':'+Math.round(size)
-  const cache=p.armyArt??=new Map()
+  // Identity keys avoid resolving a URL one thousand times per rendered frame.
+  const catalog=p.armyArt??=new WeakMap()
+  let cache=catalog.get(img)
+  if(!cache){cache=new Map();catalog.set(img,cache)}
+  const key=Math.round(size)*2+(left?1:0)
   if(cache.has(key))return cache.get(key)
-  if(cache.size>=160)cache.delete(cache.keys().next().value)
+  if(cache.size>=10)cache.delete(cache.keys().next().value)
   const a=document.createElement('canvas')
   a.width=Math.ceil(size);a.height=Math.ceil(size*img.height/img.width)
   const c=a.getContext('2d',{willReadFrequently:typeof rasterCanvas!=='undefined'&&rasterCanvas})
@@ -31,7 +34,8 @@ const RoadPaint={
    if(bounds[2]<=0||bounds[3]<=0)continue
    c.save()
    c.beginPath();c.rect(...bounds);c.clip()
-   const cache=p.adjacent??=new WeakMap()
+   const cache=p.adjacent??=new Map()
+   if(!cache.has(L)&&cache.size>=4)cache.delete(cache.keys().next().value)
    const view=Object.create(p)
    const prev=cache.get(L)
    const X=x+a.x*u,Y=y+a.y*v
@@ -145,23 +149,30 @@ const RoadPaint={
   }
   const t=g.clock,font=p.font
   let visible=0
+  // Smaller infantry silhouettes keep weapon tells and alleys legible in dense groups.
+  const infantry=R.army.length>=700?.76:R.army.length>=450?.85:.96
   const draw=m=>{
    const X=x+m.x*u,Y=y+m.y*v
    if(m.dead||X<-u||X>w+u||Y<0||Y>h+u*2)return
    const major=m.rank>=0||m.home||m.captain
-   const size=(major?1.62:m.role==='horse'?1.14:.96)*u
+   const size=(major?1.62:m.role==='horse'?infantry+.18:infantry)*u
    const dy=(m.lift||0)*u+Math.sin(t*12+m.uid)*.05*u
    const img=p.assets[m.role==='engine'?'fort3':'hero'+m.icon]
    if(!m.home&&!m.friend)visible++
    if(img?.width){
-    const height=size*img.height/img.width
+    const sprite=this.sprite(p,img,size,m.face<0)
+    const height=sprite.height
     if(m.attack>0||m.flash>0||m.friend){
      c.fillStyle=m.friend?'#40efbc':m.flash>0?'#fffad4':'#ff6151'
      c.fillRect(X-size*.26,Y-2,size*.52,3)
     }
     const left=X-size/2+(m.attack>0?m.face*.17*u:0)
-    const sprite=this.sprite(p,img,size,m.face<0)
     c.drawImage(sprite,Math.round(left),Math.round(Y-height-dy))
+    if(m.flash>0&&!g.s.lowFlash&&!p.strikes.calm&&major)p.ellipse(X,Y-height*.5,size*.36,height*.4,'#fff7cf42')
+    if(d.stars===7&&m.faction>=0&&m.faction<6&&m.uid%7===0){
+     c.fillStyle=['#e4cb87','#ff7654','#7ed4eb','#ed9254','#a5abf6','#bcea72'][m.faction]
+     c.fillRect(X-3,Y-height,6,3)
+    }
     if(m.role==='shield'&&m.armour){c.fillStyle='#d3b68a';c.fillRect(X+m.face*size*.26,Y-height*.55,4,size*.36)}
    }
    if(major&&(!m.battle||m.captain)){
@@ -199,6 +210,26 @@ const RoadPaint={
   for(let o of R.fx){
    const X=x+o.x*u,Y=y+o.y*v
    if(!on(X,Y))continue
+   const progress=clamp(o.age/.42,0,1)
+   if(o.kind==='sky'||o.kind==='slam'){
+    const air=o.kind==='sky'
+    p.ellipse(X,Y-(air?progress*2*u:0),u*o.r*(.15+.85*progress),v*o.r*.48*progress,'',air?'#fff8bd':'#ff732c',4-3*progress)
+    continue
+   }
+   if(o.kind==='rush'){p.img('hero7',X,Y,u*1.2,false,(1-progress)*.5);continue}
+   if(o.kind==='link'){
+    c.beginPath();c.moveTo(x+o.from.x*u,y+o.from.y*v-u*.6);c.lineTo(X,Y-u*.6)
+    c.strokeStyle='#5bf6ab';c.lineWidth=3-2*progress;c.stroke();continue
+   }
+   if(o.kind==='fire'||o.kind==='frost'){
+    const ice=o.kind==='frost'
+    c.fillStyle=ice?'#8bdeff9e':'#ff7626ae'
+    for(let i=-1;i<=1;i++){
+     const a=X+i*u*.34
+     c.beginPath();c.moveTo(a-u*.21,Y);c.lineTo(a+(ice?i:-1)*u*.14,Y-u*(ice?1.45:1.9-progress*.8));c.lineTo(a+u*.19,Y);c.fill()
+    }
+    continue
+   }
    if(o.kind==='flee'){
     p.img('hero1',X+Math.sign(o.x-g.hero.x)*o.age*u*7,Y-o.age*v*6,u,false,Math.max(0,1-o.age*2.35))
     continue
@@ -228,6 +259,20 @@ const RoadPaint={
    const a=p.screen(t),green=t.left<=.3
    p.ellipse(a.x,a.y,t.r*u,t.r*v,green?'#39ffb530':'#ff40202a',green?'#63ffd1':'#ff6341',3)
    p.label((green?'擋！':t.name)+' '+t.left.toFixed(1),w/2,h*.32,green?'#63ffd1':'#ffb768',font*1.35,true)
+  }
+  if(d.crowned&&d.city.front&&!R.siege&&R.city&&dist(g.hero,R.drum)<3.4){
+   const width=Math.min(w*.78,360),height=font*1.8
+   const top=h*.335
+   p.c.save()
+   p.c.fillStyle='#170e0de3';p.c.fillRect(w/2-width/2,top-height,width,height*4.4)
+   p.label('六境軍報 · 我軍 / 守軍',w*.5,top-height*.35,'#ffd08c',font)
+   for(let i=0;i<6;i++){
+    const f=d.city.fronts[i],pact=d.city.regions.includes(i)
+    const left=w*.5+width*(i%2?.25:-.25)
+    const text=f?f.remaining?f.column.length+' / '+f.remaining:'待降':pact?'已降':'休兵'
+    p.label(d.city.provinces[i].name+' '+text,left,top+height*(.62+Math.floor(i/2)),pact||f&&!f.remaining?'#89facc':f&&!f.column.length?'#ff8973':'#ffe5ab',font)
+   }
+   p.c.restore()
   }
   if(R.summary&&R.summary.until>g.clock)p.label('-'+impactText(R.summary.damage,true)+' · '+R.summary.hits+' 擊',w*.68,h*.43,'#ffcf82',font,true)
   if(d.chain)p.label(d.chain+' 斬  '+d.chainLeft.toFixed(1)+'s',w*.78,h*.38,d.chain>=500?'#ff9056':'#ffd994',font*1.2,true)

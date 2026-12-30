@@ -49,7 +49,7 @@ function enterOutland(g,id,depth,now=Date.now()){
  locateRoamer(g,false)
  const age=5+(day+13*id+(record.wins[id]||0)*7)%13
  const world=lordSample(g,s.n,120-lordOffset(s.n)+age,false)
- const strength=.7*Math.min(g.atk,16)+.3*Math.sqrt(g.atk)
+ const strength=walking?5.5+def.region*.5:.7*Math.min(g.atk,16)+.3*Math.sqrt(g.atk)
  const max=Math.round(3230000*strength*(1+.245*(depth-1)+.055*g.social.data.team.length))
  Object.assign(g.roamer,{id:id+9,world,name:def.boss,max,life:Math.round(max*world.hp)})
  return FieldHunt.start(g,!walking,false)
@@ -154,7 +154,7 @@ function callSentry(f){
  const g=f.g,r=f.expedition,i=r.id
  const spot=fieldExit(g.land,f.boss,aimAngle(f.boss,g.hero)+1.55,2.2)
  const guard=r.sentry=g.spawn(spot,1)
- guard.max=guard.life=Math.round((71000+Math.min(6,r.depth)*5800)*Math.min(16,g.atk))
+ guard.max=guard.life=Math.round((71000+Math.min(6,r.depth)*5800)*(r.walked?6+r.def.region:Math.min(16,g.atk)))
  Object.assign(guard,{sprite:'guard'+i,sentinel:true,name:sentryNames[i],ranged:i%3===1,summon:true,alert:999})
  g.emit('lightning',guard)
  f.log(guard.name+' · '+sentryEffect[i%3])

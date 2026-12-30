@@ -100,3 +100,42 @@ test('citizens remember services, repay favours, appoint actual deputies and for
  w.star(0);w.fill();d.seconds+=47;tick(g,14)
  assert(!m.dead&&!w.civilians.some(v=>v.subFor===m.uid))
 })
+test('two aerial hits end in a physical slam, followed by a grounded execution',()=>{
+ const g=create(),w=g.roads
+ Object.assign(g.hero,{x:-15,y:41});w.d.red=true
+ const a=w.enlist(0),b=w.enlist(1)
+ Object.assign(a,{x:-14,y:41,armour:0,air:.4,lift:.55,life:1e9,max:1e9})
+ Object.assign(b,{x:-12,y:41,armour:0,life:1e8,max:1e8})
+ w.swing(0,1,0);assert(a.air&&w.events.some(e=>e.type==='aerial'))
+ w.swing(0,1,0);assert(a.down&&b.life<b.max&&w.events.some(e=>e.type==='slam'))
+ a.life=1e6
+ w.swing(0,1,0)
+ assert(a.dead&&w.events.some(e=>e.type==='execution'&&e.uid===a.uid))
+})
+test('arrest during an incoming barrage stops the remaining projectiles without executing a second loss',()=>{
+ const g=create(),w=g.roads
+ Object.assign(g.hero,{x:-15,y:41});w.d.red=true;w.star(4);w.fill()
+ g.invul=0;w.d.rise=true
+ const gold=g.s.gold
+ for(let i=0;i<8;i++)w.shoot(g.hero,g.hero,1e9)
+ tick(g)
+ assert(w.d.cuffs);assert.equal(w.shots.length,0);assert.equal(gold-g.s.gold,500)
+})
+test('rolling daily allowance, no repeated receipt or coins for a single unit across a week',()=>{
+ let now=1798430400000
+ const engine=load({seed:7,now:()=>now}),g=hero(engine,{n:35,job:0,level:180}),w=g.roads
+ w.d.red=true
+ for(let day=0;day<8;day++){
+  now+=86400000
+  const gold=g.s.gold
+  for(let i=0;i<270;i++){
+   const m=w.enlist()
+   w.d.total+=8;w.d.seconds+=2;w.reward(m)
+   const o=g.pickups.pop()
+   if(o){g.collect(o);g.collect({...o})}
+   w.reward(m);assert.equal(g.pickups.length,0)
+   w.army.pop()
+  }
+  assert.equal(w.d.coins,240);assert.equal(g.s.gold-gold,240*12)
+ }
+})

@@ -29,7 +29,13 @@ const HeroArchive=(()=>{
   }
  }
  async function seal(cipher,raw){
-  const bytes=utf8.encode(raw)
+  let bytes=utf8.encode(raw)
+  // Retain the existing wire envelope and plain save files. Compress only oversized
+  // snapshots on devices that also support reading them, before encryption.
+  if(bytes.length>280000&&typeof CompressionStream!=='undefined'&&typeof DecompressionStream!=='undefined'){
+   const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))
+   bytes=new Uint8Array(await new Response(stream).arrayBuffer())
+  }
   if(bytes.length>280000)throw Error('size')
   const iv=crypto.getRandomValues(new Uint8Array(12))
   const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},cipher,bytes)
@@ -39,7 +45,21 @@ const HeroArchive=(()=>{
   try{
    const [v,iv,data]=box.split('.')
    if(v!=='v1')throw Error('version')
-   return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:from64(iv)},cipher,from64(data)))
+   const bytes=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:from64(iv)},cipher,from64(data)))
+   if(bytes[0]===31&&bytes[1]===139){
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader()
+    const chunks=[]
+    let n=0
+    while(true){
+     const part=await stream.read()
+     if(part.done)break
+     n+=part.value.length
+     if(n>6000000){await stream.cancel();throw Error('size')}
+     chunks.push(part.value)
+    }
+    return new Blob(chunks).text()
+   }
+   return new TextDecoder().decode(bytes)
   }catch{throw Error('invalid')}
  }
  async function call(payload,urgent=false){
@@ -143,6 +163,9 @@ const HeroArchive=(()=>{
    if(s.roads){
     const d=s.roads,p=d.state
     need(record(d)&&d.version===1&&int(d.stars,7)&&int(d.id)&&int(d.total)&&int(d.best)&&record(d.city)&&record(d.broken))
+    if(s.roadOwner!==undefined)need(typeof s.roadOwner==='string'&&/^[0-9-]{1,100}$/.test(s.roadOwner))
+    if(d.city.fronts)need(mapOf(d.city.fronts,f=>record(f)&&int(f.region,5)&&int(f.n,35)&&Math.floor(f.n/6)===f.region&&int(f.remaining,16)&&Array.isArray(f.column)&&f.column.length<=16))
+    if(d.revision===2)need(record(d.issued)&&record(d.paid)&&Array.isArray(d.city.provinces)&&d.city.provinces.length===6)
     if(p){
      need(record(p)&&Number.isFinite(p.hp)&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&
       list(p.cds,5,Number.isFinite)&&Array.isArray(p.army)&&p.army.length<=1000&&

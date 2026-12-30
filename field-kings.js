@@ -148,6 +148,9 @@ class FieldHunt{
   this.pursue=null;this.lootTime=0;this.seek=null;this.expire=165
   this.record=fieldStats(g.s)
   this.world=t.world;this.force=kingForce(g)
+  if(g.roads?.onFoot&&!g.auto){
+   this.event=g.expedition?'out-'+g.expedition.id+'-'+(++g.roads.d.id):'lord-'+g.s.n+'-'+(t.gate?'gate-'+g.gateRank+'-'+(F.data.gateAttempts||0):this.world.wave)
+  }
   if(t.gate)F.data.gateAttempts=(F.data.gateAttempts||0)+1
   this.parade=this.world.upcoming.slice()
   this.reinforcements=[];this.onWay=[];this.rallied=this.world.rallied;this.order='boss'
@@ -225,7 +228,7 @@ class FieldHunt{
    Object.assign(v,fieldExit(g.land,m,slot.angle,present?(v.job?3:1.48):6.3))
   }
   Object.assign(v,{life:Math.max(1,Math.round(hp*slot.life)),max:hp,invader:true,seat:slot.index,
-   strikePower:(g.tier>=32&&!this.expedition&&!this.gate ? .24 : 1)*m.max*slot.power/this.world.plan.weight*(this.expedition ? .49 : 1),
+   strikePower:((g.tier>=32||g.roads?.onFoot)&&!this.expedition&&!this.gate ? .24 : 1)*m.max*slot.power/this.world.plan.weight*(this.expedition ? .49 : 1),
    outpost:null,jobIndex:i,pack:[],path:[],goal:null,stolen:0,think:0,seek:0,attack:.24,
    cast:1.5+rnd(),stopped:0,hold:0,taking:null,poison:0,fled:false,turn:0,aggro:0,
    escape:null,flash:0,evade:null,interrupt:0,opponent:null,raidHunter:false})
@@ -547,6 +550,13 @@ class FieldHunt{
   if(g.target===m)g.target=null
   if(g.auto&&!this.canAuto)g.cancel()
   g.emit('down',m)
+  if(this.event){
+   const book=g.roads.d.issued
+   if(book[this.event]){
+    this.drops=[];this.log('本輪首領已結算');saveLord(this);return
+   }
+   book[this.event]=huntDay(Date.now())
+  }
   if(ours){
    encounter(g.s,m,true)
    g.s.boss++;g.s.k++;g.s.jobKills++
@@ -583,6 +593,7 @@ class FieldHunt{
   if(o.claimed||o.lock>0&&o.owner!==-1||o.age<.54)return
   o.claimed=true
   const {g}=this
+  if(this.event&&!g.roads.collect({event:this.event+'-item-'+o.id}))return
   this.taken.push(o.g);this.record.looted++
   g.collect({g:o.g,pk:true,xp:80+g.tier,gold:260+g.tier*12,jade:9})
   this.log('執到 '+Qual[o.g.grade]+' · '+itemLabel(o.g))
