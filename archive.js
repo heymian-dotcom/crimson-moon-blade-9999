@@ -130,7 +130,8 @@ const HeroArchive=(()=>{
    if(s.bestiary)need(mapOf(s.bestiary,v=>int(v.kills)))
    if(s.company){
     const d=s.company
-    if(d.street!==undefined)need(record(d.street)&&['kills','best','clears'].every(k=>int(d.street[k])))
+    if(d.street!==undefined)need(record(d.street)&&['kills','best','clears'].every(k=>int(d.street[k]))&&
+     (d.street.breakouts===undefined||int(d.street.breakouts)))
     need(Array.isArray(d.team)&&d.team.every(i=>int(i,WarriorNames.length-1))&&list(d.marks,4,int)&&
      Array.isArray(d.log)&&Array.isArray(d.loot)&&d.loot.every(v=>gear(v.gear))&&list(d.roster,WarriorNames.length,v=>record(v)&&(v.defeats===undefined||int(v.defeats)))&&
      typeof d.custom==='string'&&/^[\u3400-\u9fffA-Za-z0-9]{0,8}$/.test(d.custom))

@@ -473,6 +473,7 @@ class BattleClock{
   keep(game.hero);keep(game.beast)
   for(const m of game.mobs)keep(m)
   for(const v of game.social.list)keep(v)
+  if(game.social.street)for(const v of game.social.street.visiblePatrol)keep(v)
  }
  interpolate(o,k){
   const p=this.previous.get(o)
@@ -938,6 +939,11 @@ class Adventure{
  }
  aim(){
  let m=this.target
+ const squad=this.social.street?.battle?.squad
+ if(squad&&(!m?.hunter||m.dead||dist(this.hero,m)>this.job.range||!this.land.clear(this.hero,m))){
+  const v=this.nearest(squad.members,this.hero,a=>!a.dead&&dist(this.hero,a)<this.job.range&&this.land.clear(a,this.hero))
+  if(v)return v
+ }
  if(!m||m.dead||this.auto&&!this.farmTarget(m)||dist(this.hero,m)>this.job.range||!this.land.clear(this.hero,m))m=this.nearest(this.mobs,this.hero,a=>!a.dead&&(!this.auto||this.farmTarget(a))&&dist(this.hero,a)<this.job.range&&this.land.clear(a,this.hero))
  return m
  }
@@ -1229,6 +1235,7 @@ class Adventure{
  const war=this.social.war
  if(!ally&&(this.social.street?.battle||war||this.social.duel))d=Math.round(d*BotBrain.ratio(this.atk/BotBrain.budget(this)))
  if(war?.boost>0)d=Math.round(d*1.42)
+ if(m.hunter&&!ally)d=Math.round(d*this.social.squad.multiplier)
  if(this.social.duel?.open>0)d=Math.round(d*1.38)
  m.life-=d;m.flash=.12
  if(!ally)this.emit('damage',{m,d,crit,instant:false})
@@ -1456,6 +1463,7 @@ class Adventure{
  if(this.hp<=0&&this.s.relic===2&&this.s.seconds-this.s.revivedAt>120){
  this.s.revivedAt=this.s.seconds;this.hp=this.max*.5;this.invul=3;this.emit('message','長明燈 · 原地還魂')
  }else if(this.hp<=0){
+ if(this.social.street?.lastStand())return
  for(const m of this.mobs)if(m.assault&&!m.overlord)this.cancelStrike(m)
  const streetDefeat=!!this.social.street?.battle
  if(this.social.street?.red)this.social.street.fell(m)
@@ -1818,7 +1826,10 @@ class Adventure{
   if(!this.contest)return
  }
  this.stun=Math.max(0,this.stun-dt)
- if(this.stun===0){this.hero=contest?contest.respawn():{...this.home};this.hp=this.max;this.invul=contest?2.6:5;this.emit('revive')}
+ if(this.stun===0){
+  if(!this.social.street?.rise()){this.hero=contest?contest.respawn():{...this.home};this.hp=this.max;this.invul=contest?2.6:5}
+  this.emit('revive')
+ }
  return
  }
  const {hero:h,s}=this,prev=posePoint(h)

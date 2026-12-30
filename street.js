@@ -4,9 +4,31 @@
 // 開紅獎勵表。同一對手兩小時內第一、二、三次擊倒，爆裝機率及金玉各為 100%、50%、20%，其後為 0；
 // 對手弱過自己六成半同樣為 0。首領必定神裝，兩成至尊；其餘三成神裝、百分之三至尊，三連斬起加倍，否則是傳說。
 const StreetLoot={level:40,share:[1,.5,.2,0],window:7200000,weak:1/.65,divine:.3,supreme:.03,captain:.2}
+const PatrolNames=['破軍','燎原','斷岳','夜梟','貪狼','流火','七煞','玄霜']
 class StreetBattle{
  constructor(F){
   this.F=F;this.g=F.g;this.red=false;this.battle=null
+  // 同場行走的八將可直接參戰。另用地圖亂數，唔會改變打怪掉落或舊名冊編號。
+  const g=this.g,L=g.land,random=rng(L.seed+91)
+  this.patrol=g.s.raid||g.expedition?[]:PatrolNames.map((name,i)=>{
+   const job=i%2?i%4===1?1:2:0
+   const pos=L.closest(radialPoint(g.hero,i*Math.PI/4,3.2))
+   return {...F.member(WarriorNames.length+i,pos,random),scout:true,name,job,icon:job*3+i%3,patrol:0,guild:-1}
+  })
+ }
+ get visiblePatrol(){
+  return this.g.contest||this.F.war||this.F.duel||this.red&&!this.battle?.squad?[]:this.patrol
+ }
+ patrolStep(dt){
+  const {g,F}=this
+  for(const [i,v] of this.patrol.entries()){
+   if((v.patrol-=dt)<=0||dist(g.hero,v.goal||v)>7.5){
+    v.patrol=2.8+i%3*.36
+    const a=i*Math.PI/4+g.clock*.19+.54
+    v.goal=g.land.closest(point(g.hero.x+Math.cos(a)*3.1,g.hero.y+Math.sin(a)*3.95))
+   }
+   F.walk(v,v.goal,.38,dt,dist(v,g.hero)>6?4.45:1.7)
+  }
  }
  get allowed(){
   const {F,g}=this
@@ -27,9 +49,10 @@ class StreetBattle{
   const x=rnd(),k=streak>=3?2:1
   return captain?x<StreetLoot.captain?5:4:x<StreetLoot.supreme*k?5:x<(StreetLoot.supreme+StreetLoot.divine)*k?4:3
  }
- get enemies(){return this.F.list.filter(v=>v.street&&v.side<0&&!v.dead)}
+ get enemies(){return (this.battle?.squad?.members||this.F.list).filter(v=>v.street&&v.side<0&&!v.dead)}
  get allies(){return this.F.list.filter(v=>v.street&&v.side>0&&!v.dead)}
  hostile(v){
+  if(this.battle?.squad||v?.scout)return !!v?.hunter&&!v.dead
   return !!v&&v.player&&!v.dead&&!v.invader&&v.guild!==this.F.clan&&v.side!==1&&!this.F.data.team.includes(v.id)
  }
  near(){
@@ -38,6 +61,44 @@ class StreetBattle{
  arm(){
   if(!this.allowed||this.battle)return false
   this.g.cancel();this.red=true;return true
+ }
+ begin(guild){
+  const {F,g}=this
+  const b=this.battle={elapsed:0,anchor:posePoint(g.hero),target:null,orders:0,kills:0,helps:0,downs:0,best:0,streak:0,last:-30,
+   called:false,rival:guild,waves:[],answered:new Set(),captain:false,drops:[],lost:null,retreat:0,away:0}
+  for(const mate of F.list)if(!mate.dead&&mate.side===1)this.tag(mate,1,'隊')
+  g.resetEdge()
+  return b
+ }
+ surround(){
+  const {F,g,patrol}=this
+  if(this.red||!patrol.length||g.s.journey?.depth||!this.arm())return false
+  const b=this.begin(-1)
+  b.squad=new Encirclement(F,patrol)
+  for(const v of patrol){
+   if(dist(v,g.hero)>6)Object.assign(v,g.land.closest(radialPoint(g.hero,v.hunter.angle,4.5)))
+   v.street={role:v.hunter.leader?'主將':['衝鋒','封路','吸魂'][v.job]}
+   v.side=-1;g.mobs.push(v)
+  }
+  g.target=null;g.emit('streetCall',g.hero)
+  return true
+ }
+ // 八將只掉經驗。首次力竭留在原地再戰，第二次便結束，永不觸發失裝或懸賞。
+ lastStand(){
+  const {battle:b,g}=this
+  if(!b?.squad||b.usedRise||b.retreat)return false
+  b.usedRise=b.rising=true;b.squad.tell=null
+  g.hp=0;g.stun=.85;g.resetEdge();g.press=false;g.zones=[];g.cancelNav()
+  g.emit('message','背水一戰 · 即將原地再起')
+  return true
+ }
+ rise(){
+  const {battle:b,g}=this
+  if(!b?.rising)return false
+  b.rising=false;b.squad.next=2
+  g.hp=g.max*.8;g.invul=3;g.cds.fill(0);g.rage=100
+  g.emit('edge',{target:g.hero,kind:'再起 · 滿怒',strong:true})
+  return true
  }
  say(text){
   this.F.log(text,false)
@@ -64,20 +125,14 @@ class StreetBattle{
  engage(v){
   const {F,g}=this
   if(!this.red||!this.allowed||!this.hostile(v)||dist(g.hero,v)>12)return false
-  let b=this.battle
-  if(!b){
-   b=this.battle={elapsed:0,anchor:posePoint(g.hero),target:null,orders:0,kills:0,helps:0,downs:0,best:0,streak:0,last:-30,
-    called:false,rival:v.guild,waves:[],answered:new Set(),captain:false,drops:[],lost:null,retreat:0,away:0}
-   for(const mate of F.list)if(!mate.dead&&mate.side===1)this.tag(mate,1,'隊')
-   g.resetEdge()
-  }
+  const b=this.battle||this.begin(v.guild)
   if(!v.street){
    if(this.enemies.length>=9){this.say('先解決追兵，再向其他人宣戰');return false}
    this.tag(v,-1,'仇')
   }
   b.target=v;b.retreat=0
   g.tap(v,v);g.face=v.x>g.hero.x?1:-1
-  if(!b.answered.has(v.guild)){
+  if(!b.squad&&!b.answered.has(v.guild)){
    b.answered.add(v.guild)
    const n=this.dispatch(-1,v.guild,b.answered.size===1?3:2,1.65)
    this.say(v.name+' 呼援！'+guildTag(g.s,v.guild)+(n?' 派出 '+n+' 人':' 暫時無援兵'))
@@ -148,9 +203,11 @@ class StreetBattle{
   b.waves=b.waves.filter(o=>o.at>b.elapsed)
   for(const o of due)this.arrive(o)
   if(!this.enemies.length&&!b.waves.some(o=>o.side<0))return this.end(b.retreat?'退戰':'清場')
+  b.squad?.tick(dt)
+  if(this.battle!==b||g.stun)return
   const far=!this.enemies.some(v=>dist(v,g.hero)<12)
   b.away=far?b.away+dt:0
-  if(b.elapsed>=75||b.away>=5)this.end('脫戰')
+  if(b.elapsed>=(b.squad?105:75)||b.away>=5)this.end('脫戰')
  }
  act(v,dt){
   const b=this.battle
@@ -223,7 +280,7 @@ class StreetBattle{
   const d=F.data,s=g.s,captain=v.street.role==='首領'
   const record=d.street??={kills:0,clears:0,best:0}
   if(personal){
-   if(typeof Realm!=='undefined')Realm.crime(g,v,false)
+   if(!b.squad&&typeof Realm!=='undefined')Realm.crime(g,v,false)
    record.kills++;d.pk++;b.kills++
    b.streak=g.clock-b.last<=7?b.streak+1:1;b.last=g.clock
    b.best=Math.max(b.best,b.streak);record.best=Math.max(record.best,b.best)
@@ -231,10 +288,15 @@ class StreetBattle{
     g.cds[4]=0;g.rage=Math.min(100,g.rage+20)
     g.emit('edge',{target:v,kind:b.streak+' 連斬',strong:true})
    }
+   if(b.squad){
+    g.collect({xp:(10+g.tier)*(v.hunter.leader?8:3),gold:0,jade:0})
+    return
+   }
    const lost=d.loot.findIndex(x=>x.job===s.job&&x.id===v.id)
    if(lost>=0)F.reclaim(lost,true)
    b.drops.push(...F.recoverClaim(v,v.street.gear.slot),...F.recoverParcel(v))
   }else b.helps++
+  if(b.squad)return
   if(F.clan>=0)d.marks[F.clan]+=personal?6:2
   const rank=Math.max(g.tier,Math.min(51,Math.floor(s.level/3)))+(captain?10:4+Math.min(4,b.streak)),share=this.share(v),grade=this.quality(captain,b.streak)
   const item=rnd()<share?{...v.street.gear,rank,grade,power:Math.round((rank*8+32)*(captain?1.65:grade===5?1.52:grade===4?1.32:1.15))}:null
@@ -249,7 +311,7 @@ class StreetBattle{
  }
  fell(v){
   const b=this.battle
-  if(b&&v?.street&&v.side<0){
+  if(b&&!b.squad&&v?.street&&v.side<0){
    const F=this.F
    if(typeof Realm!=='undefined')Realm.crime(this.g,v,true)
    b.lost=F.loseTo(v);F.data.loss++;F.data.roster[v.id].pk++
@@ -265,10 +327,11 @@ class StreetBattle{
   if(reason==='清場'){
    const d=F.data.street??={kills:0,clears:0,best:0}
    d.clears++
+   if(b.squad)d.breakouts=(d.breakouts||0)+1
   }
-  this.clear(reason==='清場')
+  this.clear(!b.squad&&reason==='清場')
   if(b.pending&&reason!=='轉戰爭王')g.wait=1.55
-  const note=reason+' · '+b.kills+' 斬 '+b.helps+' 助攻 · 爆裝 '+b.drops.length+' 件'
+  const note=(b.squad&&reason==='清場'?'突破八將':reason)+' · '+b.kills+' 斬 '+b.helps+' 助攻 · '+(b.squad?'最高 '+b.best+' 連斬':'爆裝 '+b.drops.length+' 件')
   F.log(note,false)
   g.emit('streetEnd',{note,reason,b})
  }
@@ -279,6 +342,11 @@ class StreetBattle{
   if(g.target?.street)g.target=null
   if(g.chasing?.street)g.cancelNav()
   g.mobs=g.mobs.filter(m=>!m.street)
+  if(this.battle.squad)for(const v of this.patrol){
+   delete v.street;delete v.hunter
+   v.side=v.dead=v.stopped=v.poison=v.flash=v.patrol=v.attacking=0
+   v.life=v.max;v.path=[];v.destination=v.goal=null
+  }
   for(const v of F.list)if(v.street){
    v.max=v.life=v.street.oldMax;v.side=v.street.side;v.poison=v.stopped=v.flash=0
    delete v.street

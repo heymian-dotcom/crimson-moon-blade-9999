@@ -27,6 +27,118 @@ function companyData(s){
 }
 const badge=(s,i)=>i===3?'crest6':'crest'+i
 const battleTime=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+// 野外八將、赤沙城先鋒共用。每人佔一個方向，圍攻中只有一招重擊在蓄力。
+// 只讀已經行過的路，預警亮起後不追蹤。臨陣角色及計時器一律不入檔。
+class Encirclement{
+ constructor(F,members){
+  this.F=F;this.g=F.g;this.members=members
+  this.track=new HunterTrack(F.g.hero)
+  this.open=0;this.next=1.5;this.turn=0;this.tell=null
+  const g=this.g,base=BotBrain.budget(g),ratio=g.atk/base
+  const health=Math.max(920000*g.scale,470000*base*clamp(ratio**.625,.55,1.8))*(F.war?1:2.35)
+  members.forEach((v,i)=>{
+   v.hunter={angle:Math.PI*2*i/members.length,leader:!i,plan:0}
+   v.max=v.life=Math.round(health*(i?1:1.5))
+   v.attack=1.1+i*.19;v.dead=v.stopped=v.poison=v.flash=0;v.path=[];v.destination=null
+  })
+ }
+ // 合陣的減傷隨人數下降。成功反制重擊，可讓整隊短暫失去護甲。
+ get multiplier(){
+  if(this.open>0)return 1.85
+  if(this.F.war)return 1
+  return this.members.filter(v=>!v.dead).length>=4?.25:.72
+ }
+ approach(v,dt){
+  const {g,F}=this,h=g.hero,m=v.hunter,L=g.land
+  if((m.plan-=dt)<=0){
+   m.plan=.45
+   const center=this.track.forecast(h,.85)
+   const flank=radialPoint(center,m.angle,v.job?3.25:1.54)
+   m.goal=L.pass(flank.x,flank.y)&&L.clear(flank,h)?flank:h
+  }
+  const dest=m.goal
+  F.walk(v,dest,dest===h?(v.job?3.2:1.52):.32,dt,v.job?3.85:4.4)
+  if(!v.moving)v.face=h.x>=v.x?1:-1
+ }
+ wind(v){
+  const {g}=this,p=posePoint(g.hero),a=posePoint(v),lanes=[]
+  const rage=v.hunter.leader&&v.life<v.max*.5
+  if(!v.job){
+   let b=p
+   for(let d=.25;d<=1.75;d+=.25){
+    const q=radialPoint(p,aimAngle(a,p),d)
+    if(!g.land.clear(a,q))break
+    b=q
+   }
+   lanes.push({a,b,r:rage?1.32:1.03})
+  }else if(v.job===1){
+   for(const [x,y] of [[3.5,0],[0,3.5]])lanes.push({a:point(p.x-x,p.y-y),b:point(p.x+x,p.y+y),r:.72})
+  }else lanes.push({a:p,b:p,r:2.12})
+  const total=rage?1:1.24
+  this.tell={v,name:(rage?'狂暴 · ':'')+RivalArts[v.job],job:v.job,lanes,total,left:total,rage}
+  v.moving=false;g.emit('windup',this.tell)
+ }
+ strike(t){
+  const {g}=this,v=t.v,h=g.hero
+  const inside=p=>t.lanes.some(l=>pathDistance(p,l.a,l.b)<=l.r)
+  const hit=inside(h)&&g.land.clear(v,h)
+  if(!v.job)Object.assign(v,t.lanes[0].b)
+  v.attack=1.35;v.path=[];v.hunter.plan=0
+  g.emit('rivalArt',t)
+  if(hit?g.perfect(v):g.slip(v,inside,g.clock)){
+   this.open=2;this.next=2.3
+   g.rage=100;g.cds[2]=0
+   for(const m of this.members){
+    if(m.dead||dist(m,h)>6||!g.land.clear(m,h))continue
+    m.stopped=Math.max(m.stopped,1.15);m.attack=1.45
+    g.hit(m,Math.round(m.max*.075),true)
+   }
+   g.emit('edge',{target:h,kind:'破陣 · 滿怒',strong:true})
+  }else if(hit){
+   const hp=g.hp
+   g.harm(g.max*(t.rage?.44:v.hunter.leader?.36:.29),v)
+   if(v.job===2&&g.hp<hp&&v.hunter)v.life=Math.min(v.max,v.life+v.max*.08)
+  }else{
+   v.stopped=Math.max(v.stopped,1.2);this.open=1.2
+  }
+ }
+ tick(dt){
+  const {g,members}=this,h=g.hero
+  if(g.stun){this.tell=null;this.next=1.5;return}
+  this.track.follow(h,dt,dist(members[0],h))
+  this.open=Math.max(0,this.open-dt);this.next-=dt
+  if(this.tell?.v.dead){this.tell=null;this.next=1}
+  // 既定落招時刻不受硬直影響。
+  if(this.tell&&(this.tell.left-=dt)<=1e-8){
+   const t=this.tell;this.tell=null;this.next=1.35
+   this.strike(t)
+   if(g.stun||this.F.squad!==this)return
+  }
+  for(const v of members){
+   if(v.dead)continue
+   v.attack-=dt;v.attacking=Math.max(0,v.attacking-dt);v.flash=Math.max(0,v.flash-dt)
+   if(v.stopped>0){
+    if(!this.open)v.stopped=Math.min(v.stopped,.64)
+    v.stopped=Math.max(0,v.stopped-dt);continue
+   }
+   if(v===this.tell?.v)continue
+   this.approach(v,dt)
+   // 最後一個格擋窗留給紅光重擊，不讓小招提早消耗反擊。
+   if(v.attack>0||this.tell?.left<=GuardTime.shield||dist(v,h)>(v.job?4.35:2.05)||!g.land.clear(v,h))continue
+   this.F.swing(v,h)
+   v.attack+=.48
+   g.harm(g.max*(v.hunter.leader?.048:v.job===2?.019:.029),v)
+   if(g.stun||this.F.squad!==this)return
+  }
+  if(!this.tell&&this.next<=0){
+   for(let i=0;i<members.length;i++){
+    const v=members[this.turn++%members.length]
+    if(v.dead||v.stopped>0||dist(v,h)>5.7||!g.land.clear(v,h))continue
+    this.wind(v);break
+   }
+  }
+ }
+}
 class Fellowship{
  constructor(g){
  this.g=g;this.s=g.s;this.data=companyData(g.s);this.list=[];this.war=null;this.duel=null;this.thinkBoss=0
@@ -35,18 +147,19 @@ class Fellowship{
  this.street=typeof StreetBattle==='undefined'?null:new StreetBattle(this)
  }
  get clan(){return this.data.guild}
+ get squad(){return this.war?.squad||this.street?.battle?.squad}
  get rank(){return Math.min(4,Math.floor((this.data.marks[this.clan]||0)/100))}
  get bonus(){return this.clan<0?1:1.05+this.rank*.035}
  log(text,notify=true){
  let a=this.data.log;a.unshift(text);if(a.length>35)a.pop()
  if(notify)this.g.emit('news',text)
  }
- member(i,p){
+ member(i,p,random=rnd){
  const g=this.g,job=Math.floor(i/3)%3,lv=Math.max(1,g.s.level+i%11-4),guild=i%3
  const hp=Math.round(g.atk*(140000+11500*(i%6)))
  return {...p,origin:point(p.x,p.y),player:true,uid:500+i,id:i,name:WarriorNames[i],job,lv,guild,
  icon:job*3+(i%3+Math.floor(i/9))%3,elite:3,face:i%2?1:-1,life:hp,max:hp,dead:0,flash:0,stopped:0,attacking:0,
- path:[],goal:null,think:0,attack:rnd(),cast:2+rnd()*4,moving:false,side:0,patrol:0,healing:0}
+ path:[],goal:null,think:0,attack:random(),cast:2+random()*4,moving:false,side:0,patrol:0,healing:0}
  }
  field(){
  const g=this.g,L=g.land,D=this.data
@@ -456,6 +569,7 @@ class Fellowship{
  if(this.duel&&(this.duel.seconds-=dt)<=0)return this.finishPK(false,true)
  if(this.war)return this.battle(dt)
  if(this.street?.red)this.street.tick(dt)
+ else if(!this.duel&&!g.contest)this.street?.patrolStep(dt)
  this.thinkBoss+=dt
  if(!this.duel)this.spread(dt)
  for(let v of this.list){

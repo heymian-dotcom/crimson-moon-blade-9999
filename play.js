@@ -743,7 +743,7 @@ $('game').onpointerdown=e=>{
  const near=(o,w)=>Math.abs(o.x-p.x)<w*.48&&p.y>o.y-w*1.24&&p.y<o.y+.26
  const street=G.social.street
  if(street.red&&!G.contest){
-  const v=G.nearest(G.social.list,point(p.x,p.y+.55),o=>!o.dead&&near(o,1.58))
+  const v=G.nearest(street.battle?.squad?street.enemies:G.social.list,point(p.x,p.y+.55),o=>!o.dead&&near(o,1.58))
   if(v){
    if(!street.engage(v))toast(street.hostile(v)?'距離太遠或結算中':'同門同隊友受保護')
    hud(0);return
@@ -758,6 +758,7 @@ $('game').onpointerdown=e=>{
  if(G.q.done&&near(G.land.gate,1.8)){G.tap(G.land.gate,null,'gate');return}
  let v=G.nearest(G.social.list,point(p.x,p.y+.62),v=>!v.dead&&(!S.raid||v.side===1)&&near(v,1.36))
  if(v){viewPeer(v.id);return}
+ if(!street.red&&street.allowed&&!S.journey?.depth&&street.visiblePatrol.some(v=>near(v,1.18))){redLobby();return}
  }
  let node=G.nodes.find(o=>near(o,1.18))
  let at=node||G.land.closest(p)
