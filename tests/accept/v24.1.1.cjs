@@ -271,3 +271,15 @@ test('mass siege pays one field drop per six defeats, respects daily limits and 
  assert.ok(!s.company.loot.length)
  assert.equal(E.HeroArchive.validate(JSON.stringify(s)).company.roster.length,24)
 })
+test('a first import from V18 with half a level keeps half a level, V24.1 native points remain unchanged',()=>{
+ for(const commit of ['e830d08','1f9cb84','80ba674']){
+  const old=load({commit,seed:790,now}),E=load({seed:790,now})
+  const g=new old.Adventure({...old.saveBase(),chosen:true,time:now,level:790,xp:6360})
+  if(commit==='80ba674')g.s.build='24.1'
+  const imported=new E.Adventure(E.HeroArchive.validate(JSON.stringify(g.s)))
+  assert.equal(imported.s.level,790)
+  assert.equal(imported.s.xp,commit==='80ba674'?6360:E.cost(790)/2,commit)
+  const twice=new E.Adventure(E.HeroArchive.validate(JSON.stringify(imported.s)))
+  assert.equal(twice.s.xp,imported.s.xp)
+ }
+})

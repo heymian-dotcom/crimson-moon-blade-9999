@@ -30,8 +30,11 @@ function loadHero(){
   const copy=key+'-before-v13'
   if(!localStorage.getItem(copy))localStorage.setItem(copy,JSON.stringify(saved))
  }catch{}
- if(saved.chosen&&saved.build!==appBuild){try{keepUpgradeCopy(saved)}catch{}saved.build=appBuild}
- if(saved.chosen)startJourney(saved,true)
+ if(saved.chosen){
+  if(saved.build!==appBuild)try{keepUpgradeCopy(saved)}catch{}
+  readProgress(saved);saved.build=appBuild
+  startJourney(saved,true)
+ }
  return saved
 }
 let S=drill?TouchTrial.hero():loadHero(),G=new Adventure(S),art={},C=$('game').getContext('2d',{alpha:false}),P=new Painter(G,C,art)
@@ -67,7 +70,7 @@ function snapshot(){
  S.pos=G.social.war?.returnPos||G.social.duel?.returnPos||{seed:G.land.seed,x:G.hero.x,y:G.hero.y}
  const manual=crownFight||G.contest||G.hunting||G.social.war||G.social.duel||G.social.street?.red
  S.away=owed?{...owed}:{time:Date.now(),mode:manual?0:G.idleMode}
- return JSON.stringify(G.expedition?{...S,...G.expedition.home}:S)
+ return JSON.stringify(storeProgress(G.expedition?{...S,...G.expedition.home}:S))
 }
 function save(urgent=false){
  if(broken||drill||!S.chosen||settling||['away','working','vault'].includes(menu)||!SaveDesk.ownsTab())return

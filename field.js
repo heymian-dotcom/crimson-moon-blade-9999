@@ -440,6 +440,34 @@ class DivineLoadout{
 }
 
 const chapterCaps=[40,65,90,120,150,180]
+// V18 每級只要 80 + 16 × 等級。若直接寫入超凡經驗，舊版會每次撿取都升一級。
+// 只在存檔邊界縮放，另存精確餘額，戰鬥及離線結算一直用同一套數值。
+const legacyProgress=(level,xp)=>Math.floor(xp*baseCost(level)/cost(level))
+const ascendedProgress=(level,xp)=>Math.ceil(xp*cost(level)/baseCost(level))
+function storeProgress(s){
+ const {level,xp}=s
+ if(level<chapterCaps.at(-1)||level===chapterCaps.at(-1)&&s.journey?.chapter<6||xp>=cost(level))return s
+ return {...s,xp:legacyProgress(level,xp),ascendedXp:{level,xp}}
+}
+function readProgress(s){
+ const last=s.ascendedXp
+ if(last===undefined){
+  // 未有江湖誌及版本標記的 V18 超凡角色，用原本百分比接續，絕不把儲備當成多級。
+  if(s.chosen&&!s.build&&!s.journey&&s.level>chapterCaps.at(-1)&&s.xp>0&&s.xp<baseCost(s.level)){
+   s.xp=ascendedProgress(s.level,s.xp)
+  }
+  return
+ }
+ delete s.ascendedXp
+ if(!Number.isSafeInteger(last?.level)||last.level<chapterCaps.at(-1)||last.level>s.level||
+    !Number.isSafeInteger(last.xp)||last.xp<0||last.xp>=cost(last.level)||!Number.isSafeInteger(s.xp)||s.xp<0)return
+ const same=last.level===s.level,delta=s.xp-(same?legacyProgress(last.level,last.xp):0)
+ if(delta<0)return
+ // V24.1 會更新 build，用新版單位。V18 升級後只換算新一級的餘額。
+ const earned=s.build==='24.1'||s.xp>=baseCost(s.level)?delta:ascendedProgress(s.level,delta)
+ const total=(same?last.xp:0)+earned
+ if(Number.isSafeInteger(total))s.xp=total
+}
 function startJourney(s,legacy=false){
  if(s.journey)return s.journey
  let chapter=0
@@ -524,6 +552,7 @@ class Adventure{
   if(before!==j.chapter){this.gainLevels();this.rerate();this.emit('message','突破成功 · 儲備經驗已釋放')}
  }
  constructor(state,notify=()=>{}){
+ readProgress(state)
  upgradeSave(state)
  if(state.chosen&&state.time)startJourney(state,true)
  this.timer=new BattleClock()

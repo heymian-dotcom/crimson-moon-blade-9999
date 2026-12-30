@@ -132,3 +132,50 @@ test('only slow high-DPI fights reduce canvas pixels and leaving restores them w
  assert.ok(out.slow.offset<.01)
  assert.equal(out.exit.pixels,out.initial.pixels)
 })
+test('Lv.790 saves survive V18, V18.1 and V24.1 without runaway levels, rounding loss or double credit',async t=>{
+ const p=await veteran(t)
+ const {load}=require('../../docs/review-v24-final/evidence/lib.cjs')
+ const {raw,xp,rate,need}=await p.evaluate(()=>{
+  S.xp=0
+  for(let i=0;i<100;i++)G.collect({xp:61,gold:0,jade:0})
+  return {raw:snapshot(),xp:S.xp,rate:G.xpRate,need:cost(S.level)}
+ })
+ const E=load({seed:790})
+ const back=text=>new E.Adventure(E.HeroArchive.validate(text))
+ assert.equal(back(raw).s.xp,xp)
+ for(const commit of ['e830d08','1f9cb84','80ba674']){
+  const old=load({seed:790,commit})
+  const g=new old.Adventure(old.HeroArchive.validate(raw))
+  assert.equal(g.s.level,790);assert.ok(g.s.xp<old.cost(g.s.level),commit+' has an unspent level')
+  if(commit==='80ba674')g.s.build='24.1'
+  for(let i=0;i<10;i++)g.collect({xp:61,gold:0,jade:0})
+  assert.equal(g.s.level,790,commit+' advanced too early')
+  const current=back(JSON.stringify(g.s))
+  assert.equal(current.s.level,790)
+  const expected=xp+(commit==='80ba674'?610:610*rate)
+  assert.ok(Math.abs(current.s.xp-expected)<rate,commit+' rewards exactly ten more monsters')
+  if(commit!=='80ba674'){
+   for(let i=0;i<100;i++)g.collect({xp:61,gold:0,jade:0})
+   assert.equal(g.s.level,791)
+   const next=back(JSON.stringify(g.s))
+   assert.equal(next.s.level,791)
+   assert.ok(Math.abs(next.s.xp/E.cost(791)-g.s.xp/old.cost(791))<.00001)
+  }
+ }
+ assert.ok(xp>need*.47&&xp<need*.49)
+ const unchanged=await p.evaluate(()=>{
+  const before=S.xp,points=[1,1234,before,cost(790)-1]
+  const result=points.map(value=>{
+   S.xp=value
+   let state
+   for(let n=0;n<10;n++){
+    state=new Adventure(HeroArchive.validate(snapshot()))
+    S.xp=state.s.xp
+   }
+   return value===S.xp
+  })
+  S.xp=before
+  return result
+ })
+ assert.ok(unchanged.every(Boolean))
+})
