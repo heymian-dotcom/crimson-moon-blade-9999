@@ -191,11 +191,12 @@ function push(k,z){
 G.emit=push
 const cache=new Map()
 const assetURL=n=>(/^[amrntw]\d+$/.test(n)?'a/':'')+n+'.webp?v=24.2'
-function loadAsset(n){
+function loadAsset(n,urgent=false){
  if(cache.has(n))return cache.get(n)
  let a=new Image(),p=new Promise(resolve=>{
  a.onload=()=>{if(cache.get(n)===p)art[n]=a;resolve(true)}
  a.onerror=()=>{cache.delete(n);resolve(false)}
+ if(urgent===true)a.fetchPriority='high'
  a.src=assetURL(n)
  })
  cache.set(n,p);return p
@@ -421,7 +422,7 @@ async function chooseRole(){
  G.auto=keep;jobHUD()
  const first=firstLook(),show=()=>{const b=$('enterRole');if(entering&&b&&done<first.length)b.textContent='載入角色 '+Math.round(100*done/first.length)+'%'}
  show()
- await Promise.race([Promise.all(first.map(k=>loadAsset(k).then(()=>{done++;show()}))),new Promise(r=>setTimeout(r,8000))])
+ await Promise.race([Promise.all(first.map(k=>loadAsset(k,true).then(()=>{done++;show()}))),new Promise(r=>setTimeout(r,8000))])
  entering=false
  preload();setTimeout(loadPoses,1200);prepareOutfit();feed=[];P.fx=[];close()
  toast(['點怪一刀秒殺 · 點頭像轉職','按住火牆拖放指定位置','撳「神獸」召喚 · 再施放可狂暴'][S.job],3)
@@ -1089,7 +1090,7 @@ Promise.race([S.chosen||drill?preload(true):Promise.resolve(),new Promise(resolv
  }
  resume();SaveDesk.wake();SaveDesk.tick()
  if(S.chosen||drill)setTimeout(loadPoses,1200)
- if(!menu&&!S.chosen){classScreen();for(const k of firstLook())loadAsset(k)}
+ if(!menu&&!S.chosen){classScreen();for(const k of firstLook())loadAsset(k,true)}
  else if(!menu&&S.k===0)toast('推左邊搖桿行路 · 點怪出刀',4)
  else if(!menu&&!SaveDesk.routed&&!huntRequest&&S.k>0&&!S.hasSeenForms&&!armoryRequest&&!redRequest&&!ringRequest&&!bossRequest&&fieldRequest===null)gearNotice()
  else if(!menu&&!S.company.visited)toast('撳底部「行會」組隊攻城 · 點人可以 PK',5)

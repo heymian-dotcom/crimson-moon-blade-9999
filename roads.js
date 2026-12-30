@@ -81,7 +81,7 @@ class Roads{
   this.citizen(-20,41,'說書人','inn',22000,6)
   this.citizen(-6,42,'巡將・嚴秋','guard',220000,1)
   this.citizen(-14,43,'貨郎','cart',35000,5)
-  this.landmarks.push(cityPoint(-8,31,'暗道'),cityPoint(-15,34,'北上皇城'))
+  this.landmarks.push(cityPoint(-46,26,'西關小徑'),cityPoint(-8,31,'暗道'),cityPoint(-15,34,'北上皇城'))
   const v=this.citizen(-32,39,'宿敵・霜月','nemesis',320000,7)
   v.peer=17;v.hostile=false;v.hunterAI=true
  }
@@ -186,7 +186,7 @@ class Roads{
   }
  }
  palace(){
-  for(let x=-48;x<-8;x++)if(x!==-15)this.prop(x,26,'宮牆',1560000)
+  for(let x=-48;x<-8;x++)if(x!==-15&&x!==-46)this.prop(x,26,'宮牆',1560000)
   this.prop(-15,26,'皇城門',2350000)
   for(let x of [-19,-11])this.prop(x,27,'箭樓',560000)
   this.landmarks.push({...cityPoint(-15,20,'戰旗'),art:'fort6'},{...cityPoint(-15,10,'龍座'),art:'fort8'},
@@ -648,6 +648,17 @@ class Roads{
    if(dist(o,old)<5){shift(o);g.pickups.push(o);from.pickups.splice(i,1)}
   }
   g.cancelNav();g.target=null;g.hp=Math.min(g.hp,g.max);this.flow=null
+ }
+ // A directed dash can vault a single wall tile. Never bypass an actual gate or land in a prop.
+ vault(dx,dy){
+  const g=this.g,h=g.hero
+  if(!this.city||Math.max(Math.abs(dx),Math.abs(dy))<.75)return false
+  const x=Math.round(h.x),y=Math.round(h.y)
+  const sx=Math.abs(dx)>Math.abs(dy)?Math.sign(dx):0,sy=sx?0:Math.sign(dy)
+  const a=this.block(x+sx,y+sy)
+  if(!a||!['城牆','宮牆'].includes(a.name)||!g.land.pass(x+2*sx,y+2*sy))return false
+  h.x=x+2*sx;h.y=y+2*sy
+  this.fxAt(h,'wood');this.say('翻牆');this.log('vault',{name:a.name});return true
  }
  block(x,y){
   const o=this.blocks.get(cityKey(x,y))

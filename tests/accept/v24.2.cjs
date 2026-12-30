@@ -199,3 +199,17 @@ test('same street slash at three input rates uses the real loadout for every pro
   for(let fps of [30,120])assert.deepEqual(measure(810,fps),high)
  }
 })
+test('all eight services have walking routes before the siege and a directed dash vaults walls but never the gate',()=>{
+ const g=market(),w=g.roads,h=g.hero
+ for(const a of w.landmarks.filter(m=>m.shop)){
+  const path=w.path(h,a)
+  assert.ok(path.length&&Math.hypot(path.at(-1).x-a.x,path.at(-1).y-a.y)<.7,a.name)
+ }
+ Object.assign(h,{x:-9,y:36})
+ g.joy.x=1;g.manualSkill(4)
+ assert(h.x>-8&&w.events.some(e=>e.type==='vault'))
+ assert.equal(w.d.stars,0)
+ Object.assign(h,{x:-15,y:27})
+ g.joy.x=0;g.joy.y=-1;g.cds[4]=0;g.manualSkill(4)
+ assert(h.y>26)
+})

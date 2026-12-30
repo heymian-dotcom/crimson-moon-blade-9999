@@ -13,6 +13,7 @@ const write=(n,bytes)=>{
 }
 const files=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(n=>/^(?:(?:vendor|small|a)\/)?[^/]+\.(?:js|mjs|html|css|webmanifest|png|webp|mp4|mp3|svg)$/.test(n)&&n!=='netlify-missing.html')
 for(const file of files)write(file,fs.readFileSync(file))
+write("vendor/qrcode-LICENSE.txt",read("vendor/qrcode-LICENSE.txt"))
 write('local.cjs',read('tools/local/local.cjs'))
 write('README.txt',read('tools/local/README.txt'))
 const worker=read('idle.js').replace(/importScripts\(([^)]+)\)/,(_,args)=>Array.from(args.matchAll(/'([^'?]+)(?:\?[^']*)?'/g),m=>read(m[1])).join('\n'))

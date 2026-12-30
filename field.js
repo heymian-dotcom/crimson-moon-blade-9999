@@ -1148,8 +1148,11 @@ class Adventure{
  let from=this.departure=point(h.x,h.y)
  let dx=this.joy.x||(!this.joy.y?this.face:0),dy=this.joy.y
  let length=[13,17,12][j]
+ let vaulted=false
  for(let k=0;k<length;k++){
- this.move(h,dx,dy,.24)
+ if(!this.move(h,dx,dy,.24)&&manual&&!vaulted&&this.roads?.vault(dx,dy)){
+  vaulted=true;k+=5
+ }
  if(j===0)for(let a of this.mobs)if(!a.dead&&dist(a,h)<1.25&&!a.boss)a.stopped=1.45*mult
  }
  if(this.beast){this.beast.x=h.x;this.beast.y=h.y;this.beast.path=[]}
