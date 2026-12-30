@@ -6,7 +6,7 @@ const job=Number(process.argv[2]||0),out=process.env.MOON_OUT||'../evidence',see
 const dir=out+'/campaign-'+job,rate=Number(process.env.RATE||10)
 const keys=new Set(),log=[],inputs=[],events=[]
 const inputFile=process.env.REPLAY&&JSON.parse(fs.readFileSync(process.env.REPLAY))
-const hero=require('../../docs/review-v24-final/evidence/data/natural/'+job+'-2h.json')
+const hero=process.env.SAVE?JSON.parse(JSON.parse(fs.readFileSync(process.env.SAVE)).state):require('../../docs/review-v24-final/evidence/data/natural/'+job+'-2h.json')
 fs.mkdirSync(dir,{recursive:true})
 ;(async()=>{
  const b=await (process.env.WEBKIT?webkit:chromium).launch()
@@ -36,14 +36,14 @@ fs.mkdirSync(dir,{recursive:true})
  const move=async(x,y)=>{
   for(const [k,on] of [['a',x<0],['d',x>0],['w',y<0],['s',y>0]])await key(k,on)
  }
- let last=0
+ let last=0,catapult=false
  for(;f<110*rate;f++){
   const a=await p.evaluate(({dt,last})=>{
    advanceMovie(dt)
    const w=G.roads,d=w.d,h=G.hero,m=w.king
    return {time:G.clock,player:'job'+S.job,position:{...h},area:w.place(),seed:G.land.seed,menu,fail:faults,
     camera:[P.x,P.y,P.u,P.v],input:[G.joy.x,G.joy.y,G.press],hp:G.hp,max:G.max,cds:G.cds,rage:G.rage,
-    stars:d.stars,alive:w.army.length,visible:w.visibleCount,pursuers:w.army.map(v=>v.uid),kills:d.total,best:d.best,
+    stars:d.stars,alive:w.army.length,visible:w.visibleCount,generals:w.army.filter(v=>v.rank>=0).map(v=>[v.uid,v.rank,v.name]),level:S.level,power:G.rating,atk:G.atk,invul:G.invul,gear:S.equipped.map(v=>v?.uid),pursuers:w.army.map(v=>v.uid),kills:d.total,best:d.best,
     flag:d.war?.flag,king:[m.x,m.y,m.life],seal:d.seal,crowned:d.crowned,cuffs:d.cuffs,held:d.war?.hold,
     counters:d.counters,tell:w.tell?.left,loot:G.pickups.map(o=>[o.event,o.x,o.y]),tide:!!tideGame,events:w.events.filter(e=>e.seq>last)}
   },{dt:1000/rate,last})
@@ -71,6 +71,7 @@ fs.mkdirSync(dir,{recursive:true})
    }
    await key('Space',false);await move(steer(-15-x),1)
   }else if(a.stars===7){
+   if(!a.flag&&!catapult&&y<=32){await tap('t');catapult=true}
    const dest=!a.flag?[-15,20]:a.king[2]?a.king:[-15,10]
    await move(steer(dest[0]-x),steer(dest[1]-y))
   }else await move(steer(-15-x),steer(41-y))

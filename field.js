@@ -590,7 +590,7 @@ class Adventure{
  enter(n,d=false,h=false,restore=false){
  if(this.contest||this.social?.street?.battle||this.roads?.active)return false
  const s=this.s;if(!this.open(n,d,h))return false
- if(this.pickups)for(let o of this.pickups)this.collect(o)
+ if(this.pickups)for(let o of this.pickups)if(!o.event)this.collect(o)
  if(!restore&&s.journey?.depth&&typeof Realm!=='undefined')Realm.extract(this,true)
  this.selectRegion(n,d,h)
  this.build(restore)
@@ -724,6 +724,8 @@ class Adventure{
  const id=boss?leaderId:this.r.mobs[(k+n+this.q.step)%this.r.mobs.length]
  let strength=this.scale*(this.s.raid?1.14:1)*(this.s.hard?1.15:1)
  let life=Math.round((boss?920000:elite?211000:72000+(k%4)*6600)*strength*(this.s.n===0&&!this.s.raid&&this.q.step===0?.44:1))
+ if(boss&&this.s.hard)life*=4
+ if(elite===1&&this.tier>=32&&this.roads?.onFoot)life=Math.round(life*1.75)
  let m={...p,origin:{...p},id,uid:++this.serial,elite,name:boss?Kings[id]:(elite?'精英・':'')+Beasts[id],boss,life,max:life,swing:1+rnd(),cd:1.6+rnd(),walk:rnd()*4,face:-1,flash:0,attacking:0,stopped:0,route:[],timer:0,patrol:null,dead:0,ranged:!boss&&bowBeasts.has(id)}
  if(!this.s.k&&!this.s.raid&&!this.s.n&&!elite&&k===0)m.life=m.max=9999
  this.mobs.push(m);return m
@@ -870,8 +872,8 @@ class Adventure{
  if(!Jobs[id]||this.social?.street?.battle||this.social?.war||this.social?.duel||this.contest)return
  startJourney(s);s.chosen=true
  if(s.job===id){this.rerate();return}
- for(let o of this.pickups)this.collect(o)
- this.pickups=[];s.pendingDrops=[]
+ for(let o of this.pickups)if(!o.event)this.collect(o)
+ this.pickups=this.pickups.filter(o=>o.event);s.pendingDrops=[]
  s.loadouts[s.job]=Object.fromEntries(loadoutFields.map(k=>[k,s[k]]))
  s.job=id
  let kit=s.loadouts[id]
@@ -880,7 +882,7 @@ class Adventure{
  Object.assign(s,kit)
  delete s.loadouts[id];growthPlan(s);this.growWait=0
  this.resetClass()
- this.guard=0;this.strike=0;this.rage=50;this.cds=[0,0,0,0,0]
+ if(!this.roads?.active){this.guard=0;this.strike=0;this.rage=50;this.cds=[0,0,0,0,0]}
  this.cancelNav();this.rerate()
  this.emit('profession',id)
  }
@@ -1235,7 +1237,15 @@ class Adventure{
  const execute=this.divine.empowered===0&&e.life<e.max*.4?1.45:1
  let d=Math.round(damage*this.atk*mult*edge*bonus*execute*(i===0&&m&&e!==m?.62:1))
  if(this.bonuses)d=Relics.strike(this,e,d,crit,i)
- if(instant)d=this.s.first?Math.max(9999,Math.ceil(e.life)):Math.max(d,Math.ceil(e.life))
+ if(ready&&i===0&&!e.elite&&!e.player&&!e.structure&&e===m&&(this.roads?.onFoot||this.s.level>=4*this.tier)){
+  if(this.tier*3<this.s.level&&this.s.level>=40)d=Math.max(d,Math.ceil(e.life))
+  else if(this.tier>=32){
+   // Follow through faster against a regular field target. A strong weapon can still one-shot it.
+   d*=[1.63,1.48,1.96][j]
+   this.cds[0]=Math.min(.38,this.cds[0])
+  }
+ }
+ if(instant&&(!ready||!this.roads?.onFoot||this.tier<32||e.player||e.structure))d=this.s.first?Math.max(9999,Math.ceil(e.life)):Math.max(d,Math.ceil(e.life))
  if(edge>1&&e===front&&e.player&&e.side===-1&&e.life<=e.max*.18)d=Math.max(d,Math.ceil(e.life))
  if(link===5&&e.stopped>0)d=Math.round(d*2.2)
  if(link===7&&e.poison>0){d+=Math.round(.7*e.poison/.75*4880*this.atk*this.factor(3));e.poison=0}
@@ -1914,6 +1924,7 @@ class Adventure{
  for(let i=this.pickups.length-1;i>=0;i--){
  let o=this.pickups[i];o.age+=dt
  if(o.event||this.roads?.active||this.roads?.d.walked&&!this.auto){
+  if(o.g&&o.g.job!=null&&o.g.job!==s.job)continue
   if(o.age>.35&&dist(h,o)<(o.artifact?3.8:1.45)){this.collect(o);this.pickups.splice(i,1)}
   else if(o.age>90&&!o.artifact)this.pickups.splice(i,1)
   continue

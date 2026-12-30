@@ -1,0 +1,53 @@
+'use strict'
+// Read-only checks of every sampled frame and all crossing pairs. The first
+// two crossings are peaceful arrival and the last two are after the coronation.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+function audit(log,events){
+ const crosses=[],paid=new Set()
+ assert.deepEqual(events.filter(e=>e.type==='stars').map(e=>e.stars),[1,2,3,4,5,6,7,0])
+ for(const k of ['flag','emperor','crown'])assert.equal(events.filter(e=>e.type===k).length,1)
+ for(const e of events)if(e.type==='loot'){assert(!paid.has(e.id),'double payment');paid.add(e.id)}
+ assert(paid.has('jade-seal'))
+ for(const gate of ['木門','皇城門'])assert.ok(events.some(e=>e.type==='break'&&e.name===gate),gate)
+ assert(log.some(a=>a.stars===4&&a.alive===160&&a.counters>0))
+ assert(log.some(a=>a.stars===7&&a.alive===1000))
+ assert(events.some(e=>e.type==='burst'))
+ for(const [i,v] of log.entries()){
+  assert(!v.tide&&!v.menu&&!v.fail,'left main world')
+  assert.equal(v.alive,new Set(v.pursuers).size,'pursuer count')
+  if(!i)continue
+  const a=log[i-1],b=v
+  assert.equal(a.player,b.player)
+  assert(b.time>=a.time&&b.time<=a.time+.150001,'simulation gap')
+  if(a.area===b.area)continue
+  const before=new Set(a.pursuers),kept=b.pursuers.filter(x=>before.has(x)).length
+  if(a.stars){
+   assert(a.hp<a.max&&b.hp<b.max,'hp reset')
+   assert(kept>0&&a.loot.length,'pursuers or unclaimed loot')
+   assert(a.input[2]&&b.input[2]&&(a.input[0]||a.input[1]),'held controls')
+   assert(a.cds.some(c=>c>0),'no cooldown on departure')
+   for(const [n,c] of a.cds.entries())if(c>.16)assert(b.cds[n]>=c-(b.time-a.time)-1e-5,'cooldown reset')
+   assert(b.stars>=a.stars)
+  }
+  crosses.push({frame:i,from:a.area,to:b.area,dt:b.time-a.time,kept,hp:[a.hp,b.hp],cd:[a.cds,b.cds],stars:[a.stars,b.stars],loot:[a.loot.length,b.loot.length]})
+ }
+ const end=log.at(-1)
+ assert(end.seal&&end.crowned&&end.area==='赤沙市集')
+ return {kills:end.kills,combo:end.best,sim:end.time,frames:log.length,counters:end.counters,paid:paid.size,crosses}
+}
+if(require.main===module)for(let i=0;i<3;i++){
+ const dir=path.resolve(process.env.MOON_OUT||'../evidence','campaign-'+i)
+ const log=require(dir+'/log.json'),events=require(dir+'/events.json')
+ const result=audit(log,events)
+ const idx=log.findIndex((v,i)=>i&&log[i-1].stars&&v.area!==log[i-1].area)
+ const fail=(index,changes,pattern)=>{
+  const test=log.slice();test[index]={...test[index],...changes}
+  assert.throws(()=>audit(test,events),pattern)
+ }
+ fail(idx,{hp:log[idx].max},/hp reset/)
+ fail(idx,{alive:99999},/pursuer count/)
+ fail(idx,{tide:true},/left main world/)
+ assert.throws(()=>audit(log,[...events,events.find(e=>e.type==='loot')]),/double payment/)
+ console.log(JSON.stringify({job:i,...result,rejected:['heal','fake headcount','tide','double loot']}))
+}
+module.exports={audit}

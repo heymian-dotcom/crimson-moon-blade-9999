@@ -229,9 +229,22 @@ function preload(initial=false){
 // 在高密度螢幕連續一段戰鬥低於 28 fps 才減少畫布像素。
 // 每場只切換一次，介面及觸控仍用原本 CSS 尺寸。離場恢復原解像度。
 function crowdResolution(dt){
+ const busy=!!G.roads?.d.stars
+ if(busy!==P.busy){P.busy=busy;$('play').classList.toggle('roadBusy',busy)}
  if(!G.social.squad&&!G.roads?.d.stars){
   if(P.crowd?.reduced){P.crowd=null;fit()}
   else P.crowd=null
+  return
+ }
+ if(busy){
+  if(!P.crowd?.road){P.crowd={road:true,reduced:true,ratio:1,frames:0,time:0};fit()}
+  const a=P.crowd
+  if(a.ratio<1)return
+  a.time+=dt;a.frames++
+  if(a.time>1.1){
+   if(a.frames/a.time<28){a.ratio=.78;fit()}
+   a.time=a.frames=0
+  }
   return
  }
  if(devicePixelRatio<=1.6||P.crowd?.reduced)return
@@ -244,7 +257,7 @@ function crowdResolution(dt){
 function fit(){
  let {clientWidth:w,clientHeight:h}=$('play')
  if(!w||!h)return
- let scale=Math.min(devicePixelRatio||1,G.roads?.d.stars?1:2,P.crowd?.reduced?1.6:2,Math.sqrt(3100000/(w*h)))
+ let scale=Math.min(devicePixelRatio||1,G.roads?.d.stars?(P.crowd?.ratio||1):2,P.crowd?.reduced?1.6:2,Math.sqrt(3100000/(w*h)))
  const canvas=$('game'),width=Math.round(w*scale),height=Math.round(h*scale)
  // A visual-only zoom must not reset the world or reframe a boss fight.
  if(P.w===w&&P.h===h&&canvas.width===width&&canvas.height===height)return
@@ -298,10 +311,16 @@ function hud(dt){
   el('subtitle',d.stars?(m?'→↘↓↙←↖↑↗'[(Math.round(aimAngle(G.hero,m)*4/Math.PI)+8)%8]:'')+' 圍 '+(R.close||0)+' · 脫逃 '+Math.min(100,Math.floor(d.unseen*12.5))+'%':'長按開紅有跌裝風險')
   if(!d.stars){
    el('chapter',R.identity+' · '+R.place())
-   if(R.service)el('task','點 '+R.service.name+' 互動')
+   if(R.service)el('task','點 '+R.service.name+' 交談')
   }
+  const verb=R.serviceName()
+  if(verb&&R.city&&!d.cuffs)el('subtitle','撳呢度 / H · '+verb+(verb.includes('⚔')?' 會開紅跌裝':''))
   if(d.wound&&d.stars)el('health',fmt(G.hp)+' / '+fmt(G.max)+' · 傷')
   if(R.goal())el('task',R.goal()+' · '+d.total+'斬')
+  if(d.stars===6&&!R.siege){
+   el('dailyNotice',d.rallied?'援兵已到':'同會來援')
+   $('dailyDoor').querySelector('span').firstChild.textContent='呼援'
+  }
   if(R.siege){
    el('dailyNotice',R.siege.called?['推進','集火','護主'][R.siege.order]:'召援 19 人')
    $('dailyDoor').querySelector('span').firstChild.textContent='指揮'
@@ -313,7 +332,7 @@ function hud(dt){
    $('auto').lastElementChild.textContent='投降'
   }
  }
- if(!R?.siege){
+ if(!R?.siege&&R?.d.stars!==6){
   $('dailyDoor').querySelector('span').firstChild.textContent='異境獵場'
   $('fieldDoor').querySelector('span').firstChild.textContent='野外爭王'
  }
@@ -609,9 +628,10 @@ function action(op){
  if(!op||entering||settling||SaveDesk.locked)return
  let [k,id,z]=op.split(':')
  if(G.roads?.active&&['redTide','redHunt','redStart','siege','ringBegin'].includes(k))return toast('先甩開追兵')
+ if(!menu&&k==='mission'&&G.roads?.city&&G.roads.serviceName())return G.roads.serviceAt()
  if(G.roads?.d.crowned&&!menu&&k==='mission'&&dist(G.hero,G.roads.city?G.roads.throne:G.land.gate)<2.6)return G.roads.serviceAt()
  if(G.roads?.active&&!menu&&!G.contest){
-  if(G.roads.siege&&k==='daily')return G.roads.command()
+  if((G.roads.siege||G.roads.d.stars===6)&&k==='daily')return G.roads.command()
   if(G.roads.siege&&k==='fieldHall')return G.roads.stone()
   if(k==='red')return G.roads.d.red?G.roads.sheath():G.roads.draw(G.roads.closestEnemy)
   if(k==='auto')return G.roads.capture()

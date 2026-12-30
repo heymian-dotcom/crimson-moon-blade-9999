@@ -140,6 +140,22 @@ const HeroArchive=(()=>{
    if(s.hunts)need(mapOf(s.hunts,v=>record(v.depth)&&record(v.wins)&&mapOf(v.days,Array.isArray)&&int(v.orders)))
    if(s.pendingDrops)need(Array.isArray(s.pendingDrops)&&s.pendingDrops.every(o=>record(o)&&(!o.g||gear(o.g))&&
     (o.claimed||['gold','jade','xp'].every(k=>int(o[k])))))
+   if(s.roads){
+    const d=s.roads,p=d.state
+    need(record(d)&&d.version===1&&int(d.stars,7)&&int(d.id)&&int(d.total)&&int(d.best)&&record(d.city)&&record(d.broken))
+    if(p){
+     need(record(p)&&Number.isFinite(p.hp)&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&
+      list(p.cds,5,Number.isFinite)&&Array.isArray(p.army)&&p.army.length<=1000&&
+      Array.isArray(p.civilians)&&p.civilians.some(v=>v.role==='emperor')&&Array.isArray(p.drops)&&
+      p.drops.every(v=>record(v)&&(!v.g||gear(v.g))))
+     const ids=new Set()
+     for(const row of p.army){
+      need(Array.isArray(row)&&row.length>=12&&row.length<=24&&int(row[0],d.id)&&!ids.has(row[0])&&
+       row.every((x,i)=>i===1?typeof x==='string':Number.isFinite(x)))
+      ids.add(row[0])
+     }
+    }
+   }
    if(s.away)need(int(s.away.mode,2)&&int(s.away.time))
    const g=new Adventure(JSON.parse(raw))
    need(g.land&&g.s.n===s.n&&Number.isFinite(g.rating)&&Number.isFinite(g.resolve)&&g.job)

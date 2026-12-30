@@ -138,3 +138,64 @@ test('turning away with no line of sight clears stars progressively and a defend
  for(let i=0;i<1200&&d.crowned;i++)g.update(.05)
  assert.equal(d.crowned,false)
 })
+
+test('peaceful dialogue never triggers a service, payment, or draw, and changing profession preserves a pursuit',()=>{
+ const g=market(),w=g.roads,bank=g.s.gold
+ for(const m of w.civilians){
+  Object.assign(g.hero,{x:m.x,y:m.y})
+  w.talk(m)
+  assert.equal(w.d.stars,0);assert.equal(g.s.gold,bank)
+ }
+ Object.assign(g.hero,{x:-15,y:41});w.draw(w.civilians[0])
+ g.cds[2]=3;const h=g.hero
+ g.changeJob(1)
+ assert.equal(g.s.job,1);assert.equal(w.d.stars,1);assert.equal(g.cds[2],3)
+ assert.equal(g.hero,h)
+})
+test('one sweep of 100 real troops has a single 55ms stop and cannot kill the replacements',()=>{
+ const g=market(),w=g.roads
+ w.d.red=true;w.star(4);w.fill()
+ const units=w.army.filter(v=>v.rank<0).slice(0,100)
+ for(let v of w.army){v.x=-35;v.y=41}
+ for(let v of units){v.x=-15;v.y=40}
+ const old=new Set(w.army.map(v=>v.uid))
+ w.cadence=2;w.swing(0,1,0)
+ assert.equal(w.d.total,100)
+ assert.equal(g.timer.stops.length,1)
+ assert.ok(Math.abs(g.timer.stops[0].length-.055)<1e-6)
+ w.fill()
+ assert.equal(w.army.filter(m=>!old.has(m.uid)&&m.life===m.max).length,100)
+ for(let i=0;i<5;i++)w.impact(4,false)
+ assert.ok(g.timer.stops.reduce((v,t)=>v+t.length,0)<=.140001)
+})
+test('one thousand distinct living troops survive a compact save, no second clock or duplicated drops',()=>{
+ const E=load({seed:33}),g=hero(E,{level:790,power:810,n:35}),w=g.roads
+ Object.assign(g.hero,{x:-15,y:41})
+ w.draw(w.civilians[0]);w.star(7);g.press=true
+ for(let i=0;i<80;i++)g.update(.05)
+ const raw=JSON.stringify({...g.s,roads:w.save()})
+ assert.ok(Buffer.byteLength(raw)<280000)
+ const x=new E.Adventure(E.HeroArchive.validate(raw))
+ assert.equal(x.clock,g.clock);assert.equal(x.hp,g.hp)
+ assert.deepEqual(x.roads.army.map(m=>[m.uid,m.x,m.y,m.life,m.cd]),w.army.map(m=>[m.uid,m.x,m.y,m.life,m.cd]))
+ assert.equal(new Set(x.roads.army.map(m=>m.uid)).size,1000)
+ assert.ok(x.roads.army.every(m=>m.life>0))
+ assert.equal(x.pickups.length,g.pickups.length)
+ x.update(.05);assert.equal(x.clock,g.clock+.05)
+})
+test('same street slash at three input rates uses the real loadout for every profession',()=>{
+ for(let j=0;j<3;j++){
+  const measure=(power,fps)=>{
+   const g=market(j,180,power,33),w=g.roads
+   w.d.red=true;w.civilians[0].hostile=true
+   w.swing(0,1,Math.PI)
+   const first=w.damage
+   g.press=true;w.star(1)
+   for(let f=0;f<fps*2;f++)g.frameStep(1/fps)
+   return [first,w.cadence,w.d.total,w.d.stars]
+  }
+  const high=measure(810,60),low=measure(25,60)
+  assert.ok(high[0]>low[0])
+  for(let fps of [30,120])assert.deepEqual(measure(810,fps),high)
+ }
+})

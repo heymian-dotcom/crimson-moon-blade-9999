@@ -124,3 +124,6 @@
  #play #controls #ult{right:1.5em}
  #play #auto,#play #redDoor{bottom:calc(var(--bottom) + 9.6em)}
 }
+/* Keep badges and combat cues at full CSS size. Avoid repeated blur passes over moving troops. */
+#play.roadBusy :is(#controls,#shortcuts,#right,#auto,#redDoor,#feed,#mission) *{filter:none!important;animation:none!important;transition:none!important;box-shadow:none!important}
+#play.roadBusy #game{contain:strict;isolation:isolate}

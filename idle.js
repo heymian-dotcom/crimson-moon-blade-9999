@@ -1,9 +1,9 @@
 'use strict'
-importScripts('lands.js?v=24.2','clans.js?v=24.2','relics.js?v=24.2','realm.js?v=24.2','field.js?v=24.2','roads.js?v=24.2')
+importScripts('lands.js?v=24.2','clans.js?v=24.2','relics.js?v=24.2','realm.js?v=24.2','field.js?v=24.2','street.js?v=24.2','roads.js?v=24.2')
 self.onmessage=event=>{
  const {state,seconds,mode}=event.data
+ if(state.roads?.stars||state.roads?.war||state.roads?.cuffs||state.roads?.rising){self.postMessage({state,elapsed:0,percent:100,done:true});return}
  const game=new Adventure(state)
- if(game.roads?.active){self.postMessage({state,elapsed:0,percent:100,done:true});return}
  game.auto=mode
  let count=seconds*20
  for(let i=1;i<=count;i++){

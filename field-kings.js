@@ -225,7 +225,7 @@ class FieldHunt{
    Object.assign(v,fieldExit(g.land,m,slot.angle,present?(v.job?3:1.48):6.3))
   }
   Object.assign(v,{life:Math.max(1,Math.round(hp*slot.life)),max:hp,invader:true,seat:slot.index,
-   strikePower:m.max*slot.power/this.world.plan.weight*(this.expedition ? .49 : 1),
+   strikePower:(g.tier>=32&&!this.expedition&&!this.gate ? .24 : 1)*m.max*slot.power/this.world.plan.weight*(this.expedition ? .49 : 1),
    outpost:null,jobIndex:i,pack:[],path:[],goal:null,stolen:0,think:0,seek:0,attack:.24,
    cast:1.5+rnd(),stopped:0,hold:0,taking:null,poison:0,fled:false,turn:0,aggro:0,
    escape:null,flash:0,evade:null,interrupt:0,opponent:null,raidHunter:false})

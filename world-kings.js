@@ -22,9 +22,11 @@ function lordRound(g,n,at=lordNow(g)){
  const born=wave*LORD_PERIOD-lordOffset(n)
  return {n,wave,born,age:at-born,next:born+LORD_PERIOD}
 }
-function kingForce(g){return Math.max(.94,g.atk*.76+(1+g.region*.095)*.24)}
+// Four percent maximum for the legacy loadout modifier. The rest is fixed by the map.
+function kingForce(g){return (1+Math.min(51,g.tier)*.17)*(1+.04*clamp(g.atk-1,0,1))}
 function kingHealth(g,gate=false){
- return Math.round(1910000*kingForce(g)*(1+g.gateRank*.15+(gate?.09:0)+g.social.data.team.length*.047))
+ const base=!gate&&g.tier>=32?17200000:1910000
+ return Math.round(base*kingForce(g)*(1+g.gateRank*.15+(gate?.09:0)+g.social.data.team.length*.047))
 }
 // A party sets out at a particular time and has named members. It does not
 // consult player damage, distance to the king or the time the player joined.
