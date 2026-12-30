@@ -65,7 +65,9 @@ const canSweepGate=(kit,gate)=>canSweep(kit,bossNeed(gate.n,gate.d,gate.h))
 // 野外章末尾王要親手突破一次；之前任何自動流程都不可以當它「可以打」。
 const sealedGate=(s,gate)=>!gate.d&&gate.n%6===5&&!!s.journey&&s.journey.chapter<=Math.floor(gate.n/6)
 const autoGate=(s,kit,gate)=>!sealedGate(s,gate)&&canSweepGate(kit,gate)
-const cost=l=>Math.round(80+l*16+.009*l**3.5)
+const baseCost=l=>80+l*16
+// 留足整數空間畀升級嗰一擊，極高等級亦可以繼續匯出存檔。
+const cost=l=>Math.min(1e15,Math.round(baseCost(l)+.009*l**3.5))
 const itemId=g=>g.set*6+g.slot
 /** @typedef {{uid?:number,slot:number,set:number,power:number,rank:number,grade:number,mod:number,job:number}} Equipment */
 function identify(s,g){
@@ -494,7 +496,14 @@ class BattleClock{
 class Adventure{
  get acc(){return this.timer.left}
  set acc(v){this.timer.left=v}
- get levelCap(){return chapterCaps[this.s.journey?.chapter]??Infinity}
+ // 舊版可以在已有江湖誌時升過 180。保留未完成章節及封印，唔好鎖死超凡角色。
+ get levelCap(){return this.s.level>chapterCaps.at(-1)?Infinity:chapterCaps[this.s.journey?.chapter]??Infinity}
+ // 超凡只加成新拾取的經驗。沿用原經驗單位，避免讀檔時把多年儲備一次過兌成幾千級。
+ get xpRate(){
+  const l=this.s.level
+  return l>=chapterCaps.at(-1)&&l<this.levelCap?Math.max(1,Math.round(cost(l)/baseCost(l))):1
+ }
+ get killsToLevel(){return Math.ceil(Math.max(0,cost(this.s.level)-this.s.xp)/((10+this.tier)*this.xpRate))}
  get needsSeal(){return sealedGate(this.s,{n:this.s.n,d:this.s.raid})}
  gainLevels(){
   const s=this.s,start=s.level
@@ -1303,7 +1312,7 @@ class Adventure{
  collect(o){
  if(o.claimed)return
  let s=this.s,g=o.g
- s.gold+=o.gold;s.jade+=o.jade;s.xp+=o.xp
+ s.gold+=o.gold;s.jade+=o.jade;s.xp+=o.xp*this.xpRate
  this.gainLevels()
  if(!g)return
  if(this.bonuses&&!g.affix&&g.grade>=3&&!g.uid)Relics.roll(s,g,!!this.auto)

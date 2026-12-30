@@ -458,6 +458,18 @@ node tools/frame-rate.cjs 3120 3121 5
 | 18 | [24.1-20](11_ROAD_TO_V30.md#t241-20) | 自動測試補漏 | 1 | — | ✅ 完成 | [110bc5c](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/110bc5c)、[6d425b5](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/6d425b5)、[4a8c2cd](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/4a8c2cd)、[5c78317](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/5c78317)、[80ba674](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/80ba674)　加入回歸測試、雙引擎 CI、十小時掛機驗收及公開頁登入限制。 |
 | 19 | [24.1-21](11_ROAD_TO_V30.md#t241-21) | iPhone 真機清單 | 0.5 | — | ⚪ 未測試 | [b34fc3f](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/b34fc3f)　[實機清單](IPHONE_V24.1.md)　已列出十五項實體 iPhone 檢查。環境冇實體 iPhone，全部未測試。 |
 
+### 擁有者追加　V24.1.1 單機修訂（2026-12-30）
+
+只處理 790 級升級、野外人數與圍攻、赤沙城攻守戰。工作分支沿用 `claude/sleepy-carson-gudgzv`。正式站版本跟 [上線紀錄](../RELEASE_LOG.md)。未改真人多人服務。
+
+| 次序 | 任務 | 狀態 | 驗收及下一步 |
+| --- | --- | --- | --- |
+| 1 | 超凡經驗 | 🟡 | 三項引擎測試原版全失敗，修正後全過。保留原有經驗單位，只加成超凡角色新拾取嘅經驗。模擬第 36 關掛機，三職由 790 升 791 用 281 至 309 秒。已試 Chromium 離線程式，待全版覆核。 |
+| 2 | 野外人數、主動圍攻與反擊 | ⬜ | 先驗證各地圖人數，保留和平掛機、舊開紅及失裝追討。 |
+| 3 | 國戰增兵 | ⬜ | 進攻、守城都要有實際增援同包抄，檢查佔領及獎勵。 |
+| 4 | 驗收及試玩 | ⬜ | 第 5 節、舊檔來回、觸控、幀率、交試玩檔。 |
+| 5 | 原站同步 | 🟡 | 兩條正式分支 V24.1，Pages V24.1。Netlify 仍係 V18.0，待現有專案授權再核對。 |
+
 ## 8. 停下時的報告格式
 
 V24.1 完成後，在 `docs/review-v24-final/` 新增 `V24.1_REPORT.md`，並用廣東話向擁有者報告：

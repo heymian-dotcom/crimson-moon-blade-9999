@@ -17,8 +17,9 @@ function journey(){
  const j=startJourney(S),c=j.chapter
  const condition=['',' · 破防處決一次','',' · 持有神器','',' · 三覺神器'][c]||''
  open('江湖誌','<small>'+(j.legend?'開荒元老　':'')+'赤魂 '+fmt(j.dust)+'　神鑄石 '+j.stones+'</small>'+
- '<h2>'+(c===6?'超凡 '+Math.max(0,S.level-180):'第 '+(c+1)+' 章 · 上限 Lv.'+G.levelCap)+'</h2>'+
- (c<6?'<p>手動擊敗第 '+(6+c*6)+' 關尾王'+condition+(j.seals[c]?'（已斬王）':'')+'<br>經驗 '+fmt(S.xp)+' · 突破後自動釋放</p>':'')+
+ '<h2>'+(c===6?'超凡 '+Math.max(0,S.level-180):'第 '+(c+1)+' 章'+(Number.isFinite(G.levelCap)?' · 上限 Lv.'+G.levelCap:''))+'</h2>'+
+ (c<6?'<p>手動擊敗第 '+(6+c*6)+' 關尾王'+condition+(j.seals[c]?'（已斬王）':'')+(Number.isFinite(G.levelCap)?'<br>經驗 '+fmt(S.xp)+' · 突破後自動釋放':'')+'</p>':'')+
+ levelHint()+
  (j.voucher?'<p>元老禮盒已到帳 · 赤魂 500、神器券一張。新神裝更罕有，舊裝照留。</p>':'')+
  main('blade','今日一刀 · '+(j.blade?.day===dayNumber()?3-j.blade.tries:3)+' 次機會')+
  journeyTabs.map(t=>button(t.key,t.name)).join('')+button('wake','保持亮屏 · '+(wakeHandle?'開':'關'))+
