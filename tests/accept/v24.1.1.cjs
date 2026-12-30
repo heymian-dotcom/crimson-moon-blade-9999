@@ -283,3 +283,27 @@ test('a first import from V18 with half a level keeps half a level, V24.1 native
   assert.equal(twice.s.xp,imported.s.xp)
  }
 })
+test('compact XP is reversible even when the scaled product exceeds safe integer precision',()=>{
+ const {source}=require('../../docs/review-v24-final/evidence/lib.cjs')
+ const {readProgress,storeProgress,baseCost,cost}=new Function(source()+'\nreturn {readProgress,storeProgress,baseCost,cost}')()
+ for(const level of [181,790,791,1740,9999,60000]){
+  const legacy=baseCost(level)
+  const step=legacy<30000?1:19
+  for(let xp=0;xp<legacy;xp+=step){
+   const state={chosen:true,level,xp}
+   readProgress(state)
+   const stored=storeProgress(state)
+   assert.equal(stored.xp,xp,'V18 at '+level+' with '+xp)
+   readProgress(stored)
+   assert.equal(stored.xp,state.xp)
+  }
+  for(const xp of [0,1,94312,cost(level)-1]){
+   const stored=storeProgress({level,xp})
+   assert.ok(stored.xp<legacy)
+   readProgress(stored)
+   assert.equal(stored.xp,xp)
+  }
+ }
+ const state={level:9999,chosen:true,xp:94312}
+ readProgress(state);assert.equal(storeProgress(state).xp,94312)
+})
