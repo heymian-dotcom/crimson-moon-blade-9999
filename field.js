@@ -983,7 +983,7 @@ class Adventure{
   const enemy=this.nearest(this.roads.near(this.hero,this.job.range),this.hero,v=>this.land.clear(this.hero,v))
   if(enemy)return enemy
  }
- if(m?.world)m=null
+ if(m?.world===true)m=null
  const squad=this.social.street?.battle?.squad
  if(squad&&(!m?.hunter||m.dead||dist(this.hero,m)>this.job.range||!this.land.clear(this.hero,m))){
   const v=this.nearest(squad.members,this.hero,a=>!a.dead&&dist(this.hero,a)<this.job.range&&this.land.clear(a,this.hero))
@@ -1125,7 +1125,7 @@ class Adventure{
  if(i===2||i===3)mult*=this.divine.skillBonus
  if(manual&&this.roads?.d.red){
   this.roads.swing(i,mult,at?aimAngle(h,at):null)
-  if(m?.world)m=null
+  if(m?.world===true)m=null
  }
  if(manual&&(i===1||i===4)){
   this.dodge=i===4
@@ -1258,7 +1258,7 @@ class Adventure{
  for(let m of this.mobs.filter(e=>!e.dead&&dist(e,p)<r))this.hit(m,Math.round(d*this.atk),true)
  }
  hit(m,d,crit,instant=false,ally=false){
- if(m.world&&this.roads)return this.roads.hit(m,d,ally)
+ if(m.world===true&&this.roads)return this.roads.hit(m,d,ally)
  if(m.dead)return
  encounter(this.s,m)
  if(this.contest&&(m===this.contest.boss||m.invader)){
@@ -1517,7 +1517,7 @@ class Adventure{
  if(this.hp<=0&&this.s.relic===2&&this.s.seconds-this.s.revivedAt>120){
  this.s.revivedAt=this.s.seconds;this.hp=this.max*.5;this.invul=3;this.emit('message','長明燈 · 原地還魂')
  }else if(this.hp<=0){
- if(this.roads?.d.stars)return this.roads.capture(m)
+ if(this.roads?.active)return this.roads.capture(m)
  if(this.social.street?.lastStand())return
  for(const m of this.mobs)if(m.assault&&!m.overlord)this.cancelStrike(m)
  const streetDefeat=!!this.social.street?.battle
@@ -1894,11 +1894,11 @@ class Adventure{
  this.overrun=this.cds[0]>0?Math.max(0,dt-this.cds[0]):0
  for(let i=0;i<5;i++)this.cds[i]=Math.max(0,this.cds[i]-dt)
  if(this.clock-this.lastHit>2.6)this.combo=0
- if(!this.rest&&!this.social.duel&&!this.social.street?.battle)this.hp=Math.min(this.max,this.hp+dt*this.max*(this.expedition ? .009 : .06))
+ if(!this.rest&&!this.roads?.active&&!this.social.duel&&!this.social.street?.battle)this.hp=Math.min(this.max,this.hp+dt*this.max*(this.expedition ? .009 : .06))
  for(let i=this.pickups.length-1;i>=0;i--){
  let o=this.pickups[i];o.age+=dt
  if(o.event||this.roads?.active){
-  if(o.age>.35&&dist(h,o)<1.45){this.collect(o);this.pickups.splice(i,1)}
+  if(o.age>.35&&dist(h,o)<(o.artifact?3.8:1.45)){this.collect(o);this.pickups.splice(i,1)}
   else if(o.age>90&&!o.artifact)this.pickups.splice(i,1)
   continue
  }

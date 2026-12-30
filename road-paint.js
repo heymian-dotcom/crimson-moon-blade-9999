@@ -4,12 +4,21 @@ const RoadPaint={
   const {g,x,y,w,h,c,u,v,font}=p,R=g.roads,d=R.d
   const on=(x,y)=>x>-3*u&&x<w+3*u&&y>-u&&y<h+4*u
   c.save()
+  if(x>0){
+   const west=Math.min(x,w)
+   c.fillStyle='#5639328f';c.fillRect(0,0,west,h)
+   for(let i=0;i<5;i++){
+    const X=x-(11+i*7)*u
+    if(on(X,y+37*v))p.img(['a1','a17','a2','a1','a4'][i],X,y+37*v,u*4.5)
+    if(on(X,y+47*v))p.img(i%2?'a4':'a1',X,y+47*v,u*4.5)
+   }
+  }
   c.fillStyle='#a789604c';c.fillRect(x-48*u,y+39*v,49*u,4*v)
   c.fillStyle='#c0a36438';c.fillRect(x-17*u,y+6*v,4*u,34*v)
   for(let a of R.landmarks){
    const X=x+a.x*u,Y=y+a.y*v
    if(!on(X,Y))continue
-   if(a.art)p.img(a.art,X,Y,3*u)
+   if(a.art)p.img(a.name==='戰旗'&&d.crowned?'fort7':a.art,X,Y,3*u)
    p.label(a.name,X,Y-2.8*u,'#ffda85',font*1.1,true)
   }
   for(const o of R.props){
@@ -29,7 +38,7 @@ const RoadPaint={
    const major=m.rank>=0||m.home||m.captain
    const size=(major?1.62:m.role==='horse'?1.14:.96)*u
    const dy=(m.lift||0)*u+Math.sin(t*12+m.uid)*.05*u
-   const img=p.assets['hero'+m.icon]
+   const img=p.assets[m.role==='engine'?'fort3':'hero'+m.icon]
    if(!m.home&&!m.friend)visible++
    if(img?.width){
     const height=size*img.height/img.width
@@ -61,6 +70,8 @@ const RoadPaint={
   for(let o of R.fx){
    const X=x+o.x*u,Y=y+o.y*v
    if(!on(X,Y))continue
+   if(o.kind==='meteor'){p.img('a11',X,Y-u*5*Math.max(0,1-o.age*4),u*2.5);p.light(X,Y,2*u,'#fb7c23')}
+   if(o.kind==='ghost')p.light(X,Y,3*u,'#27fca7')
    if(o.kind==='body'){p.img('hero'+o.icon,X,Y-u*Math.sin(o.age*7),u,false,1-o.age*2);continue}
    c.globalAlpha=Math.max(0,1-o.age/(o.kind==='crack'?1.6:.42))
    for(let i=0;i<9;i++){
