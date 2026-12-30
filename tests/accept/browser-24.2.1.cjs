@@ -87,3 +87,40 @@ test('normal, nightmare and outland show the actual other side before crossing a
   assert.deepEqual(r.errors,[])
  }finally{await r.close()}
 })
+test('legacy short execution, disabled camera, real impact nodes and vibration preference',async()=>{
+ const r=await open({save:create()}),p=r.page
+ try{
+  const a=await p.evaluate(()=>{
+   if(menu)close()
+   S.muted=false;initSound()
+   const events=[],vibration=[]
+   for(const type of ['createOscillator','createBufferSource']){
+    const make=ac[type].bind(ac)
+    ac[type]=()=>{const obj=make();events.push(obj);return obj}
+   }
+   const play=k=>{events.length=0;sound(k);return events.map(x=>x.type||'noise')}
+   const hit=play('impact'),crit=play('crush'),ult=['earth','hail','spirit'].map(play)
+   S.muted=true;music.pause()
+   const muted=play('crush')
+   Object.defineProperty(navigator,'vibrate',{configurable:true,value:ms=>vibration.push(ms)})
+   for(const enabled of [true,false]){
+    S.vibration=enabled;push('roadImpact',{pause:0,crit:true})
+   }
+   const effects=[]
+   S.noCinema=S.hideCinema=false
+   for(let i=0;i<3;i++){
+    action('cinema')
+    const old=P.fx.length
+    P.event('finishMove',{m:G.hero,job:1,seconds:S.noCinema?.18:.6})
+    effects.push([S.noCinema,S.hideCinema,P.fx.length-old])
+   }
+   return {hit,crit,ult,muted,vibration,effects}
+  })
+  assert.deepEqual(a.hit,['noise','triangle'])
+  assert.deepEqual(a.crit,['noise','triangle','sine'])
+  assert.deepEqual(a.ult,[['sine','noise'],['noise','sine'],['noise','triangle']])
+  assert.deepEqual(a.muted,[]);assert.deepEqual(a.vibration,[24])
+  assert.deepEqual(a.effects,[[true,false,1],[true,true,0],[false,false,1]])
+  assert.deepEqual(r.errors,[])
+ }finally{await r.close()}
+})

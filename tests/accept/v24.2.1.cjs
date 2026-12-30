@@ -139,3 +139,18 @@ test('rolling daily allowance, no repeated receipt or coins for a single unit ac
   assert.equal(w.d.coins,240);assert.equal(g.s.gold-gold,240*12)
  }
 })
+
+test('six fronts respect exact half seconds across a partial save, without adding remote hits to the hero',()=>{
+ let g=create(),w=g.roads
+ Object.assign(g.hero,w.drum);w.d.crowned=true;w.d.owner='義軍';w.serviceAt()
+ tick(g,17)
+ assert.equal(w.theatres[0].age,.5)
+ g=reopen(g);w=g.roads
+ tick(g,3)
+ assert(w.theatres.every(f=>f.age===1))
+ w.sheath()
+ tick(g,240)
+ assert.equal(w.theatres.length,6)
+ assert(w.theatres.every(f=>f.age===13))
+ assert(!w.damage&&!w.summary)
+})

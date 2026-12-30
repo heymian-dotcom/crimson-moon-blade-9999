@@ -113,13 +113,18 @@ class Roads{
  }
  get service(){
   const {g}=this
-  return g.nearest(this.civilians,g.hero,m=>!m.battle&&!m.dead&&dist(m,g.hero)<2.25)
+  return g.nearest(this.civilians,g.hero,m=>!m.battle&&!m.dead&&m.role!=='provinceGuard'&&dist(m,g.hero)<2.25)
  }
  serviceName(m=this.service){
   const d=this.d
   if(d.crowned&&dist(this.g.hero,this.drum)<2.5)return '擂鼓 · 六境出征'
   if(d.crowned&&dist(this.g.hero,this.throne)<2.6)return '徵稅'
-  if(d.crowned&&!this.city&&this.g.q.wins&&dist(this.g.hero,this.g.land.gate)<3)return this.front?'受降':'征討守將 ⚔'
+  if(d.crowned&&!this.city&&!this.g.s.raid&&!this.g.expedition&&this.g.q.wins&&dist(this.g.hero,this.g.land.gate)<3){
+   const f=d.city.fronts[this.g.region]
+   if(d.city.regions.includes(this.g.region))return '查看民心'
+   if(f&&f.n!==this.g.s.n)return '查詢守將'
+   return f?f.remaining?'迎戰守軍 ⚔':'受降':'征討守將 ⚔'
+  }
   return ({cart:'劫貨 ⚔',merchant:d.lifeKills>=50||d.city.guild||d.crowned?'收保護費':'飲涼茶',camp:'挑軍 ⚔',prison:'劫獄 ⚔',guild:d.city.dissolved?'召集義軍':d.city.guild?'滅會 ⚔':'踢館 ⚔',dojo:'挑武師 ⚔',master:'挑酒仙 ⚔',spy:'情報 −80',inn:'情報 −80',dice:'下注 100',fence:d.city.goods?'銷贓':this.identity==='地下皇帝'?'僱人 −400':'僱人 −800',officer:d.stars?'投降':'問路'})[m?.role]
  }
  spend(gold){
@@ -265,8 +270,10 @@ class Roads{
  }
  advanceFronts(dt){
   const {g,d}=this,c=d.city
-  if((this.warWait=(this.warWait||0)-dt)>0)return
-  this.warWait=.5
+  // Keep the fractional remainder in the save. One command tick per 10 world steps.
+  c.frontClock=(c.frontClock||0)+dt
+  if(c.frontClock<.5-1e-8)return
+  c.frontClock=Math.max(0,c.frontClock-.5)
   for(const f of this.theatres){
    f.age+=.5
    if(!f.remaining)continue
@@ -1345,7 +1352,7 @@ class Roads{
   this.say(m.name+'：'+(this.d.stars?'快走呀！':'往西係酒樓，往北入皇城。'))
  }
  sheath(){
-  if(this.front)this.endChallenge(this.front.region)
+  if(this.front&&!this.city)this.endChallenge(this.front.region)
   this.d.red=false;this.mark=null;this.g.cancel()
   this.say('已收刀 · 追兵未散，離開視線')
  }
@@ -1372,7 +1379,9 @@ class Roads{
   damage=Math.max(1,Math.round(damage))
   if(m.role==='emperor'&&!this.siege?.flag&&this.d.stars>=6)damage*=.16
   m.life-=damage;m.flash=.12;m.engaged=g.clock
-  this.damage=(this.damage||0)+damage;this.struck=(this.struck||0)+1
+  if(m.role!=='provinceGuard'||!ally||this.here(m)&&!this.city){
+   this.damage=(this.damage||0)+damage;this.struck=(this.struck||0)+1
+  }
   if(m.life>0)return
   m.life=0;m.dead=true
   if(m.home)m.recover=d.seconds+45
@@ -1477,7 +1486,7 @@ class Roads{
     damage=Math.max(damage,v.life*2)
     if(!executed&&(v.home||v.rank>=0)){
      executed=true
-     if(!g.s.noCinema)g.emit('finishMove',{m:posePoint(v),job:j,seconds:g.s.shortCinema?.16:.32})
+     if(!g.s.hideCinema)g.emit('finishMove',{m:posePoint(v),job:j,seconds:g.s.noCinema?.16:.32})
      this.log('execution',{uid:v.uid})
     }
    }
@@ -1667,7 +1676,7 @@ class Roads{
    if(item)g.social.log(m.name+' 奪去 '+itemLabel(item))
   }
   if(d.war)this.lose()
-  if(this.front)this.endChallenge(this.front.region)
+  if(this.front&&!this.city)this.endChallenge(this.front.region)
   d.cuffs=12;d.red=false;g.cancel();g.hp=Math.max(1,g.hp);d.why='被捕'
   this.star(0);this.fill()
   d.escort=true

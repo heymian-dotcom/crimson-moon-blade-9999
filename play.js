@@ -527,7 +527,7 @@ function info(){
  open(G.job.name+' · Lv.'+S.level,'<div class="flex"><img src="class'+S.job+'.webp"><div><h2>戰力 '+fmt(G.rating)+'</h2><small>最高氣血 '+fmt(G.max)+'<br>'+G.job.stat+'倍率 ×'+G.atk.toFixed(2)+'<br>經驗 '+S.xp+' / '+cost(S.level)+'</small></div></div>'+levelHint()+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<hr><h2>征戰 '+duration(S.seconds)+'</h2><p>斬妖 '+fmt(S.k)+' 隻　首領 '+S.boss+' 隻<br>獲得裝備 '+fmt(S.drops)+' 件　通關 '+w+' 區<br>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</p>'+(S.legacy?'<small>承接舊傳 '+S.legacy+' 勝，開局已帶入舊傳金幣、靈玉及勝場加成。</small>':'')+main('gear',suitTitle(G)+' · 查看神裝')+button('fitting','試穿・試招')+button('relics','六境神器')+button('bounty','野外懸賞')+button('settings','操作與設定'))
 }
 function settings(){
- open('赤月斬魂',journeyButton()+button('vibrate','震動 · '+(S.vibration?'開':'關'))+button('cinema','處決特寫 · '+(S.noCinema?'關':S.shortCinema?'短':'開'))+button('calmRoad','減震 · '+(P.strikes.calm?'開':'關'))+button('flashRoad','減閃 · '+(S.lowFlash?'開':'關'))+main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=24.2.1&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
+ open('赤月斬魂',journeyButton()+button('vibrate','震動 · '+(S.vibration?'開':'關'))+button('cinema','處決特寫 · '+(S.hideCinema?'關':S.noCinema?'短':'開'))+button('calmRoad','減震 · '+(P.strikes.calm?'開':'關'))+button('flashRoad','減閃 · '+(S.lowFlash?'開':'關'))+main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=24.2.1&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
 }
 function modes(){
  open('自動掛機',growthLink()+'<p>自動尋路、追擊、放技、拾取、回血同復活。推搖桿、點地或者再撳掛機就可以接管。</p>'+button('skills',G.job.name+' · 自動技能設定')+button('bossKit','查看打王裝備要求')+entry('mode:1','ui1','自動推圖','野外尾王要先親手突破一次。未突破或裝備未達標，會繼續推其他關或刷怪。',S.mode!==2?'已選':'選用')+entry('mode:2','i0','留圖刷怪','留喺呢張地圖，循環清怪執裝。',S.mode===2?'已選':'選用')+'<hr><small>開住掛機離開，首 8 小時全數計，之後 4 小時按四成計。返嚟先模擬戰鬥，鎖屏期間唔會持續執行。</small>'+main('autoStart','開始掛機')+button('autoStop','停止掛機'),'modes')
@@ -713,7 +713,7 @@ function action(op){
  let [k,id,z]=op.split(':')
  if(G.roads?.active&&['redTide','redHunt','redStart','siege','ringBegin'].includes(k))return toast('先甩開追兵')
  if(!menu&&k==='mission'&&G.roads?.city&&G.roads.serviceName())return G.roads.serviceAt()
- if(G.roads?.d.crowned&&!menu&&k==='mission'&&dist(G.hero,G.roads.city?G.roads.throne:G.land.gate)<2.6)return G.roads.serviceAt()
+ if(G.roads?.d.crowned&&!menu&&k==='mission'&&!G.roads.city&&G.roads.serviceName()&&dist(G.hero,G.land.gate)<3)return G.roads.serviceAt()
  if(!menu&&!G.contest&&k==='daily'&&G.roads?.d.crowned&&G.roads.d.city.front)return G.roads.command()
  if(G.roads?.active&&!menu&&!G.contest){
   if((G.roads.siege||G.roads.d.stars===6)&&k==='daily')return G.roads.command()
@@ -821,7 +821,7 @@ function action(op){
  case 'vibrate':S.vibration=!S.vibration;settings();break
  case 'calmRoad':S.calmRoad=P.strikes.calm=!P.strikes.calm;settings();break
  case 'flashRoad':S.lowFlash=!S.lowFlash;settings();break
- case 'cinema':if(S.noCinema)S.noCinema=false;else if(S.shortCinema){S.noCinema=true;S.shortCinema=false}else S.shortCinema=true;settings();break
+ case 'cinema':if(S.hideCinema)S.noCinema=S.hideCinema=false;else if(S.noCinema)S.hideCinema=true;else S.noCinema=true;settings();break
  case 'sound':toggleSound();if(menu==='settings')settings();break
  case 'skip':close();break
  case 'settle':settle();break

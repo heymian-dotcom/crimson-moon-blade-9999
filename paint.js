@@ -80,7 +80,7 @@ class Painter{
  switch(k){
  case 'decoy':add(z,'silhouette',.45);break
  case 'finishMove':{
-  if(g.s.noCinema)break
+  if(g.s.hideCinema)break
   const calm=this.strikes.calm
   if(!g.s.noCinema&&!calm){
    this.pauseHit=(this.pauseHit||0)+g.freeze(.12);this.shake=8

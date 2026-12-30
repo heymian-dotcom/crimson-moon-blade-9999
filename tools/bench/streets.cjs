@@ -2,6 +2,29 @@
 // Real wall time and rAF. Keep heat below the next threshold only in this isolated density fixture.
 const {open,character}=require('../../docs/review-v24-final/evidence/browser/web.cjs')
 const assert=require('node:assert/strict')
+// Linux WebKit has no CDP heap data. Report the resident bytes of our own
+// WPE content process separately. Never combine this with JS heap figures.
+function contentRSS(){
+ if(!process.env.WEBKIT||process.platform!=='linux')return null
+ const fs=require('node:fs'),pending=[process.pid],seen=new Set(),matches=[]
+ while(pending.length){
+  const pid=pending.pop()
+  if(seen.has(pid))continue
+  seen.add(pid)
+  try{
+   const get=path=>fs.readFileSync('/proc/'+pid+'/'+path,'utf8')
+   const s=get('status')
+   if(/^Name:\s*WPEWebProcess$/m.test(s)){
+    const resident=Number(s.match(/^VmRSS:\s*(\d+)/m)?.[1])*1024
+    if(resident)matches.push(resident)
+   }
+   for(const tid of fs.readdirSync('/proc/'+pid+'/task')){
+    try{pending.push(...get('task/'+tid+'/children').split(' ').map(Number).filter(Boolean))}catch{}
+   }
+  }catch{}
+ }
+ return matches.length===1?matches[0]:null
+}
 const seconds=Number(process.argv[2]||10),dsf=Number(process.env.DSF||3)
 async function bench(size){
  const seed=790,vm=process.env.WEBKIT?'WebKit':'Chromium'
@@ -44,8 +67,9 @@ async function bench(size){
   await p.keyboard.down('Space')
   await p.waitForTimeout(750)
   const heap=async()=>run.cdp?(await run.cdp.send('Runtime.getHeapUsage')).usedSize:null
+  const processRSS=[contentRSS()]
   const firstHeap=await heap()
-  const midHeap=new Promise(ok=>setTimeout(()=>ok(heap()),seconds*500))
+  const midHeap=new Promise(ok=>setTimeout(()=>{processRSS.push(contentRSS());ok(heap())},seconds*500))
   const data=await p.evaluate(async sec=>{
    roadSamples.length=0
    await new Promise(done=>setTimeout(done,sec*1000))
@@ -53,11 +77,12 @@ async function bench(size){
    return {frames:a,unique:new Set(w.army.map(v=>v.uid)).size,delay:window.delay,menu,faults:Rescue.log,stars:w.d.stars,scale:$('game').width/P.w}
   },seconds)
   const memory=[firstHeap,await midHeap,await heap()]
+  processRSS.push(contentRSS())
   const a=data.frames;delete data.frames
   const b=a[0],z=a.at(-1),times=a.slice(1).map((x,i)=>x.t-a[i].t).sort((x,y)=>x-y)
   const mean=k=>+(a.reduce((v,t)=>v+t[k],0)/a.length).toFixed(2)
   const peak=k=>Math.max(...a.map(v=>v[k]))
-  console.log(JSON.stringify({vm,dsf,seed,size,seconds,...data,frames:a.length,fps:+(1000*(a.length-1)/(z.t-b.t)).toFixed(2),p95:times[Math.ceil(.95*times.length)-1],alive:mean('alive'),peak:peak('alive'),visible:mean('visible'),visibleMax:peak('visible'),fighting:mean('fighting'),fightingMax:peak('fighting'),kills:z.k-b.k,simulated:z.clock-b.clock,memory}))
+  console.log(JSON.stringify({vm,dsf,seed,size,seconds,...data,frames:a.length,fps:+(1000*(a.length-1)/(z.t-b.t)).toFixed(2),p95:times[Math.ceil(.95*times.length)-1],alive:mean('alive'),peak:peak('alive'),visible:mean('visible'),visibleMax:peak('visible'),fighting:mean('fighting'),fightingMax:peak('fighting'),kills:z.k-b.k,simulated:z.clock-b.clock,memory,processRSS}))
   assert.deepEqual(run.errors,[]);assert.deepEqual(data.faults,[])
   assert.ok(!data.menu&&data.unique===size&&a.every(q=>q.alive===size)&&data.delay!=null)
  }finally{await run.close()}
