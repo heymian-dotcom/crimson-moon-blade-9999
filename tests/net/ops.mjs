@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,rmSync} from 'node:fs'
+import {mkdtempSync,rmSync,existsSync,readdirSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {Operations,LiveWorld,snapshot} from '../../server/ops.mjs'
@@ -28,10 +28,22 @@ test('backup, isolated restore, verify ledger and reopen with previous store',as
  w.scheduled();assert.equal(w.events.length,1)
  assert.throws(()=>db.flag('market',true))
  db.flag('chat',false);assert(!db.options().chat)
- assert.equal(await snapshot(file,a),1);db.remove(p.id);db.db.close()
+ const copying=snapshot(file,a)
+ assert.equal(existsSync(a),false,'do not publish an incomplete copy')
+ assert.equal(await copying,1);db.remove(p.id);db.db.close()
  assert.equal(await snapshot(a,b),1);await assert.rejects(snapshot(a,b))
  const copy=new MarketStore(b)
  assert.equal(copy.equipment(1).length,1);assert.equal(copy.difference(),0)
  assert.equal(copy.one('SELECT balance FROM purses').balance,999);copy.db.close()
  const up=new Operations(b);assert.equal(up.one('SELECT text FROM messages').text,'復原檢查');up.db.close()
+})
+
+test('a failed backup check never publishes or rotates an invalid copy',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'moon-rejected-'))
+ t.after(()=>rmSync(dir,{recursive:true,force:true}))
+ const {DatabaseSync}=await import('node:sqlite')
+ const file=join(dir,'empty.db'),dest=join(dir,'1780000001000.db')
+ new DatabaseSync(file).close()
+ await assert.rejects(snapshot(file,dest),/no such table: heroes/)
+ assert.deepEqual(readdirSync(dir),['empty.db'])
 })

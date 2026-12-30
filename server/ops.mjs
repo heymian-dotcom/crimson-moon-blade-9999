@@ -1,5 +1,5 @@
 import {DatabaseSync,backup} from 'node:sqlite'
-import {mkdirSync,existsSync,closeSync,openSync,readdirSync,rmSync} from 'node:fs'
+import {mkdirSync,mkdtempSync,linkSync,existsSync,closeSync,openSync,readdirSync,rmSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 import {MarketStore,Season} from './market.mjs'
 import {flags} from './store.mjs'
@@ -109,12 +109,22 @@ export function backups(source,dir,{every=3600000,keep=48}={}){
 export async function snapshot(source,dest){
  if(!existsSync(source))throw Error('找不到原始資料庫')
  mkdirSync(dirname(dest),{recursive:true,mode:0o700})
- closeSync(openSync(dest,'wx',0o600))
- const db=new DatabaseSync(source,{readOnly:true})
- try{await backup(db,dest)}finally{db.close()}
- const copy=new DatabaseSync(dest,{readOnly:true})
+ // Publish only verified files. A scheduled reader must never see the next
+ // timestamp while SQLite is still writing, or rotate a failed copy.
+ const staging=mkdtempSync(join(dirname(dest),'.moon-copy-'))
+ const tmp=join(staging,'backup.db')
  try{
-  if(copy.prepare('PRAGMA integrity_check').get().integrity_check!=='ok')throw Error('複本不完整')
-  return copy.prepare('SELECT count(*) heroes FROM heroes').get().heroes
- }finally{copy.close()}
+  closeSync(openSync(tmp,'wx',0o600))
+  const db=new DatabaseSync(source,{readOnly:true})
+  try{await backup(db,tmp)}finally{db.close()}
+  const copy=new DatabaseSync(tmp,{readOnly:true})
+  let heroes
+  try{
+   if(copy.prepare('PRAGMA integrity_check').get().integrity_check!=='ok')throw Error('複本不完整')
+   heroes=copy.prepare('SELECT count(*) heroes FROM heroes').get().heroes
+  }finally{copy.close()}
+  // Both paths share a filesystem. linkSync fails if another writer won.
+  linkSync(tmp,dest)
+  return heroes
+ }finally{rmSync(staging,{recursive:true,force:true})}
 }
