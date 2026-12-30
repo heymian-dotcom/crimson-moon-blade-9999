@@ -8,6 +8,9 @@
 
 ## V24.2.1 六境戰線
 
+- [本機逐項驗收、連續實戰時序及重跑指令](docs/review-v24-final/V24.2.1_REPORT.md)　·　[開發紀錄](docs/review-v24-final/WORLD-24.2.1.md)
+- 完整下載包解壓後雙擊 `Start.html` 睇實戰，單機資料夾係 `V24.2.1`。本機網址同直接開檔各自儲存。用舊角色前先匯出備份。
+
 - 執行 `node tools/pack-world.cjs ../V24.2.1`。進入輸出資料夾執行 `node local.cjs`，喺本機開 http://127.0.0.1:24202/ 。唔需要啟動多人服務。
 - 南面路口往返副本、異境，戰鬥中重開會沿用場上角色同傷勢。稱王後去戰鼓按 H，向已打通嘅境分兵，C 轉軍令，逐個城門按 H 受降。詳見[操作](tools/local/README.txt)同[本機開發紀錄](docs/review-v24-final/WORLD-24.2.1.md)。
 
