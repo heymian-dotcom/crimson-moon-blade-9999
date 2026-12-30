@@ -15,6 +15,11 @@ function audit(log,events){
  for(const [i,v] of log.entries()){
   assert(!v.tide&&!v.menu&&!v.fail,'left main world')
   assert.equal(v.alive,new Set(v.pursuers).size,'pursuer count')
+  if(v.stars===4&&v.generals){
+   assert.equal(v.alive,160)
+   assert.equal(new Set(v.generals.map(m=>m[1])).size,8)
+   for(const [uid] of v.generals)assert(v.pursuers.includes(uid))
+  }
   if(!i)continue
   const a=log[i-1],b=v
   assert.equal(a.player,b.player)
@@ -24,6 +29,12 @@ function audit(log,events){
   if(a.stars){
    assert(a.hp<a.max&&b.hp<b.max,'hp reset')
    assert(kept>0&&a.loot.length,'pursuers or unclaimed loot')
+   assert(a.loot.some(o=>o[0]&&b.loot.some(v=>v[0]===o[0])),'loot discarded at boundary')
+   if(a.invul!=null){
+    const burst=b.events.find(e=>e.type==='burst')
+    const expected=Math.max(0,a.invul-(b.time-a.time),burst ? .74-(b.time-burst.time) : 0)
+    assert(Math.abs(b.invul-expected)<1e-7,'unexpected invulnerability')
+   }
    assert(a.input[2]&&b.input[2]&&(a.input[0]||a.input[1]),'held controls')
    assert(a.cds.some(c=>c>0),'no cooldown on departure')
    for(const [n,c] of a.cds.entries())if(c>.16)assert(b.cds[n]>=c-(b.time-a.time)-1e-5,'cooldown reset')
@@ -38,16 +49,26 @@ function audit(log,events){
 if(require.main===module)for(let i=0;i<3;i++){
  const dir=path.resolve(process.env.MOON_OUT||'../evidence','campaign-'+i)
  const log=require(dir+'/log.json'),events=require(dir+'/events.json')
+ const inputs=require(dir+'/inputs.json')
  const result=audit(log,events)
+ for(const [idx,a] of log.entries())if(a.events.some(e=>e.type==='burst')){
+  assert(inputs.some(v=>v.k==='r'&&v.on&&v.f<=idx&&v.f>=idx-4),'burst without a button')
+ }
+ if(!process.env.OLDER_MOVIE){
+  const crown=events.find(e=>e.type==='crown')
+  assert(events.some(e=>e.type==='loot'&&e.id==='first-crown'&&e.time>=crown.time))
+  assert(log.some(v=>v.stars===3&&v.position.x>0&&v.input[2]))
+ }
  const idx=log.findIndex((v,i)=>i&&log[i-1].stars&&v.area!==log[i-1].area)
  const fail=(index,changes,pattern)=>{
   const test=log.slice();test[index]={...test[index],...changes}
   assert.throws(()=>audit(test,events),pattern)
  }
  fail(idx,{hp:log[idx].max},/hp reset/)
+ fail(idx,{invul:1.6},/unexpected invulnerability/)
  fail(idx,{alive:99999},/pursuer count/)
  fail(idx,{tide:true},/left main world/)
  assert.throws(()=>audit(log,[...events,events.find(e=>e.type==='loot')]),/double payment/)
- console.log(JSON.stringify({job:i,...result,rejected:['heal','fake headcount','tide','double loot']}))
+ console.log(JSON.stringify({job:i,...result,rejected:['heal','invulnerability','fake headcount','tide','double loot']}))
 }
 module.exports={audit}

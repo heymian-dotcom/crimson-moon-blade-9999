@@ -333,6 +333,7 @@ class Painter{
  ground(){
  const {g,u,v,c}=this
  this.landscapeWindow()
+ if(g.roads?.pendingTiles.size)RoadPaint.borders(this)
  const war=g.social.war
  if(g.social.street?.battle)for(const m of g.social.street.enemies)if(m.street.tell)Scenery.tell(this,m.street.tell)
  if(g.social.duel?.tell)Scenery.tell(this,g.social.duel.tell)
@@ -696,6 +697,14 @@ class Painter{
    this.flare(x+Math.cos(a)*u*1.24,y+Math.sin(a)*v*.83,u*.145,hue)
   }
  }
+ const burst=g.roads?.d.burst
+ if(burst&&!burst.job&&!this.strikes.calm){
+  const lift=Math.sin(Math.PI*clamp(burst.age/.45,0,1))
+  this.shadow(x,y,u*.8)
+  y-=lift*u*1.66
+  this.dress(x-g.face*lift*u*.65,y+lift*u*.23,u,t,g.s.job,g.costume,g.form,2,g.face,false,0,.32*lift,true)
+  pose=3
+ }
  this.dress(x,y,u,t,g.s.job,g.costume,g.form,pose,g.face,!!g.s.equipped[4],g.s.equipped[0]?g.stars[0]+g.s.forge[0]:0,g.stun?.32:1)
  if(g.attuned?.length){
   for(let i=0;i<g.attuned.length;i++){
@@ -978,9 +987,11 @@ class Painter{
  }
  map(canvas,small){
  let c=canvas.getContext('2d'),{g}=this,L=g.land,w=canvas.width,h=canvas.height
- let unit=small?w/24:Math.min(w/(L.w+2),h/(L.h+2))
- let ox=w*.5-(small?g.hero.x:(L.w-1)/2)*unit,oy=h*.5-(small?g.hero.y:(L.h-1)/2)*unit
+ const west=g.roads?.enabled&&!g.s.raid&&!g.expedition?49:0
+ let unit=small?w/24:Math.min(w/(L.w+west+2),h/(L.h+2))
+ let ox=w*.5-(small?g.hero.x:(L.w-west-1)/2)*unit,oy=h*.5-(small?g.hero.y:(L.h-1)/2)*unit
  Scenery.atlas(this,c,small,ox,oy,unit,w,h)
+ if(west)RoadPaint.atlas(this,c,ox,oy,unit)
  function dot(a,r,col){
  c.beginPath();c.arc(ox+a.x*unit,oy+a.y*unit,r,0,6.29)
  c.fillStyle=col;c.fill();c.strokeStyle='#1b1210';c.lineWidth=1.4;c.stroke()
@@ -1015,7 +1026,7 @@ class Painter{
  dot(g.social.waypoint,10,'#fff299')
  }
  if(g.goTo)dot(g.goTo,6,'white')
- if(g.roads?.enabled)for(const a of [...g.roads.landmarks,...g.roads.exits])dot(a,5,'#ffdf68')
+ if(g.roads?.enabled)for(const a of [...(west?g.roads.landmarks:[]),...g.roads.exits])dot(a,5,'#ffdf68')
  dot(g.hero,small?10:8,'#5dfbff')
  if(!small)this.projection={unit,ox,oy}
  }

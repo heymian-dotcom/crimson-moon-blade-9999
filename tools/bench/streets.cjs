@@ -2,11 +2,11 @@
 // Real wall time and rAF. Keep heat below the next threshold only in this isolated density fixture.
 const {open,character}=require('../../docs/review-v24-final/evidence/browser/web.cjs')
 const assert=require('node:assert/strict')
-const seconds=Number(process.argv[2]||10)
+const seconds=Number(process.argv[2]||10),dsf=Number(process.env.DSF||3)
 async function bench(size){
  const seed=790,vm=process.env.WEBKIT?'WebKit':'Chromium'
  const save=character({level:790,n:35,job:0,rank:64,power:810,grade:5,seed},s=>{s.hasSeenForms=true})
- const run=await open({save,size:'i15',dsf:3,record:p=>p.addInitScript(s=>{
+ const run=await open({save,size:'i15',dsf,record:p=>p.addInitScript(s=>{
   Math.random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/2**32)
  },seed)})
  const p=run.page
@@ -43,17 +43,21 @@ async function bench(size){
   await p.evaluate(()=>{window.lastAtk=G.roads.cadence})
   await p.keyboard.down('Space')
   await p.waitForTimeout(750)
+  const heap=async()=>run.cdp?(await run.cdp.send('Runtime.getHeapUsage')).usedSize:null
+  const firstHeap=await heap()
+  const midHeap=new Promise(ok=>setTimeout(()=>ok(heap()),seconds*500))
   const data=await p.evaluate(async sec=>{
    roadSamples.length=0
    await new Promise(done=>setTimeout(done,sec*1000))
    const w=G.roads,a=roadSamples
    return {frames:a,unique:new Set(w.army.map(v=>v.uid)).size,delay:window.delay,menu,faults:Rescue.log,stars:w.d.stars,scale:$('game').width/P.w}
   },seconds)
+  const memory=[firstHeap,await midHeap,await heap()]
   const a=data.frames;delete data.frames
   const b=a[0],z=a.at(-1),times=a.slice(1).map((x,i)=>x.t-a[i].t).sort((x,y)=>x-y)
   const mean=k=>+(a.reduce((v,t)=>v+t[k],0)/a.length).toFixed(2)
   const peak=k=>Math.max(...a.map(v=>v[k]))
-  console.log(JSON.stringify({vm,seed,size,seconds,...data,frames:a.length,fps:+(1000*(a.length-1)/(z.t-b.t)).toFixed(2),p95:times[Math.ceil(.95*times.length)-1],alive:mean('alive'),peak:peak('alive'),visible:mean('visible'),visibleMax:peak('visible'),fighting:mean('fighting'),fightingMax:peak('fighting'),kills:z.k-b.k,simulated:z.clock-b.clock,memory:[b.heap,a[a.length>>1].heap,z.heap]}))
+  console.log(JSON.stringify({vm,dsf,seed,size,seconds,...data,frames:a.length,fps:+(1000*(a.length-1)/(z.t-b.t)).toFixed(2),p95:times[Math.ceil(.95*times.length)-1],alive:mean('alive'),peak:peak('alive'),visible:mean('visible'),visibleMax:peak('visible'),fighting:mean('fighting'),fightingMax:peak('fighting'),kills:z.k-b.k,simulated:z.clock-b.clock,memory}))
   assert.deepEqual(run.errors,[]);assert.deepEqual(data.faults,[])
   assert.ok(!data.menu&&data.unique===size&&a.every(q=>q.alive===size)&&data.delay!=null)
  }finally{await run.close()}

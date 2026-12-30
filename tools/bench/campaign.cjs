@@ -60,7 +60,10 @@ fs.mkdirSync(dir,{recursive:true})
    await move(0,0);await tap('z');await key('Space',true);phase=1
   }else if(phase===1){
    if(x<2.4)await move(1,0)
-   else phase=2
+   else if(a.stars<3){
+    await move(steer(3.5-x,.2),0)
+    if(!a.cds[2])await tap('e')
+   }else phase=2
   }else if(phase===2){
    if(x>-15)await move(-1,0)
    else phase=3
@@ -69,7 +72,10 @@ fs.mkdirSync(dir,{recursive:true})
     const loot=a.loot.find(o=>o[0]==='jade-seal')
     if(loot){await move(steer(loot[1]-x),steer(loot[2]-y));continue}
    }
-   await key('Space',false);await move(steer(-15-x),1)
+   await key('Space',false)
+   const prize=a.loot.find(o=>o[0]==='first-crown')
+   if(prize){await move(steer(prize[1]-x,.4),steer(prize[2]-y,.4));continue}
+   await move(steer(-15-x),1)
   }else if(a.stars===7){
    if(!a.flag&&!catapult&&y<=32){await tap('t');catapult=true}
    const dest=!a.flag?[-15,20]:a.king[2]?a.king:[-15,10]
@@ -85,6 +91,7 @@ fs.mkdirSync(dir,{recursive:true})
  assert.deepEqual(events.filter(e=>e.type==='stars').map(e=>e.stars),[1,2,3,4,5,6,7,0])
  for(const type of ['flag','emperor','crown'])assert.equal(events.filter(e=>e.type===type).length,1)
  assert.ok(log.some(a=>a.stars===4&&a.alive===160))
+ assert.ok(events.some(e=>e.type==='loot'&&e.id==='first-crown'))
  console.log('PASS',f,end.time,end.kills)
  }finally{
   for(const [name,data] of Object.entries({inputs,log,events}))fs.writeFileSync(dir+'/'+name+'.json',JSON.stringify(data))

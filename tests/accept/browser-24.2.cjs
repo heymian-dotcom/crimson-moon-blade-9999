@@ -63,3 +63,29 @@ test('Chromium portrait and landscape hold stick plus attack in the main world, 
   assert.deepEqual(r.errors,[]);assert.deepEqual(r.missing,[])
  }finally{await r.close()}
 })
+
+test('neighbour and city render in the main camera before and after crossing the west junction',async()=>{
+ const run=await open({size:'i15',save:oldSave()}),p=run.page
+ try{
+  const result=await p.evaluate(()=>{
+   if(menu)close()
+   G.cancel()
+   const w=G.roads,old=G.land,e=w.exits.find(v=>v.side==='W')
+   w.grade();w.warm(e)
+   Object.assign(G.hero,{x:2,y:32})
+   const left=w.pendingTiles.get(e)
+   P.draw(.05)
+   const before=P.adjacent?.has(left)
+   G.joy.x=-1
+   for(let i=0;i<16&&G.land===old;i++)G.update(.05)
+   P.draw(.05)
+   const after=P.adjacent?.has(old)
+   G.joy.x=0
+   Object.assign(G.hero,w.jail);P.draw(.05);P.map($('radar'),true)
+   w.capture();G.update(.05);P.draw(.05)
+   return [before,after,G.land===left,w.place(),w.d.escort,!!tideGame]
+  })
+  assert.deepEqual(result,[true,true,true,'大牢',2,false])
+  assert.deepEqual(run.errors,[])
+ }finally{await run.close()}
+})

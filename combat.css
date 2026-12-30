@@ -127,3 +127,7 @@
 /* Keep badges and combat cues at full CSS size. Avoid repeated blur passes over moving troops. */
 #play.roadBusy :is(#controls,#shortcuts,#right,#auto,#redDoor,#feed,#mission) *{filter:none!important;animation:none!important;transition:none!important;box-shadow:none!important}
 #play.roadBusy #game{contain:strict;isolation:isolate}
+#play.roadBusy #vignette{display:none}
+#play.roadBusy #game{transform:translateZ(0);image-rendering:auto}
+#play.roadBusy :is(#top,#right,#controls,#joystick,#shortcuts,#feed,#toast,#mission){contain:layout style;transform-style:preserve-3d}
+#play.roadBusy :is(#top,#right,#controls,#joystick,#shortcuts,#feed,#toast,#mission) *{text-shadow:0 1px 1px #120b0b}

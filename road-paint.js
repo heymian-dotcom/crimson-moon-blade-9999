@@ -13,6 +13,48 @@ const RoadPaint={
   c.drawImage(img,0,0,a.width,a.height)
   cache.set(key,a);return a
  },
+ // Render the neighbouring terrain from its own seed on the same ground plane.
+ // Both sides of an exit use the same offset, including a reversal on the next step.
+ borders(p){
+  const {g,c,w,h,u,v,x,y}=p,R=g.roads
+  if(g.auto||!R.enabled||g.s.raid||g.expedition)return
+  for(const [e,L] of R.pendingTiles){
+   const a=R.offset(e,L)
+   if(!a||dist(e,g.hero)>8.8)continue
+   const edgeX=x+(a.x>0?a.x+2.25:2.25)*u,edgeY=y+(a.y>0?a.y+2.25:2.25)*v
+   const bounds=a.x?[a.x>0?edgeX:0,0,a.x>0?w-edgeX:edgeX,h]:[0,a.y>0?edgeY:0,w,a.y>0?h-edgeY:edgeY]
+   if(bounds[2]<=0||bounds[3]<=0)continue
+   c.save()
+   c.beginPath();c.rect(...bounds);c.clip()
+   const cache=p.adjacent??=new WeakMap()
+   const view=Object.create(p)
+   const prev=cache.get(L)
+   const X=x+a.x*u,Y=y+a.y*v
+   Object.assign(view,{x:X,y:Y,g:{land:L,region:Math.floor(e.n/6),social:g.social},tileStamp:prev?.u===u&&prev.w===w&&prev.h===h?prev.stamp:null})
+   view.landscapeWindow()
+   cache.set(L,{u,w,h,stamp:view.tileStamp})
+   for(const o of L.props){
+    const px=X+o.x*u,py=Y+o.y*v
+    if(px>-3*u&&px<w+3*u&&py>0&&py<h+5*u)p.img('a'+o.kind,px,py,o.w*u,o.flip)
+   }
+   c.restore()
+   c.fillStyle='#c9a46552'
+   if(a.x)c.fillRect(edgeX-4*u,y+30.55*v,8*u,2.9*v)
+   else c.fillRect(x+10.55*u,edgeY-4*v,2.9*u,8*v)
+  }
+ },
+ atlas(p,c,ox,oy,unit){
+  const R=p.g.roads
+  if(p.g.s.raid||p.g.expedition)return
+  c.save();c.translate(ox,oy);c.scale(unit,unit)
+  c.fillStyle='#583933';c.fillRect(-48.5,1.5,49,48)
+  c.fillStyle='#bb915b'
+  for(const y of [19,33,41])c.fillRect(-47,y-1.5,y===41?54:38,3)
+  c.fillRect(-16,9,2,33);c.fillRect(-47,19,2,22)
+  c.fillStyle='#292933'
+  for(const o of R.props)if(R.block(o.x,o.y))c.fillRect(o.x-.5,o.y-.5,1,1)
+  c.restore()
+ },
  signs(p){
   const {g,u,v,w,h}=p
   if(g.auto)return
@@ -42,7 +84,12 @@ const RoadPaint={
   for(let a of R.landmarks){
    const X=x+a.x*u,Y=y+a.y*v
    if(!on(X,Y))continue
-   if(a.art)p.img(a.name==='戰旗'&&d.crowned?'fort7':a.art,X,Y-(a.shop?u*.75:0),3*u)
+   if(a.shop){
+    c.fillStyle='#382924';c.fillRect(X-1.72*u,Y-1.72*v,3.44*u,3.44*v)
+    c.fillStyle='#794138';c.fillRect(X-1.32*u,Y-v,2.64*u,2.1*v)
+    c.strokeStyle='#cfa270';c.lineWidth=1.4;c.strokeRect(X-1.26*u,Y-.9*v,2.52*u,1.9*v)
+    if(dist(a,g.hero)>3.3)p.img(a.art,X,Y+1.7*v,4.1*u,false,.86)
+   }else if(a.art)p.img(a.name==='戰旗'&&d.crowned?'fort7':a.art,X,Y-(a.shop?u*.75:0),3*u)
    p.label(a.name,X,Y-2.8*u,'#ffda85',font*1.1,true)
   }
   for(const o of R.props){
@@ -85,7 +132,16 @@ const RoadPaint={
   for(let m of R.army)if(m.rank<0)draw(m)
   for(let m of R.army)if(m.rank>=0)draw(m)
   for(let m of R.friends)draw(m)
-  for(let m of R.civilians)draw(m)
+  for(let m of R.civilians)if(R.here(m))draw(m)
+  if(d.cuffs&&d.escort){
+   const a=p.screen(g.hero)
+   for(const side of [-1,1]){
+    const X=a.x+side*u*1.18,Y=a.y-v*.34
+    p.img('hero1',X,Y,1.28*u,side>0)
+    c.beginPath();c.moveTo(a.x,a.y-u*.54);c.lineTo(X,Y-u*.46)
+    c.strokeStyle='#cdbca2';c.lineWidth=3;c.stroke()
+   }
+  }
   R.visibleCount=visible
   for(let o of R.shots){
    const X=x+o.x*u,Y=y+o.y*v-u*.46
@@ -94,7 +150,16 @@ const RoadPaint={
   for(let o of R.fx){
    const X=x+o.x*u,Y=y+o.y*v
    if(!on(X,Y))continue
-   if(o.kind==='meteor'){p.img('a11',X,Y-u*5*Math.max(0,1-o.age*4),u*2.5);p.light(X,Y,2*u,'#fb7c23')}
+   if(o.kind==='flee'){
+    p.img('hero1',X+Math.sign(o.x-g.hero.x)*o.age*u*7,Y-o.age*v*6,u,false,Math.max(0,1-o.age*2.35))
+    continue
+   }
+   if(o.kind==='scorch'){
+    const s=1-o.age/3
+    p.ellipse(X,Y,2.4*u,1.35*v,'rgba(40,14,12,'+Math.max(0,.6*s)+')')
+    continue
+   }
+   if(o.kind==='meteor'){p.img('a11',X,Y-u*5*Math.max(0,1-o.age*4),u*(o.r>8?4.3:2.5));p.light(X,Y,2*u,'#fb7c23')}
    if(o.kind==='ghost')p.light(X,Y,3*u,'#27fca7')
    if(o.kind==='body'){p.img('hero'+o.icon,X,Y-u*Math.sin(o.age*7),u,false,1-o.age*2);continue}
    c.globalAlpha=Math.max(0,1-o.age/(o.kind==='crack'?1.6:.42))
@@ -117,6 +182,6 @@ const RoadPaint={
   }
   if(R.summary&&R.summary.until>g.clock)p.label('-'+impactText(R.summary.damage,true)+' · '+R.summary.hits+' 擊',w*.68,h*.43,'#ffcf82',font,true)
   if(d.chain)p.label(d.chain+' 斬  '+d.chainLeft.toFixed(1)+'s',w*.78,h*.38,d.chain>=500?'#ff9056':'#ffd994',font*1.2,true)
-  if(d.cuffs||d.rising)p.label(d.cuffs?'按突掙脫 · '+Math.ceil(d.cuffs):'原地再起',w/2,h*.45,'#ffdf94',font*1.6,true)
+  if(d.cuffs||d.rising)p.label(d.cuffs?(d.escort===2?'突進破獄 · ':'按突掙脫 · ')+Math.ceil(d.cuffs):'原地再起',w/2,h*.45,'#ffdf94',font*1.6,true)
  },
 }

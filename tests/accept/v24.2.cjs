@@ -213,3 +213,75 @@ test('all eight services have walking routes before the siege and a directed das
  g.joy.x=0;g.joy.y=-1;g.cds[4]=0;g.manualSkill(4)
  assert(h.y>26)
 })
+
+test('all eight shops have a real door, walls and walkable floor, including jail and breakout after reload',()=>{
+ const g=market(),w=g.roads,d=w.d
+ for(const a of w.landmarks.filter(a=>a.shop)){
+  assert.equal(w.room(a),a)
+  assert.ok(g.land.pass(a.x,a.y)&&g.land.pass(a.x,a.y+2))
+  assert.equal(w.block(a.x,a.y-2).name,'木門')
+  assert.equal(g.land.pass(a.x-2,a.y),false)
+ }
+ w.draw(w.civilians[0]);w.capture()
+ assert.equal(w.army.length,0)
+ const start={...g.hero}
+ for(let i=0;i<20;i++)g.update(.05)
+ assert.ok(Math.hypot(g.hero.x-start.x,g.hero.y-start.y)<=5.01)
+ const next=new g.constructor(JSON.parse(JSON.stringify({...g.s,roads:w.save()})))
+ assert.equal(next.roads.d.cuffs,d.cuffs)
+ for(let i=0;i<210&&next.roads.d.escort!==2;i++)next.update(.05)
+ const a=next.roads
+ assert.equal(a.d.escort,2);assert.equal(a.place(),'大牢')
+ assert.ok(a.block(a.jail.x,a.jail.y-2))
+ a.escape()
+ assert.ok(!a.d.cuffs&&a.d.red&&a.d.stars&&!a.block(a.jail.x,a.jail.y-2))
+ assert.ok(a.events.some(v=>v.type==='escape'&&v.prison))
+})
+test('a conquered province has an independent garrison, first oath, taxation, rebellion and no second reward',()=>{
+ for(let region=0;region<6;region++){
+  const E=load({seed:790}),g=hero(E,{n:region*6,level:790,power:810,grade:5,rank:64}),w=g.roads
+  const d=w.d,c=d.city
+  Object.assign(g.hero,g.land.gate);d.crowned=true;d.owner='義軍';g.q.wins=1
+  const jade=g.s.jade
+  const conquer=()=>{
+   w.serviceAt();assert.equal(c.front.region,region)
+   const troops=w.civilians.filter(m=>m.role==='garrison')
+   assert.equal(troops.length,6+region*2);w.serviceAt()
+   assert.equal(c.regions.length,0)
+   for(const v of troops)w.hit(v,1e8)
+   assert.equal(c.front.remaining,0)
+   w.serviceAt();assert.equal(c.regions[0],region)
+   assert.ok(!w.active&&!c.front);assert.equal(g.s.jade,jade+80)
+  }
+  conquer()
+  Object.assign(g.hero,w.throne);c.rackets=3
+  for(let i=0;i<2;i++){d.seconds+=200;w.serviceAt()}
+  assert.equal(c.regions.length,0);assert.equal(c.provinces[region].loyalty,0)
+  Object.assign(g.hero,g.land.gate);conquer()
+ }
+})
+test('the same city can be surrendered, dissolved and repopulated under the new banner',()=>{
+ const g=market(),w=g.roads,m=w.civilians.find(m=>m.role==='guild')
+ Object.assign(g.hero,m.home)
+ w.serviceAt(m);w.hit(m,1e8)
+ assert.ok(w.d.city.guild&&!w.d.city.dissolved)
+ w.star(0);w.fill();w.d.seconds+=46;g.update(.05)
+ assert.ok(!m.dead);w.serviceAt(m);w.hit(m,1e8)
+ assert.ok(w.d.city.dissolved&&m.friend)
+ assert.ok(w.landmarks.some(a=>a.name==='義軍總舵'))
+})
+test('each side projects its neighbour on the same plane, including the first frame of a reversal',()=>{
+ const E=load({seed:37})
+ for(const side of ['N','S','E','W']){
+  const g=hero(E,{n:16,level:790,power:810}),w=g.roads
+  const e=w.exits.find(a=>a.side===side)
+  w.grade();w.warm(e)
+  const old=g.land,offset=w.offset(e,w.pendingTiles.get(e))
+  Object.assign(g.hero,{x:e.x,y:e.y})
+  w.cross(e)
+  assert.ok(Math.abs(g.hero.x+offset.x-e.x)<.001&&Math.abs(g.hero.y+offset.y-e.y)<.001)
+  const back=w.exits.find(a=>a.n===16),tile=w.pendingTiles.get(back),inverse=w.offset(back,tile)
+  assert.equal(tile,old)
+  assert.equal(offset.x+inverse.x,0);assert.equal(offset.y+inverse.y,0)
+ }
+})

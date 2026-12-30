@@ -315,7 +315,11 @@ function hud(dt){
    if(R.service)el('task','點 '+R.service.name+' 交談')
   }
   const verb=R.serviceName()
-  if(verb&&R.city&&!d.cuffs)el('subtitle','撳呢度 / H · '+verb+(verb.includes('⚔')?' 會開紅跌裝':''))
+  if(verb&&(R.city||d.crowned)&&!d.cuffs)el('subtitle','撳呢度 / H · '+verb+(verb.includes('⚔')?' 會開紅跌裝':''))
+  if(d.cuffs){
+   el('task',d.escort===2?'大牢 · 按突破門':'押解 · 按突掙脫')
+   el('subtitle','刑滿 '+Math.ceil(d.cuffs)+' 秒')
+  }
   if(d.wound&&d.stars)el('health',fmt(G.hp)+' / '+fmt(G.max)+' · 傷')
   if(R.goal())el('task',R.goal()+' · '+d.total+'斬')
   if(d.stars===6&&!R.siege){
@@ -751,6 +755,7 @@ const activeView=()=>crownPainter||P
 // guard or dash. Those are judged at the moment the button is touched.
 function castInput(i,at){
  const g=controlled()
+ if(i===4&&g===G&&G.roads?.d.cuffs)G.roads.escape()
  if(g.cds[i]>0){
   if(g.cds[i]<=.16&&[0,2,3].includes(i)&&!g.auto&&!g.stun&&(!buffered||i||!buffered.i))
    buffered={i,at,g,expires:g.clock+.24}
@@ -760,7 +765,6 @@ function castInput(i,at){
  executeSkill(i,at)
 }
 function executeSkill(i,at){
- if(i===4&&G.roads?.d.cuffs){G.roads.d.cuffs=0;G.roads.d.red=true;G.roads.crime(38,'越獄');G.hp=G.max*.32}
  if(crownFight){crownFight.cast(i,at);return}
  if(tryFieldStrike(G,i,at))hud(0)
  if(window.transportFor)window.transportFor(G).send({kind:'skill',slot:i,at})
