@@ -237,10 +237,10 @@ function hud(dt){
  if(!G.contest)el('dailyNotice','今日三王 '+firstHunts(S,huntDay(Date.now())).length+'/3')
  el('kingCount',count)
  el('kingDoorTitle',count?'迎戰尾王':'六王試煉')
- el('chapter',w?(w.defend?'守城':'攻城')+' · '+guildTag(S,G.social.clan)+' · '+battleTime(w.seconds):u?(u.round?'擂台 '+u.round+'/6':'野外 PK')+' · '+battleTime(u.seconds):(S.raid?(S.hard?'噩夢':'副本')+' · 第 '+(G.q.step+1)+' 層':'主線 · '+G.r.name))
+ el('chapter',w?(w.defend?'守城':'攻城')+' · '+(w.large?'20 對 24':guildTag(S,G.social.clan))+' · '+battleTime(w.seconds):u?(u.round?'擂台 '+u.round+'/6':'野外 PK')+' · '+battleTime(u.seconds):(S.raid?(S.hard?'噩夢':'副本')+' · 第 '+(G.q.step+1)+' 層':'主線 · '+G.r.name))
  el('task',G.hunting?'追擊 '+G.wild.name:G.label);el('subtitle',G.hunting||G.target?.wild&&!G.target.dead?bossShare():G.extra)
  let selected=G.target
- if(!selected||selected.dead||dist(G.hero,selected)>8)selected=null
+ if(!selected||selected.dead||dist(G.hero,selected)>8||w&&selected.structure)selected=null
  $('focus').hidden=!selected
  $('play').classList.toggle('againstLeader',!!selected?.boss)
  if(selected){

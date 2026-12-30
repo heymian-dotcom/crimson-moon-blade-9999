@@ -1441,6 +1441,9 @@ class Adventure{
  // 完美格擋及極限閃避都由這裏判定。when 是敵招真正落下的時刻，可以早於這一步的結尾。
  perfect(m,when=this.clock){
   if(this.stun||this.wait||this.auto||this.parryUntil<when-1e-6)return false
+  // 格擋窗內先到的雜兵攻擊照樣擋住，保留反擊畀已預告的重擊。
+  // 八將落招前會先清除 tell，屆時才消耗這次格擋或極限閃避。
+  if(this.social.squad?.tell?.left<=GuardTime.shield)return true
   this.parryUntil=-1;this.counterUntil=this.clock+(this.dodge?1.2:2)
   if(this.dodge){
    this.nextDodge=this.clock+2.5;this.slowUntil=this.clock+.35

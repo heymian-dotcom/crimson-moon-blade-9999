@@ -3,16 +3,19 @@
 // veteran 只借用覆核時掛機十小時養成的裝備、鍛造及技能，位置和等級沿用測試角色。
 const {load,hero}=require('../../docs/review-v24-final/evidence/lib.cjs')
 const now=1798430400000
-function match(job,n,style,seed,gear='regular'){
+function build(job,n,seed,gear){
  const E=load({now,seed}),g=hero(E,{level:790,n,job,grade:5,power:810,rank:80})
  if(gear==='veteran'){
-  const sample=require('../../docs/review-v24-final/evidence/data/natural/'+job+'-10h.json')
+  const sample=structuredClone(require('../../docs/review-v24-final/evidence/data/natural/'+job+'-10h.json'))
   Object.assign(g.s,{forge:sample.forge,practice:sample.practice,growth:sample.growth,studies:sample.studies,equipped:sample.equipped})
   g.rerate()
  }
- const f=g.social,r=f.street
+ return {E,g}
+}
+function match(job,n,style,seed,gear='regular'){
+ const {E,g}=build(job,n,seed,gear),r=g.social.street
  let parry=0,tells=0,result
- g.emit=(k,z)=>{if(k==='edge'&&z.kind?.includes('破陣'))parry++;if(k==='windup')tells++;if(k==='streetEnd')result=z.reason}
+ g.emit=(k,z)=>{if(k==='edge'&&z.kind==='破陣 · 滿怒')parry++;if(k==='windup')tells++;if(k==='streetEnd')result=z.reason}
  if(!r.surround())throw Error('cannot start')
  const b=r.battle
  for(let i=0;i<2200&&r.battle;i++){
@@ -41,7 +44,7 @@ function match(job,n,style,seed,gear='regular'){
  }
  return {job,n,style,seed,gear,time:+g.clock.toFixed(1),kills:b.kills,assists:b.helps,streak:b.best,result,tells,parry,rise:!!b.usedRise,hp:Math.round(g.hp*100/g.max)}
 }
-module.exports={match}
+module.exports={match,build}
 if(require.main===module)for(const gear of ['regular','veteran'])for(let job of [0,1,2])
  for(let style of ['stand','hold','mash','counter'])for(const n of [0,16,35]){
  const a=match(job,n,style,790+n,gear)

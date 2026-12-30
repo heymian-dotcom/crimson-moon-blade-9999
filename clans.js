@@ -8,6 +8,8 @@ class BotBrain {
 const GuildNames=['赤虎盟','蒼龍會','碧羽堂']
 const GuildColors=['#ff9872','#85caff','#89efba']
 const WarriorNames='孤城客 紅袖夜行 斬風 刀下留情 小魚仙 秋水 道玄 天涯過客 流星雨 金刀王 不醉無歸 青衣客 煙雨江南 風滿樓 我係大佬 雪無痕 逆水行舟 霜月 阿七 龍城老兵 飛雲 夜半打鐵 紫電 真武'.split(' ')
+// 國戰援軍只存在於當場，不擴充存檔內的奪寶和復仇名冊。
+const WarNames='鐵騎 寒鴉 滄溟 望川 明燈 拂雪 驚鴻 朱砂 銀鉤 影刃 逐日 乘風 青檀 赤霄 疾雷 南星 石敢當 藏鋒 長河'.split(' ')
 const RingFoes=[0,4,8,13,16,20]
 const RivalArts=['裂地衝鋒','十字天火','噬魂陣']
 // 決鬥平衡表：對手氣血倍率、傷害倍率（戰士、法師、道士）、各職業標準氣血。
@@ -631,7 +633,8 @@ class Fellowship{
  }
  return limited?items.map(n=>Math.floor(n*.6)):items
  }
- siege(difficulty=0,defend=false){
+ get massDefault(){return this.s.level>=180}
+ siege(difficulty=0,defend=false,large=this.massDefault){
  if(this.g.contest||this.siegeLock)return false
  const g=this.g,s=this.s,D=this.data
  if(this.street?.battle||this.clan<0||this.duel||this.war||g.stun||g.wait||defend&&D.owner!==this.clan)return false
@@ -677,7 +680,7 @@ class Fellowship{
  L.start=point(c,37);L.gate=point(c,27)
  for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++)if(L.pass(x,y))L.free.push(point(x,y))
  const limit=defend?[95,130,160][difficulty]:[240,210,185][difficulty]
- const w=this.war={seconds:limit,limit,difficulty,defend,volley:0,fired:0,stage:0,c,
+ const w=this.war={seconds:limit,limit,difficulty,defend,large,band:large?8:4,volley:0,fired:0,stage:0,c,
  boost:0,drums:0,handy:0,personal:0,best:0,streak:0,last:-100,drum:null,hold:0,flag:point(c,20),throne:point(c,8),kills:0,downs:0,hits:0,command:0,
  rival:D.owner>=0&&D.owner!==this.clan?D.owner:(this.clan+1)%3,returnPos:{x:g.hero.x,y:g.hero.y,seed:g.land.seed},returnMode:g.s.raid,fire:8}
  if(defend)L.start=point(c,29)
@@ -687,6 +690,7 @@ class Fellowship{
  w.mate=Math.min(1,g.atk/BotBrain.budget(g))
  const foe=defend?SiegeBalance.guard[difficulty]:SiegeBalance.foe[difficulty]
  let hp=Math.round((defend?2150000:2970000*foe)*BotBrain.budget(g)*(defend?1:1+difficulty*.45))
+ if(large)hp=Math.round(hp*1.7)
  if(defend&&D.fort===1)hp=Math.round(hp*1.25)
  if(D.fort===2)w.boost=15
  w.gate={x:c,y:28,uid:999,life:hp,max:hp,name:'赤沙城門',elite:3,structure:true,dead:0,flash:0}
@@ -695,19 +699,41 @@ class Fellowship{
  for(let v of this.list)if(v.guild===this.clan&&!allies.includes(v.id)&&allies.length<team.length+5)allies.push(v.id)
  for(let v of this.list)if(allies.length<team.length+5&&!allies.includes(v.id))allies.push(v.id)
  let defenders=this.list.filter(v=>!allies.includes(v.id)).sort((a,b)=>Number(b.guild===w.rival)-Number(a.guild===w.rival)).slice(0,11).map(v=>v.id)
+ if(large){
+  for(const v of this.list)if(!allies.includes(v.id)&&!defenders.includes(v.id))allies.push(v.id)
+  for(let i=0;i<WarNames.length;i++)(allies.length<19?allies:defenders).push(WarriorNames.length+i)
+ }
  this.list=[]
  for(let side of [1,-1]){
  for(let [i,id] of (side===1?allies:defenders).entries()){
- let p=L.closest(point(c+(i%5-2)*1.48,defend?(side===1?29+Math.floor(i/5)*1.4:37+Math.floor(i/5)*1.5):side===1?38+Math.floor(i/5)*1.2:i<4?30:i<8?20:8))
+ const p=large?this.battalionSlot(side,i):L.closest(point(c+(i%5-2)*1.48,defend?(side===1?29+Math.floor(i/5)*1.4:37+Math.floor(i/5)*1.5):side===1?38+Math.floor(i/5)*1.2:i<4?30:i<8?20:8))
  let v=this.member(id,p)
+ if(id>=WarriorNames.length)v.name=WarNames[id-WarriorNames.length]
  v.side=side;v.guild=side===1?this.clan:w.rival;v.party=team.includes(id);v.slot=i
  v.max=v.life=Math.floor((side===1?173000*w.mate:198000*(1+.31*difficulty)*foe)*BotBrain.budget(g)*(v.party?1.32:1))
  v.dead=0;this.list.push(v)
  if(side===-1)g.mobs.push(v)
  }
  }
+ if(large){
+  w.friends=this.list.filter(v=>v.side===1)
+  w.enemies=this.list.filter(v=>v.side===-1)
+  const leaders=w.enemies.slice(0,4)
+  for(const [i,v] of leaders.entries()){
+   v.job=i%3;v.icon=v.job*3+v.icon%3
+  }
+  w.squad=new Encirclement(this,leaders)
+ }
  this.placeDrum();g.resetEdge();g.manualUntil=0;g.auto=0;g.emit('enter');this.log('戰鼓響起！'+guildTag(s,this.clan)+(defend?' 鎮守赤沙城':' 進攻赤沙城'))
  return true
+ }
+ battalionSlot(side,i,respawn=false){
+  const w=this.war,row=Math.floor(i/8),ally=side===1
+  const x=w.c+[-2,1,-1,2,-5,4,-4,5][i%8]
+  // 守軍分駐城門、旗圈和王庭。攻方由城外三排同時出擊。
+  const line=w.defend?ally?[29,17,6][w.stage]+row*2:[36,31,20][w.stage]+row*2:
+   ally?(w.stage===2?20:respawn?35:37)+row*2:[31,20,8][Math.max(row,w.stage)]+Math.min(0,row-w.stage)
+  return this.g.land.closest(point(x,line))
  }
  get waypoint(){
  const w=this.war
@@ -772,6 +798,7 @@ class Fellowship{
  else{this.log('城門已破 · 衝入內城奪旗！');g.emit('message','破門！進入旗圈守住 8 秒')}
  }else{
  m.dead=m.side===1?8:[13,10,7][w.difficulty]
+ if(m.hunter)m.dead+=16
  g.emit('peerDown',m)
  if(m.side<0){
  if(personal&&!g.auto){
@@ -784,8 +811,9 @@ class Fellowship{
    g.emit('message',w.streak+' 連殺！身法重置 · 怒氣 +25')
   }
  }
- w.kills++;g.emit('news',m.name+' 戰敗 · 戰功 +2')
- if(w.kills%3===0)g.drop(m,1)
+ // 國戰兵力約兩倍，依相同數量的戰功派發一次掉落。
+ w.kills++;g.emit('news',m.name+' 戰敗 · 戰功 +'+(w.large?1:2))
+ if(w.kills%(w.large?6:3)===0)g.drop(m,1)
  }else w.downs++
  }
  }
@@ -795,15 +823,18 @@ class Fellowship{
  v.dead=Math.max(0,v.dead-dt)
  if(!v.dead){
  let spawnY=w.defend?(ally?[29,17,6][w.stage]:[36,31,20][w.stage]):(ally?(w.stage===2?20:35):w.stage===0&&v.slot<4?32:w.stage<2?17:5)
- let pos=L.closest(point(w.c+v.slot%5-2,spawnY))
+ let pos=w.large?this.battalionSlot(v.side,v.slot,true):L.closest(point(w.c+v.slot%5-2,spawnY))
  Object.assign(v,pos,{life:v.max,goal:null,path:[],attack:.7})
+ if(v.hunter){v.hunter.plan=0;v.destination=null}
  }
  return
  }
+ if(v.hunter)return
  v.attack-=dt;v.cast-=dt;v.attacking=Math.max(0,v.attacking-dt);v.flash=Math.max(0,v.flash-dt)
  if(v.stopped>0){v.stopped-=dt;return}
- if(!w.defend&&!ally&&((w.stage===0&&v.slot>=4)||(w.stage===1&&v.slot>=8))&&dist(h,v)>6)return
- let target=BotBrain.foe(g,this.list,v,a=>a.side!==v.side&&!a.dead&&dist(v,a)<5.4&&L.clear(v,a))
+ if(!w.defend&&!ally&&v.slot>=(w.stage+1)*w.band&&dist(h,v)>6)return
+ const opponents=w.large?(ally?w.enemies:w.friends):this.list
+ let target=BotBrain.foe(g,opponents,v,a=>a.side!==v.side&&dist(v,a)<5.4&&L.clear(v,a))
  if(!ally&&!g.stun&&dist(v,h)<5&&L.clear(v,h)&&(!target||dist(v,h)<dist(target,v)||v.slot%3===0))target=h
  if(ally&&w.command===1&&g.target&&!g.target.dead&&dist(g.target,v)<6&&L.clear(v,g.target))target=g.target
  if(!w.defend&&ally&&w.stage===0&&!target&&w.command!==2)target=w.gate
@@ -868,6 +899,7 @@ class Fellowship{
  if(!g.auto&&g.clock<=g.manualUntil)w.handy+=dt
  if(w.seconds<=0){this.end(w.defend);return}
  this.drumStep(dt)
+ w.squad?.tick(dt)
  for(let v of this.list)this.battleAI(v,dt)
  this.spread(dt)
  if(w.stage===0)w.gate.flash=Math.max(0,w.gate.flash-dt)
@@ -897,7 +929,7 @@ class Fellowship{
  const g=this.g,D=this.data,w=this.war
  if(!w||w.ended)return
  w.ended=true;g.cancel()
- let reward=w.difficulty+1,merit=w.kills*2+w.drums*12+w.best*2+(won?80*reward:w.defend?0:w.stage*10)
+ let reward=w.difficulty+1,merit=w.kills*(w.large?1:2)+w.drums*12+w.best*2+(won?80*reward:w.defend?0:w.stage*10)
  D.marks[this.clan]+=merit;D.renown+=merit
  D.owner=won?this.clan:w.rival
  const prizes=[]
@@ -910,7 +942,7 @@ class Fellowship{
  }
  for(let o of g.pickups)g.collect(o)
  g.pickups=[]
- const summary={won,prizes,merit,drums:w.drums,best:w.best,personal:w.personal,kills:w.kills,downs:w.downs,time:w.limit-w.seconds,hits:w.hits,reward,defend:w.defend}
+ const summary={won,prizes,merit,drums:w.drums,best:w.best,personal:w.personal,kills:w.kills,downs:w.downs,time:w.limit-w.seconds,hits:w.hits,reward,defend:w.defend,large:w.large}
  this.log(won?(w.defend?'成功守城！':'赤沙城易主！')+guildTag(this.s,D.owner)+' 稱王':w.defend?'守城失敗 · 城池失守':'攻城失敗 · 守軍保住赤沙城')
  this.s.pos=w.returnPos;this.s.pendingDrops=[]
  this.war=null

@@ -585,6 +585,8 @@ class Painter{
  if(o.flash>0)this.light(x,y-1.6*u,u*1.68,'#ff5422')
  let by=y-u*3.83
  names.push(()=>{
+ // 近身時城門血條避開重擊倒數。任務欄仍會顯示百分比。
+ if(war.squad&&(war.squad.tell||war.squad.open)&&Math.abs(by-h*(w<h?.318:.22))<font*3)return
  this.label('赤沙城門　'+Math.ceil(o.life/o.max*100)+'%',x,by,'#ffeaad',font*1.17,true)
  let bw=u*3.6
  c.fillStyle='#200f0b';c.fillRect(x-bw/2-1,by+font*.9,bw+2,8)

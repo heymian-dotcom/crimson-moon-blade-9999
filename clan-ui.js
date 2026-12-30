@@ -1,7 +1,7 @@
 'use strict'
 // Shared between the world HUD and the city command screen.
 const Orders=['推進','集火','集合']
-let originalBar,barMode='',siegeMode=0,defenseMode=false
+let originalBar,barMode='',siegeMode=0,defenseMode=false,massBattle
 function bossShare(){
  const m=G.wild
  if(!m||m.dead)return '首領已倒下'
@@ -57,7 +57,7 @@ function guildHall(){
  }else{
  choose=entry('manage',badge(S,i),title,stats,'管理')
  }
- const layout='<div class="grid features">'+crestButton('crew',5,'組隊',(D.team.length+1)+' / 5 人')+crestButton('siege',3,'攻城戰',D.owner===i&&i>=0?'攻城・守城':'赤沙城',true)+crestButton('pk',4,'野外 PK',D.pk+' 勝 '+D.loss+' 負')+'</div>'
+ const layout='<div class="grid features">'+crestButton('crew',5,'組隊',(D.team.length+1)+' / 5 人')+crestButton('siege',3,'攻城戰','國戰 20 對 24',true)+crestButton('pk',4,'野外 PK',D.pk+' 勝 '+D.loss+' 負')+'</div>'
  const tax=D.tax?entry('tax','crest8','領取城稅','金幣 +'+fmt(D.tax),'領取'):''
  const disputes=disputedPlayers().length?entry('claims','crest4','奪寶追擊','挑戰搶走首領掉落嘅對手','追討'):''
  const loot=D.loot.length?entry('reclaim','crest7','失裝追討','仲有 '+D.loot.length+' 件裝備未取回','查看'):''
@@ -179,11 +179,12 @@ function pkSummary(v){
 }
 function warRoom(){
  const F=G.social,D=F.data,c=F.clan,i=siegeMode,own=c>=0&&D.owner===c
+ const large=massBattle??F.massDefault
  if(!own)defenseMode=false
  let caption=own?'我方據守中':D.owner<0?'城主未定':guildTag(S,D.owner)+' 據守'
  let text=panorama('赤沙城',caption+'　·　'+(1+D.team.length)+' 人小隊')
  if(c<0){
- open('攻城戰',text+'<p>先加入或者建立行會，就可以率領同門攻城。組滿四個隊友會有更多人出戰。</p>'+main('guild','前往行會大廳'),'siege')
+ open('攻城戰',text+'<p>先加入或者建立行會，就可以率領同門攻城。可以揀小隊戰，或者帶 19 位電腦戰友打國戰。</p>'+main('guild','前往行會大廳'),'siege')
  return
  }
  let reward=i+1
@@ -192,12 +193,14 @@ function warRoom(){
  let allow=!G.wait&&!G.stun&&!F.siegeLock
  const loot=limited=>{const [a,b]=F.siegeLoot(i,limited);return '神裝 '+a+' 件、至尊 '+b+' 件'}
  open('赤沙城 · '+mode,text+(own?row(button('attack','再次攻城',defenseMode?'':'selected'),button('defend','守衞城池',defenseMode?'selected':'')):'')+
+ row(button('mass:1','國戰 20 對 24',large?'selected':''),button('mass:0','小隊戰',large?'':'selected'))+
  '<div class="grid">'+SiegeNames.map((n,j)=>button('difficulty:'+j,n,i===j?'selected':'')).join('')+'</div>'+
- '<small class="block">限時 '+battleTime(secs)+' · 我方 '+(6+D.team.length)+' 人對敵方 11 人</small>'+
+ '<small class="block">限時 '+battleTime(secs)+' · '+(large?'你同 19 位電腦戰友對敵方 24 人':'我方 '+(6+D.team.length)+' 人對敵方 11 人')+'</small>'+
+ (large?'<p>四名先鋒會包抄你。紅光倒數到綠線，撳「'+G.job.skills[1]+'」或「'+G.job.skills[4]+'」破陣。兩種規模共用首勝獎。</p>':'')+
+ (allow?main('beginSiege','率領 '+guildTag(S,c)+' · 開始'+mode):button('close',F.siegeLock||'等復活或任務結算後再開戰'))+
  '<div class="steps"><span>城門</span><b>›</b><span>戰旗 8 秒</span><b>›</b><span>王座 15 秒</span></div>'+
  '<p>'+(defenseMode?'打退攻城軍。城門一破，立即退守旗圈，敵軍人數佔優就會開始佔領。倒數完結前保住王座就贏。':'破門之後，企喺金圈入面守住戰旗，再入王庭佔領王座。敵軍比圈內友軍多兩人或以上就要先清場。')+'</p>'+
  '<small class="block good">今場勝利 · 計足獎勵：'+loot(false)+'<br>手動不足三成：'+loot(true)+'<br>'+fmt(8000*reward)+' 金幣 · '+100*reward+' 靈玉 · '+fmt(3000*reward)+' 城稅</small>'+
- (allow?main('beginSiege','率領 '+guildTag(S,c)+' · 開始'+mode):button('close',F.siegeLock||'等復活或任務結算後再開戰'))+
  row(button('crew','組隊 '+(D.team.length+1)+'/5',''),button('guild','返回大廳',''))+
  '<small>推搖桿接管自動推進。點戰鼓清場佔領，全軍回血反攻。點齊射再點地面轟炸。城戰復活唔會跌裝。中途重新載入會離開戰場，返回原本地圖。</small>','siege')
  for(let i=0;i<9;i++)loadAsset('fort'+i)
@@ -215,6 +218,7 @@ function warReport(){
  }
  let names=(side)=>F.list.filter(a=>a.side===side&&!a.dead).length
  open(w.defend?'守城軍令':'攻城軍令',panorama(F.mission,battleTime(w.seconds)+' · 場上友軍 '+(names(1)+(G.stun?0:1))+' 人 · 敵軍 '+names(-1)+' 人')+
+ (w.large?'<small class="block">國戰 20 對 24　·　敵軍先鋒 '+w.squad.members.filter(v=>!v.dead).length+' / 4 人在場</small>':'')+
  '<div class="grid">'+Orders.map((o,i)=>button('order:'+i,o,i===w.command?'selected':'')).join('')+'</div>'+
  '<p>點戰鼓前往鼓台。清走圈內敵兵，手動守住 1.6 秒，全軍回血 35%、強攻 12 秒，齊射即時裝填。每一區一次。七秒內連殺會重置身法。</p><p>推進會前往當前目標。集火會集中攻擊你鎖定嘅敵人。集合會叫隊友返到你身邊。</p><small>撳齊射再點戰場內嘅落點，或者喺呢度即時轟擊鎖定目標。齊射冷卻 18 秒。</small>'+
  (w.volley>0?'<small class="block">仲有 '+Math.ceil(w.volley)+' 秒可以齊射</small>':main('fireNow','直接齊射'))+
@@ -224,7 +228,7 @@ function warReport(){
 function siegeSummary(v){
  let F=G.social,D=F.data
  defenseMode=!!v.won
- open(v.won?v.defend?'成功守城':'奪城稱王':v.defend?'城池失守':'攻城失利',panorama('赤沙城','城主行會 · '+guildTag(S,D.owner))+
+ open(v.won?v.defend?'成功守城':'奪城稱王':v.defend?'城池失守':'攻城失利',panorama(v.large?'赤沙城 · 國戰 20 對 24':'赤沙城','城主行會 · '+guildTag(S,D.owner))+
  '<h2>戰功 +'+v.merit+'　·　用時 '+battleTime(v.time)+'</h2>'+
  '<small class="block">擊敗 '+v.kills+' 人次　·　友軍戰敗 '+v.downs+' 人次</small>'+
  '<p>親手擊敗 '+v.personal+' 人 · 最高 '+v.best+' 連殺 · 奪鼓 '+v.drums+' 次</p>'+
@@ -304,9 +308,10 @@ function socialAction(k,i){
  case 'reclaim':reclaimScreen();break
  case 'ransom':F.reclaim(i);preload();reclaimScreen();break
  case 'siege':warRoom();break
+ case 'mass':massBattle=i===1;warRoom();break
  case 'difficulty':siegeMode=i;warRoom();break
  case 'attack':case 'defend':defenseMode=k==='defend';warRoom();break
- case 'beginSiege':if(F.siege(siegeMode,defenseMode)){close();toast(defenseMode?'守住城門！':'全軍出擊 · 先破城門！')}else{warRoom();toast(F.siegeLock||'等復活或任務結算後再開戰')}break
+ case 'beginSiege':if(F.siege(siegeMode,defenseMode,massBattle)){close();toast(defenseMode?'守住城門！':'全軍出擊 · 先破城門！')}else{warRoom();toast(F.siegeLock||'等復活或任務結算後再開戰')}break
  case 'battlelog':guildLog();break
  default:return false
  }

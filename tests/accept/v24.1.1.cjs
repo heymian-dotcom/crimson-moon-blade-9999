@@ -173,3 +173,101 @@ test('all three jobs need more than a held attack but can defeat the eight using
   }
  }
 })
+
+test('veterans start a 20-v-24 siege, all 43 AI units deploy and four bosses flank the hero on either side',()=>{
+ for(const defend of [false,true]){
+  const {g,E,s,f}=veteran()
+  f.join(0);f.fill()
+  if(defend)f.data.owner=0
+  const team=[...f.data.team],old=E.posePoint(g.hero),seed=g.land.seed
+  const fighters=new Set(),swing=f.swing.bind(f)
+  f.swing=(v,m)=>{fighters.add(v);swing(v,m)}
+  assert.ok(f.siege(1,defend))
+  const w=f.war,a=f.list.filter(v=>v.side===1),b=f.list.filter(v=>v.side===-1)
+  assert.equal(a.length+1,20);assert.equal(b.length,24)
+  assert.equal(new Set(f.list.map(v=>v.uid)).size,43)
+  assert.equal(new Set(f.list.map(v=>v.name)).size,43)
+  assert.ok(f.list.every(v=>v.name&&g.land.pass(v.x,v.y)))
+  assert.deepEqual(a.filter(v=>v.party).map(v=>v.id),team)
+  assert.ok(b.every(v=>g.mobs.includes(v)))
+  assert.ok(w.large);assert.equal(w.squad.members.length,4)
+  assert.ok(w.squad.members.every(v=>b.includes(v)&&v.max>=Math.round(g.scale*920000)))
+  assert.equal(new Set(w.squad.members.map(v=>v.job)).size,3)
+  const seen=new Set(),hit=g.harm.bind(g)
+  g.harm=(d,v,...args)=>{if(v?.hunter)seen.add(v);hit(d,v,...args)}
+  g.invul=12
+  for(let i=0;i<200;i++)g.update(.05)
+  assert.ok(seen.size>=3,'bosses in contact '+seen.size)
+  assert.ok(fighters.size>=17,'too few combatants '+fighters.size)
+  assert.ok(fighters.size>0&&[...fighters].some(v=>v.id>=24))
+  assert.ok(f.volley());assert.ok(!f.volley())
+  assert.equal(s.company.roster.length,24)
+  assert.equal(E.HeroArchive.validate(JSON.stringify(s)).company.roster.length,24)
+  f.end(false)
+  assert.ok(!g.social.war&&!g.social.squad&&!g.mobs.some(v=>v.hunter))
+  assert.equal(g.social.list.length,24)
+  assert.equal(g.land.seed,seed);assert.ok(E.dist(g.hero,old)<.1)
+  assert.deepEqual(s.company.team,team)
+ }
+})
+test('the classic siege and mass battle keep the original lock, shared daily reward and control rules',()=>{
+ const {f,g,s,E}=veteran()
+ assert.equal(f.siege(0,false,true),false)
+ f.join(1)
+ s.level=39;assert.equal(f.siege(0,false,true),false)
+ s.level=40;s.journey.chapter=0;assert.equal(f.siege(0,false,true),false)
+ s.journey.chapter=1;assert.ok(f.siege(2))
+ assert.equal(f.list.filter(v=>v.side<0).length,11);assert.ok(!f.squad)
+ f.end(false)
+ let F=g.social
+ assert.ok(F.siege(2,false,true))
+ const w=F.war
+ assert.ok(w.large);assert.ok(!g.land.pass(w.c,27))
+ F.takeDown(w.gate,true)
+ assert.equal(w.stage,1);assert.ok(g.land.pass(w.c,27))
+ for(const v of F.list)v.dead=90
+ Object.assign(g.hero,w.flag)
+ g.invul=50
+ for(let i=0;i<162;i++)g.update(.05)
+ assert.equal(w.stage,2)
+ Object.assign(g.hero,w.throne)
+ for(let i=0;i<305;i++){g.manualAttack();g.update(.05)}
+ assert.ok(!g.social.war)
+ assert.equal(s.company.owner,1);assert.equal(s.company.wins,1)
+ assert.deepEqual(g.social.siegeLoot(2),[0,1])
+ assert.ok(g.social.siege(2,true,false))
+ assert.equal(g.social.list.filter(v=>v.side<0).length,11)
+ assert.equal(E.HeroArchive.validate(JSON.stringify(s)).company.roster.length,24)
+})
+test('soldiers and nearby monsters cannot steal the perfect block from an announced heavy attack',()=>{
+ for(const war of [false,true]){
+  const {g,f,r}=veteran()
+  if(war){f.join(1);f.siege(0,false,true)}
+  else r.surround()
+  const squad=f.squad
+  for(let i=0;i<160&&!squad.tell;i++)g.update(.05)
+  const t=squad.tell
+  assert.ok(t)
+  while(t.left>.2)g.update(.05)
+  g.manualSkill(1)
+  g.harm(g.max*.05,g.mobs.find(v=>!v.hunter&&!v.structure))
+  g.update(.25)
+  assert.ok(squad.open>0,'counter in '+(war?'siege':'field'))
+  assert.equal(g.rage,100)
+ }
+})
+test('mass siege pays one field drop per six defeats, respects daily limits and returns from defence',()=>{
+ const {g,f,s,E}=veteran()
+ f.join(0);f.data.owner=0
+ assert.ok(f.siege(1,true,true))
+ for(const [i,v] of f.war.enemies.slice(0,12).entries()){
+  f.takeDown(v,true)
+  assert.equal(g.pickups.length,Math.floor((i+1)/6))
+ }
+ f.war.handy=80;f.war.seconds=.03
+ g.update(.05)
+ assert.ok(!g.social.war&&s.company.wins===1)
+ assert.deepEqual(g.social.siegeLoot(1),[1,0])
+ assert.ok(!s.company.loot.length)
+ assert.equal(E.HeroArchive.validate(JSON.stringify(s)).company.roster.length,24)
+})
