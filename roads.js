@@ -48,6 +48,13 @@ class Roads{
    }
   }
   delete this.d.state
+  // Older saves placed Frost Moon in the guild's north wall. Correct only
+  // that home tile, never reset a rival already pursuing the player.
+  const hunter=this.civilians.find(v=>v.hunterAI)
+  if(hunter?.home?.x===-32&&hunter.home.y===39){
+   hunter.home.x=-34
+   if(hunter.x===-32&&hunter.y===39){hunter.x=-34;hunter.trip=[]}
+  }
   const c=this.d.city
   this.d.issued??={}
   c.fronts??={}
@@ -101,7 +108,7 @@ class Roads{
   this.citizen(-6,42,'巡將・嚴秋','guard',220000,1)
   this.citizen(-14,43,'貨郎','cart',35000,5)
   this.landmarks.push(cityPoint(-46,26,'西關小徑'),cityPoint(-8,31,'暗道'),cityPoint(-15,34,'北上皇城'))
-  const v=this.citizen(-32,39,'宿敵・霜月','nemesis',320000,7)
+  const v=this.citizen(-34,39,'宿敵・霜月','nemesis',320000,7)
   v.peer=17;v.hostile=false;v.hunterAI=true
  }
  room(p=this.g.hero){

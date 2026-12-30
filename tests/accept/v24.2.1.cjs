@@ -154,3 +154,24 @@ test('six fronts respect exact half seconds across a partial save, without addin
  assert(w.theatres.every(f=>f.age===13))
  assert(!w.damage&&!w.summary)
 })
+
+test('new and migrated rivals can walk all the way from the guild to the dojo and train with no player commands',()=>{
+ for(const migrated of [false,true]){
+  let g=create(16,1)
+  Object.assign(g.hero,{x:-15,y:41})
+  g.cancel();g.roads.grade()
+  if(migrated){
+   const rival=g.roads.civilians.find(m=>m.hunterAI)
+   rival.x=rival.home.x=-32
+   g=reopen(g)
+  }
+  const w=g.roads,r=w.d.rival,v=w.civilians.find(m=>m.hunterAI),dojo=w.civilians.find(m=>m.role==='dojo')
+  for(const m of w.civilians)assert(g.land.pass(m.x,m.y),m.name)
+  const level=r.level,rank=r.rank,home={x:v.x,y:v.y}
+  tick(g,200)
+  assert(E.dist(v,home)>5&&E.dist(v,dojo)<=1.8)
+  tick(g,700)
+  assert(r.level>level&&r.rank>rank&&r.hunts>=4)
+  assert(!w.d.stars&&!v.hostile)
+ }
+})
