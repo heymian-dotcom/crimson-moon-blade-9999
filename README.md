@@ -1,6 +1,10 @@
 # 赤月斬魂 · V24.2.1
 
-**[GitHub Pages 即玩 V24.2.1](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.1)**　[Netlify 原站](https://crimson-moon-blade-9999.netlify.app/) 最後核對仍然係 V18。兩站嘅本機存檔分開，已有角色請沿用原本網址，轉站前先匯出 JSON 備份。真實玩家配對、交易及多人服務未開放。[上線核對結果](docs/RELEASE_LOG.md)
+**[即玩 V24.2.1 六境戰線](https://heymian-dotcom.github.io/crimson-moon-blade-9999/index.html?v=24.2.1&ui=2)**
+
+選角畫面同右上角齒輪會列出實際版本。由野外起點向左行過東城門，或者撳右上角小地圖，揀「步行到赤沙市集」。任何等級都可以行入城。到 Lv.40 後行近敵人，長按約半秒開紅，戰敗有機會跌裝。七星後沿朱雀大街北上攻宮。全程用返自己角色。
+
+[Netlify 原站](https://crimson-moon-blade-9999.netlify.app/) 最後核對仍然係 V18。兩站嘅本機存檔分開，已有角色請沿用原本網址，轉站前先匯出 JSON 備份。真實玩家配對、交易及多人服務未開放。[上線核對結果](docs/RELEASE_LOG.md)
 
 要由原始碼試本機版，請先用 Node 22.16 或以上執行 `npm ci`。
 

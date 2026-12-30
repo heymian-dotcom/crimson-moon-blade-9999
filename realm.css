@@ -164,9 +164,15 @@ svg{width:61%;stroke:var(--gold);fill:none;stroke-width:1.9;stroke-linejoin:roun
 /* Profession selection */
 #shade.choose{background:linear-gradient(180deg,#0809139c,#0c0b11c2 46%,#09070af2),url(small/bg.webp) center/cover;backdrop-filter:none}
 #shade.choose #panel{width:min(96%,1040px);background:transparent;outline:0;border:none;box-shadow:none;padding:8px 10px 12px;scrollbar-width:none}
-#panel .brand{color:#f6c680;letter-spacing:.44em;display:flex;align-items:center;justify-content:center;gap:1em;margin-bottom:5px;text-indent:.44em;text-shadow:0 2px 6px black}
+#panel .brand{color:#f6c680;letter-spacing:.44em;display:flex;align-items:center;justify-content:center;gap:.65em;white-space:nowrap;margin-bottom:5px;text-indent:.44em;text-shadow:0 2px 6px black}
 .brand:before,.brand:after{content:'';height:1px;width:min(18vw,140px);background:linear-gradient(90deg,transparent,#bf8c4e)}
 .brand:after{transform:rotate(180deg)}
+#panel .edition{font:600 14px/1.5 system-ui;letter-spacing:.03em;text-indent:0;white-space:nowrap;color:#ffe0a6}
+#panel .brand .edition{padding-left:.8em;border-left:1px solid #cf965a99}
+#panel .streetGuide{display:block;margin:0 0 8px;color:#f4dbb7}
+#panel .streetGuide .edition{display:block;margin-bottom:4px}
+#panel .streetGuide button{margin-top:6px}
+@media(max-width:370px){#panel .brand{font-size:13px;letter-spacing:.22em}#panel .brand .edition{font-size:12px}}
 #panel .chooseTitle{font-size:clamp(27px,4.35vh,52px);color:#fff1cb;letter-spacing:.16em;text-indent:.16em;margin:0 0 clamp(13px,2.4vh,30px);text-shadow:0 3px 8px #000}
 #roleCards{display:flex;gap:clamp(9px,1.6vw,24px);justify-content:center;align-items:center;padding:5px}
 #panel .role{padding:0;overflow:hidden;flex:1;max-width:31vh;height:min(45vh,40vw);border:1px solid #b88d57;box-shadow:0 4px 20px #000a;isolation:isolate;background:#0c1016;transition:border .15s}
