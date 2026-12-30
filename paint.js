@@ -16,7 +16,7 @@ class Painter{
  this.inHunt=!!this.g.contest
  this.inMelee=!!(this.g.social.squad||this.g.roads?.d.stars)
  this.tileStamp=null
- this.u=this.g.roads?.d.stars?Math.min(w/14,h/16,70):this.inHunt&&!this.g.expedition?.walked||this.inMelee?Math.min(w/11.2,h/13.8,99):Math.min(w/8.3,h/10.4,111);this.v=this.u*.77
+ this.u=this.g.roads?.d.stars?Math.min(w/8.45,h/10.55,103):this.inHunt&&!this.g.expedition?.walked||this.inMelee?Math.min(w/11.2,h/13.8,99):Math.min(w/8.3,h/10.4,111);this.v=this.u*.77
  this.font=clamp(this.u*.25,12,19)
  this.center()
  }
@@ -206,7 +206,7 @@ class Painter{
  case 'cut':case 'ultimate':{
  let side=this.g.face
  if(k==='ultimate'){this.shake=7;add(h,'burst',.8,{radius:skillRange(0,level)})}
- let count=k==='cut'?(level>=2?2:1):5+level
+ let count=g.roads?.d.stars?(k==='cut'?1:3):k==='cut'?(level>=2?2:1):5+level
  for(let i=0;i<count;i++)add(h,'slash',.26+i*.042,{side,a:k==='cut'?i*.32:i*6.283/count,flip:(this.g.combo+i)%2,ult:k==='ultimate',echo:k==='cut'&&i>0})
  break}
  case 'damage':{
@@ -441,7 +441,7 @@ class Painter{
  c.restore()
  }
  dress(x,y,u,time,job,look,form,pose,face,wing,charge,alpha=1,ghost=false){
- const {c}=this,run=pose===1||pose===2,action=pose===3
+ const {c}=this,run=pose===1||pose===2,action=pose===3,street=!!this.g.roads?.d.stars
  const tone=allLooks[look],wave=Math.sin(time*2.5),h=u*(1.65+form*.021)
  let sway=action?-.08*u:run?-.052*u*Math.abs(Math.sin(time*12)):.023*u*wave
  c.save();c.globalAlpha*=alpha
@@ -449,7 +449,7 @@ class Painter{
  this.shadow(x,y,1.06*u)
  this.ellipse(x,y,.78*u,.29*u,tone.hue+'1c',tone.hue+'b8',1.3)
  if(form>=2)this.seal(x,y,u*(.81+form*.034),.36,time*.4,tone,6+(form>=5?4:0),form>=5?2:1)
- if(form>=3){
+ if(form>=3&&!street){
  this.light(x,y-.84*u,u*1.31,tone.edge)
  const count=Math.min(17,3+form+Math.floor(charge/3))
  for(let j=0;j<count;j++){
@@ -460,9 +460,12 @@ class Painter{
  DivineFX.back(this,x,y,u,time)
  if(wing){
  let size=u*(1.75+form*.195+Math.min(.3,charge*.009))
+ c.save()
+ if(street){size*=.69;c.globalAlpha*=.32}
  if(!DivineFX.wings(this,x,y-.96*u+sway,size,time,run))this.wingPair(look>=9?[2,6,5][look-9]:look,x-face*.12*u,y+sway-u*(action?.68:run?.87:.96),size,time,run)
+ c.restore()
  }
- if(form>=6){
+ if(form>=6&&!street){
  c.save();c.globalAlpha*=.74
  this.seal(x-face*.06*u,y-.98*u,u*(.77+form*.024),.98,-time*.32,tone,12,1)
  c.restore()
@@ -479,7 +482,10 @@ class Painter{
  }else if(!this.avatar(look,job,pose,x,y+sway,h,face)){
  this.img(job===0?'p00':job===1?'mage0':'dao0',x,y+sway,u*1.91,face===-1)
  }
- if(!ghost)DivineFX.front(this,x,y+sway,u,time,face,action)
+ if(!ghost){
+  c.save();if(street)c.globalAlpha*=.58
+  DivineFX.front(this,x,y+sway,u,time,face,action);c.restore()
+ }
  if(!ghost&&charge&&form>0){
  let n=Math.min(5,1+Math.floor(charge/9))
  for(let i=0;i<n;i++){
@@ -563,7 +569,7 @@ class Painter{
  this.ground();if(g.roads?.enabled)RoadPaint.signs(this);if(g.roads?.visible)RoadPaint.draw(this);if(g.realm)Realm.paint(this);DivineFX.terrain(this);this.strikes.floor(dt);this.magic();this.paintFX(dt,true)
  if(g.contest)fieldGround(this,g.contest)
  if(!g.social.war&&!g.social.duel&&(g.contest||g.roamer||g.campKing))guildGround(this)
- const list=[],names=[],war=g.social.war,duel=g.social.duel
+ const list=[],names=[],war=g.social.war,duel=g.social.duel,combat=!!g.roads?.d.stars
  const tags=[],mobTags=[]
  const tag=(x,y,color,name,ratio,selected,friend)=>{
  let tw=font*(name.length+.55),bh=font+6
@@ -572,7 +578,7 @@ class Painter{
  const add=(o,type)=>{let x=this.x+this.interpolate(o,'x')*u,y=this.y+this.interpolate(o,'y')*v-(o.lift||0)*u;if(x>-u*(o.w||3)&&x<w+u*(o.w||3)&&y>-u&&y<h+(o.w||5)*u)list.push({o,x,y,type})}
  for(let a of L.props)add(a,0)
  for(let m of g.mobs)if(!m.dead&&!m.player&&!m.structure)add(m,1)
- for(let z of g.social.list)if(!z.dead&&(!g.s.raid||z.side||war||z.invader)&&(!duel||duel.v===z))add(z,11)
+ for(let z of g.social.list)if(!z.dead&&!(g.roads?.city&&g.roads.roll.peers?.[z.id])&&(!g.s.raid||z.side||war||z.invader)&&(!duel||duel.v===z))add(z,11)
  for(const z of g.social.street?.visiblePatrol||[])if(!z.dead)add(z,11)
  if(!war&&!duel&&g.roamer)add(g.roamer,1)
  if(war){
@@ -592,7 +598,7 @@ class Painter{
  this.pet.y+=(desired.y-this.pet.y)*Math.min(1,dt*6)
  if(g.beast)add(g.beast,10)
  add(this.pet,7);add(hero,8)
- list.sort((a,b)=>a.y-b.y+(a.type===8?u*.75:0)-(b.type===8?u*.75:0))
+ list.sort((a,b)=>combat&&(a.type===8||b.type===8)?(a.type===8?1:-1):a.y-b.y+(a.type===8?u*.75:0)-(b.type===8?u*.75:0))
  for(let {o,x,y,type} of list){
  const depth=dist(hero,o),bob=Math.sin(t*3+x*.002)*u*.022
  if(type===0){
@@ -696,6 +702,10 @@ class Painter{
  }else if(type===9){
  this.img('a23',x,y,u*1.35);this.light(x,y-u*.72,u*1.8,'#ff6012')
  }else if(type===3){
+ if(combat&&!o.artifact&&!o.trophy){
+  this.img(o.g?gearImg(o.g):'ui3',x,y,u*.37,false,.78)
+  continue
+ }
  let g=o.g,col=g?Colors[g.grade]:'#ffdc75'
  y-=Math.max(0,Math.sin(o.age*8))*u*.48
  let grad=c.createLinearGradient(x,y,x,y-u*2);grad.addColorStop(0,col+'df');grad.addColorStop(1,col+'00')
@@ -707,14 +717,16 @@ class Painter{
  this.img(g?gearImg(g):'ui3',x,y,u*.57)
  if(g)this.label((o.taken?'被奪走 · ':'')+itemLabel(g),x,y-u*.7,o.taken?'#ff7e76':col,font,true)
  }else if(type===10){
- let active=o.fury>0,w=this.familiar(o,x,y,u,t,bob)
+ c.save();if(combat&&dist(o,hero)<1.65)c.globalAlpha*=.4
+ let active=o.fury>0,w=this.familiar(o,x,y,combat?.83*u:u,t,bob)
+ c.restore()
  if(dist(o,hero)>1.35)names.push(()=>this.label((active?'怒 · ':'')+g.companionName,x,y-w*.93,active?'#ffbd49':'#9cffa2',font*.91))
  }else if(type===7){
  this.shadow(x,y,.42*u)
- this.img('n'+g.s.pet,x,y-u*.12+bob*2,.84*u,g.face===1)
+ this.img('n'+g.s.pet,x,y-u*.12+bob*2,(combat?.64:.84)*u,g.face===1,combat?.7:1)
  }else{
  let move=g.moving&&!g.stun,pose=g.strike>0?3:move?1+Math.floor(t*9)%2:0
- if(g.traits?.tone){
+ if(g.traits?.tone&&!combat){
   const hue=g.traits.tone.hue
   this.ellipse(x,y,u*1.24,v*.83,hue+'1a',hue+'bf',2)
   for(let k=0;k<3;k++){
@@ -731,7 +743,7 @@ class Painter{
   pose=3
  }
  this.dress(x,y,u,t,g.s.job,g.costume,g.form,pose,g.face,!!g.s.equipped[4],g.s.equipped[0]?g.stars[0]+g.s.forge[0]:0,g.stun?.32:1)
- if(g.attuned?.length){
+ if(g.attuned?.length&&!combat){
   for(let i=0;i<g.attuned.length;i++){
    const id=g.attuned[i],level=g.s.journey.artifacts[id],angle=t*(2+i)+id
    const color=['#ff445d','#ffbe4a','#ffe4a1','#ff603a','#32efff','#9cbaff','#6affcc','#b480ff','#ff3275'][Relics.family(id)]
@@ -743,7 +755,7 @@ class Painter{
  names.push(()=>{const ny=y-u*(1.96+g.form*.035)
  const clan=g.social.clan,crowned=clan!==-1&&clan===g.social.data.owner
  this.label((crowned?'城主 · ':'')+g.job.hero,x,ny,crowned?'#ffe387':'#a8ffcf',font*1.07)
- if(clan!==-1&&!war&&!duel)this.label('〈'+guildTag(g.s,clan)+'〉',x,ny-1.16*font,GuildColors[clan]||'#ffcd66',font*.92)
+ if(!combat&&clan!==-1&&!war&&!duel)this.label('〈'+guildTag(g.s,clan)+'〉',x,ny-1.16*font,GuildColors[clan]||'#ffcd66',font*.92)
  let width=u*1.1;c.fillStyle='#130909';c.fillRect(x-width/2-1,ny+font*.72,width+2,6);c.fillStyle='#4cdd8c';c.fillRect(x-width/2,ny+font*.72+1,width*g.hp/g.max,4)})
  }
  }
@@ -878,6 +890,7 @@ class Painter{
  }else if(f.mode==='word'){
  let sz=f.crowd?Math.max(f.big?15:12,u*(f.big?.45:.34)):g.contest?Math.max(f.big?16:13,u*(f.big?.57:.37)):Math.max(17,u*(f.big?.6:.38))
  let x=(f.dx||0)*u*(.65+p),y=-u*(1.15+p*1.8)
+ if(g.roads?.d.stars&&f.hero){x=-u*.97;y=-u*(1.52+p*.92);sz=Math.min(sz,16)}
  if(f.announcement){
   if(a.x<-u||a.x>this.w+u){c.restore();continue}
   sz=Math.min(sz,28,this.w/(f.text.length*1.4))
@@ -992,6 +1005,21 @@ class Painter{
  this.light(0,0,u*1.24,'#fe4206');this.ellipse(0,-u*.53,u*.19,u*.93,'#ff6c0bba')
  this.ellipse(0,0,u*.23,u*.23,'#c1290c','#ffcc52',3)
  }else if(f.mode==='slash'){
+ if(g.roads?.d.stars&&!f.peer){
+  // Sweep beside the sword arm without painting a white disc over the face.
+  const dir=f.side||1
+  c.scale(dir,1);c.translate(u*.24,-u*.54)
+  c.scale(1,.68)
+  const arc=f.flip?1:-1,angle=arc*(p-.5)*2.65+(f.a||0)
+  const radius=(f.ult?2.2:1.44)*u
+  c.globalAlpha*=f.ult?.48:.85
+  c.lineCap='round'
+  for(const [size,col] of [[.16,tone.hue+'77'],[.07,tone.edge],[.028,'#fffbd7']]){
+   c.beginPath();c.strokeStyle=col;c.lineWidth=Math.max(1,u*size)
+   c.arc(0,0,radius,angle-arc*1.07,angle,arc<0);c.stroke()
+  }
+  c.restore();continue
+ }
  if(f.peer)c.scale(.58,.58)
  if(f.ult)c.globalAlpha*=.74
  c.scale(f.side,f.flip?-1:1);c.translate(0,-u*.36);c.rotate(f.a-.86+1.6*p);c.globalCompositeOperation=f.ult?'source-over':'lighter'
@@ -1051,7 +1079,8 @@ class Painter{
  dot(g.social.waypoint,10,'#fff299')
  }
  if(g.goTo)dot(g.goTo,6,'white')
- if(g.roads?.enabled)for(const a of [...(west?g.roads.landmarks:[]),...g.roads.exits])dot(a,5,'#ffdf68')
+ if(g.roads?.enabled)for(const a of [...(west?g.roads.landmarks:[]),...g.roads.exits])dot(a,5,a.shop&&g.roads.places.get(cityKey(a.x,a.y))?.dead?'#665956':'#ffdf68')
+ if(west&&g.roads?.city)for(const m of g.roads.living)dot(m,3.8,m.hostile?'#ff574d':'#c7ecff')
  dot(g.hero,small?10:8,'#5dfbff')
  if(!small)this.projection={unit,ox,oy}
  }

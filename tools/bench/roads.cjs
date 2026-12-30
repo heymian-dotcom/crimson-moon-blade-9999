@@ -80,7 +80,7 @@ function endurance(size=160,seconds=1200,job=0){
   }
   collect(o)
  }
- let full=0,max=0,engaged=0,ten,peak=0
+ let full=0,accounted=0,max=0,engaged=0,ten,peak=0
  for(let i=0;i<seconds*20;i++){
   const start=performance.now()
   if(w.tell?.left<=.2&&!g.cds[1])g.manualSkill(1)
@@ -91,6 +91,7 @@ function endurance(size=160,seconds=1200,job=0){
   let n=0,f=0
   for(const v of w.army)if(!v.dead&&v.life>0){n++;if(g.clock-v.engaged<=1)f++}
   if(n===size)full++
+  if(w.roll.posted===size&&n+w.roll.lost+w.roll.rest.length===size)accounted++
   max=Math.max(n,max);peak=Math.max(peak,f);engaged+=f
   if(i===11999)ten={...earnings}
   if(i%1200===0||i===seconds*20-1){
@@ -100,8 +101,8 @@ function endurance(size=160,seconds=1200,job=0){
   if(d.cuffs)break
  }
  timings.sort((a,b)=>a-b)
- console.log(JSON.stringify({size,seconds,job,before,full,max,meanEngaged:engaged/timings.length,peak,ten,kills:d.total,best:d.best,over:d.cuffs,steps:timings.length,stepP95:timings[Math.floor(.95*timings.length)],memory}))
- assert.equal(full,seconds*20)
+ console.log(JSON.stringify({size,seconds,job,before,full,accounted,lost:w.roll.lost,max,meanEngaged:engaged/timings.length,peak,ten,kills:d.total,best:d.best,over:d.cuffs,steps:timings.length,stepP95:timings[Math.floor(.95*timings.length)],memory}))
+ assert.equal(max,size);assert.equal(accounted,seconds*20)
 }
 if(process.argv[2]==='maps'){
  const seed=Number(process.argv[3]||790)

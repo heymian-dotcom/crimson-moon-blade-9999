@@ -2,7 +2,7 @@
 // 赤沙西街同野外共用一套座標。舊 Terrain 嘅正數格、種子及任務位置不變。
 // 戰事只由 Adventure.update 推進。所有時間以秒計，UI 唔參與結算。
 const Pursuit={
- heat:[0,1,11,38,115,420,980,1900], strength:[0,7,30,80,160,300,500,1000],
+ heat:[0,1,9,24,49,96,175,278], strength:[0,7,30,80,160,300,500,1000],
  names:['太平','巡兵','六扇門','鐵騎','八將','禁軍封城','御駕親征','六境聯軍'],
  moves:['裂陣槍','赤炎劍','斷山斧','夜雨箭','狼牙衝','焚城','七星拳','冰河掌'],
  bonus:[50,100,300,500,1000,3000,10000], gifts:['疾風','刀氣','回轉','狂暴','無雙覺醒','震波','天下無敵']
@@ -15,7 +15,7 @@ class Roads{
   const saved=g.s.roads||{}
   this.d={version:1,id:0,stars:0,heat:0,red:false,seconds:0,chain:0,total:0,best:0,lifeKills:0,
    chainLeft:0,unseen:0,rise:false,starAge:0,counters:0,cuffs:0,why:'和平',broken:{},paid:{},...saved}
-  this.army=[];this.pool=[];this.friends=[];this.civilians=[];this.shots=[];this.fx=[];this.events=[]
+  this.army=[];this.friends=[];this.civilians=[];this.shots=[];this.fx=[];this.events=[]
   this.blocks=new Map();this.props=[];this.bins=new Map();this.cadence=0;this.changes=0;this.step=0;this.nextTell=0
   this.landmarks=[cityPoint(-8,41,'東城門'),cityPoint(-15,41,'赤沙市集'),cityPoint(-21,41,'醉月樓')]
   const nextId=this.d.id
@@ -58,6 +58,30 @@ class Roads{
   const c=this.d.city
   this.d.issued??={}
   c.fronts??={}
+  // A district belongs to the character, including when a field or a save is reloaded.
+  // A legacy resident already alive at upgrade remains alive. Never import a substitute.
+  this.civilians=this.civilians.filter(v=>!v.subFor)
+  this.legacyRanks=!c.roll&&this.army.length>0
+  const roll=c.roll??={stage:this.army.length?this.d.stars:0,rest:[],posted:this.army.length,
+   lost:0,off:0,fallen:{},guard:[],invaders:[],escorts:{},banners:0}
+  this.roll=roll;this.spacing=new Map();this.spare=[]
+  this.pending=new Map((saved.state?.warnings||[]).map(o=>[o.uid,o]))
+  this.nextWind=saved.state?.nextWind||0
+  this.places=new Map()
+  let post=0
+  for(const v of this.civilians){
+   if(v.battle){v.post??=post++;v.defending??=!!this.d.war?.defend;continue}
+   if(v.temporary||v.role==='provinceGuard')continue
+   if(v.role==='emperor'&&(this.d.crowned||this.d.seal))v.dead=true
+   if(v.dead||roll.fallen[v.uid]){
+    v.dead=true;v.life=0;v.hostile=false;v.recover=null;roll.fallen[v.uid]=1
+   }
+   if(v.home&&v.role!=='peer')this.places.set(cityKey(v.home.x,v.home.y),v)
+  }
+  if(this.d.firstCrown&&this.d.crowned)roll.disbanded=true
+  for(const m of this.army)if(m.rank>=0)roll.banners|=1<<m.rank
+  for(const m of this.civilians)if(m.battle)this.battalion(m.defending)[m.post]=m.dead?null:m
+  this.recordTown(true)
   if(c.front&&!c.fronts[c.front.region]){
    c.fronts[c.front.region]={age:0,loss:0,column:[],order:0,morale:100,next:0,gate:posePoint(g.land.gate),...c.front}
   }
@@ -110,6 +134,47 @@ class Roads{
   this.landmarks.push(cityPoint(-46,26,'西關小徑'),cityPoint(-8,31,'暗道'),cityPoint(-15,34,'北上皇城'))
   const v=this.citizen(-34,39,'宿敵・霜月','nemesis',320000,7)
   v.peer=17;v.hostile=false;v.hunterAI=true
+ }
+ // Count people by their permanent home. Patrols, animals, visitors and the emperor
+ // are accounted separately so somebody running away never counts as a kill.
+ recordTown(loading=false){
+  const locals=[...this.places.values()].filter(m=>m.role!=='emperor'&&m.role!=='peer')
+  this.locals=locals
+  this.living=locals.filter(v=>!v.dead)
+  this.empty=this.living.length===0
+  const town=this.d.city
+  if(this.empty&&!town.deserted){
+   town.deserted=true
+   if(loading)return
+   this.log('deserted',{residents:locals.length})
+   this.say('赤沙已成空城 · 店舖永久停業')
+  }
+ }
+ get pacified(){
+  return this.empty&&this.king.dead&&!this.army.some(m=>!m.dead)&&
+   !this.civilians.some(m=>!m.dead&&(m.battle||m.temporary)&&!m.friend)
+ }
+ finishCity(){
+  const {d,roll}=this
+  // The flag and the throne remain usable until the coronation actually completes.
+  if(d.city.cleared||!this.empty||!d.crowned||d.war||!this.pacified)return
+  d.city.cleared=true;d.nextRaid=0
+  roll.disbanded=true;roll.rest.length=0;roll.off=roll.posted-roll.lost
+  if(d.stars)this.star(0)
+  this.pending.clear();this.shots.length=0;this.mark=null;this.g.cancel()
+  this.friends=this.friends.filter(v=>!v.until)
+  this.log('cleared',{residents:this.locals.length,lost:roll.lost})
+  this.say('赤沙空城 · 全城肅清，無人再來')
+ }
+ get countLine(){
+  return (this.empty?'空城':'城民 '+this.living.length+'/'+this.locals.length)+' · 守軍 '+this.army.length
+ }
+ battalion(defend=this.d.war?.defend){return defend?this.roll.invaders:this.roll.guard}
+ // Store only survivors on withdrawal. Null marks a lost post, not a vacancy to fill.
+ withdraw(){
+  for(const v of this.civilians)if(v.battle)this.battalion(v.defending)[v.post]=v.dead?null:v
+  this.civilians=this.civilians.filter(v=>!v.battle)
+  this.friends=this.friends.filter(v=>!v.battle)
  }
  room(p=this.g.hero){
   return this.landmarks.find(a=>a.shop&&Math.abs(p.x-a.x)<1.8&&Math.abs(p.y-a.y)<1.8)
@@ -202,7 +267,7 @@ class Roads{
    case 'camp':this.draw(m);this.crime(450,'闖營');this.startWar();break
    case 'guild':
     if(c.dissolved){this.aid(5);this.say('五名義軍隨行 · 45 秒');break}
-    this.draw(m);return
+    this.draw(m,true);return
    case 'master':case 'dojo':this.draw(m);return
    case 'officer':if(d.stars)this.capture();else this.say('官府：'+this.identity+'，城內要守規矩。');return
    default:return this.say(m.name+'：'+(d.crowned?'恭迎陛下！':d.stars?'唔好殺我！':'長按先會拔刀。'))
@@ -393,23 +458,10 @@ class Roads{
   if((this.civicAt||0)>d.seconds)return
   this.civicAt=d.seconds+.5
   const opposition=[],here=this.city,angry=this.identity==='暴君'
-  let changed=false
-  for(const v of this.civilians.slice()){
-   if(v.subFor){
-    const master=this.civilians.find(m=>m.uid===v.subFor)
-    if(!master?.dead||master.recover<=d.seconds){v.retired=true;changed=true}
-    continue
-   }
+  for(const v of this.civilians){
+   if(v.dead)continue
    const b=this.bond(v)
    if(!b||v.role==='emperor')continue
-   if(v.dead){
-    if(v.recover>d.seconds&&v.recover-d.seconds<43&&this.serviceNameFor(v)&&!this.civilians.some(a=>a.subFor===v.uid)){
-     const who=this.citizen(v.home.x,v.home.y,'代班・'+v.name,v.role,v.max,(v.icon+1)%9)
-     who.subFor=v.uid;who.friend=v.friend
-     this.log('substitute',{for:v.uid,uid:who.uid})
-    }
-    continue
-   }
    if(b.debt>=20&&(d.stars||d.war)&&!v.hostile&&here&&dist(v,g.hero)<12&&!(b.helpAt>d.seconds)){
     b.debt-=20;b.helpAt=d.seconds+90
     this.aid(1,'rescued')
@@ -433,7 +485,6 @@ class Roads{
     if(!d.stars)v.sent=false
    }
   }
-  if(changed)this.civilians=this.civilians.filter(v=>!v.retired)
   const houses=new Set(opposition.map(m=>m.bond.clan))
   if(houses.size>=2&&!(c.treaty>d.seconds)&&(d.red&&d.stars>=3||d.crowned&&angry)){
    c.treaty=d.seconds+90;c.alliance=[...houses]
@@ -441,6 +492,8 @@ class Roads{
    if(d.crowned)d.nextRaid=Math.min(d.nextRaid||Infinity,d.seconds+20)
    else{
     for(const [i,clan] of c.alliance.entries()){
+     if(this.roll.escorts[clan])continue
+     this.roll.escorts[clan]=true
      const p=this.closest(radialPoint(g.hero,i*2.2,7))
      const a=this.citizen(p.x,p.y,clan+'討伐使','escort',160000,i+2)
      Object.assign(a,{hostile:true,temporary:true,speed:4,armour:2,broken:0})
@@ -461,7 +514,7 @@ class Roads{
   // Hunt in the same region. Off-screen practice uses the chapter's difficulty
   // and the rival's own weapon. A visible rival must actually reach the dojo.
   if(!v.hostile&&!d.stars&&!v.flee){
-   const dojo=this.civilians.find(a=>a.role==='dojo'&&!a.subFor)
+   const dojo=this.civilians.find(a=>a.role==='dojo'&&!a.dead)
    if(this.city&&dojo&&dist(v,dojo)>1.8){
     if(!v.trip?.length)v.trip=this.path(v,dojo)
     const p=v.trip[0]
@@ -486,13 +539,13 @@ class Roads{
    const p=this.closest(radialPoint(g.hero,2.4,6))
    Object.assign(v,p,{hostile:true,cd:.7,speed:4.4})
    r.returns++;r.nextHunt=d.seconds+90;r.region=g.region;v.trip=[]
-   for(let i=0;i<2;i++){
+   if(!this.roll.escorts.frost)for(let i=0;i<2;i++){
     const a=this.citizen(p.x,p.y+i,'霜衛','escort',90000,2)
     a.hostile=true;a.temporary=true
    }
+   this.roll.escorts.frost=true
    F.log('霜月帶隊跨區尋仇'+(item?' · 奪回 '+itemLabel(item):''))
   }
-  if(!d.stars&&this.step%20===0)this.civilians=this.civilians.filter(m=>!m.temporary)
   if(this.step%20===0){
    if(this.identity==='大俠'&&d.red&&!this.friends.length)this.aid(1)
    if(this.identity==='行會霸主'&&d.war&&!d.war.called)this.call()
@@ -513,14 +566,26 @@ class Roads{
  get siege(){return this.d.war}
  startWar(defend=false){
   const {d,g}=this
-  if(d.war||!defend&&d.crowned)return
+  if(d.city.cleared||d.war||!defend&&d.crowned||defend&&(this.empty||this.roll.counterSent))return
+  if(defend)this.roll.counterSent=true
   d.war={id:++d.id,flag:defend,hold:0,defend,order:0,drum:0,cannon:0,age:0,merit:0}
   const w=d.war
-  // 24 有限守軍，另計於補兵以外。先鋒有較長追擊範圍。
+  const posts=this.battalion(defend)
   for(let i=0;i<24;i++){
-   const y=defend?28+i%3:23-Math.floor(i/6)*3
-   const m=this.citizen(-18+i%6,y,(i<4?'先鋒・':'')+WarriorNames[i],'garrison',i<4?970000:155000,i%9)
-   m.hostile=true;m.captain=i<4;m.speed=i<4?4:2.9;m.battle=w.id
+   if(posts[i]===null)continue
+   const y=defend?29+Math.floor(i/6)*2:23-Math.floor(i/6)*3
+   const x=-20+2*(i%6)
+   let m=posts[i]
+   if(m){
+    if(m.dead)continue
+    this.civilians.push(m)
+   }else{
+    const pos=this.closest({x,y})
+    m=this.citizen(pos.x,pos.y,(defend?'反攻軍・':i<4?'先鋒・':'')+WarriorNames[i],'garrison',i<4?970000:155000,i%9)
+    m.post=i;m.defending=defend;m.captain=i<4;m.speed=i<4?4:2.9
+    posts[i]=m
+   }
+   m.hostile=true;m.battle=w.id
   }
   if(defend){d.red=true;this.call()}
   g.social.log(defend?'聯軍反攻 · 回防戰旗':'王城決戰 · 破門奪旗')
@@ -561,6 +626,7 @@ class Roads{
  }
  allyStep(dt){
   const {g,d}=this,w=d.war,h=g.hero
+  let index=0
   for(let f of this.friends){
    if(f.dead)continue
    if(f.role==='ghost'&&f.raid>d.seconds){f.cd=Math.min(f.cd,.22);this.fxAt(f,'rush',.7)}
@@ -569,8 +635,11 @@ class Roads{
    let m=g.nearest(this.civilians,goal,v=>this.here(v)&&v.hostile&&!v.dead&&dist(v,f)<5)
    if(!m)m=this.bins.get(cityKey(f.x,f.y))||this.closestEnemy
    if(m?.dead)m=null
-   const p=m&&dist(m,f)<4?m:goal
-   if(dist(f,p)>1.2)g.move(f,p.x-f.x,p.y-f.y,dt*(f.role==='ghost'?8:4))
+   const slot=index++
+   const flank=goal===h?radialPoint(h,slot*2.4,3.15+slot%4*.93):goal
+   const p=m&&dist(m,f)<4?m:flank
+   f.walking=dist(f,p)>1.2&&g.move(f,p.x-f.x,p.y-f.y,dt*(f.role==='ghost'?8:4))
+   if(dist(f,h)<10)this.separate(f)
    if((f.cd-=dt)<=0&&m&&dist(f,m)<2.5&&g.land.clear(f,m)){
     f.cd=.85;this.hit(m,f.role==='ghost'?g.atk*(f.raid>d.seconds?8900:4600):24600,true)
     if(w)w.merit++
@@ -608,20 +677,21 @@ class Roads{
    this.army.splice(this.army.indexOf(m),1)
   }
   this.log('rout',{fled:d.routed,surrendered:d.surrendered})
-  this.civilians=this.civilians.filter(m=>!m.battle)
-  this.friends=this.friends.filter(f=>!f.battle)
+  this.withdraw()
+  this.roll.disbanded=true;this.roll.rest.length=0;this.roll.off=this.roll.posted-this.roll.lost
+  this.army.length=0
   this.star(0);this.fill();this.shots=[];g.social.log(d.owner+' 接管赤沙城 · '+d.why)
   this.landmarks.find(a=>a.name==='戰旗').art='fort7'
-  this.log('crown',{owner:d.owner,id:w.id})
+  this.log('crown',{owner:d.owner,id:w.id});this.finishCity()
  }
  fallen(m,ally){
   const {g,d}=this
   if(!ally){
    const c=d.city
-   if(m.role==='guild'){
+   if(m.role==='guild'&&!m.dead){
     if(c.guild){
      c.dissolved=true
-     for(const a of this.civilians)if(a.role==='rival'){
+     for(const a of this.civilians)if(a.role==='rival'&&!a.dead){
       a.name='歸順刀客';a.hostile=false;a.friend=true
      }
      this.landmarks.find(a=>a.name==='赤鴉總舵'||a.name==='義軍總舵').name='義軍總舵'
@@ -655,7 +725,7 @@ class Roads{
  }
  battle(dt){
   const {g,d}=this,h=g.hero,k=this.king
-  if(d.crowned&&d.nextRaid<=d.seconds&&this.city&&!d.war)this.startWar(true)
+  if(d.crowned&&d.nextRaid<=d.seconds&&this.city&&!d.war&&!this.empty&&!this.roll.counterSent)this.startWar(true)
   if(d.stars===7||this.city&&d.red&&h.y<29)this.startWar()
   const w=d.war
   if(d.stars===7&&d.starAge>=6&&this.step%100===0){
@@ -718,10 +788,9 @@ class Roads{
  lose(){
   const {d,g}=this
   this.endChallenge();d.war=null;d.crowned=false;d.owner='赤霄軍';d.why='官軍收復';g.social.data.owner=-1
-  this.civilians=this.civilians.filter(m=>!m.battle)
-  this.friends=this.friends.filter(m=>!m.battle)
+  this.withdraw()
   const k=this.king
-  Object.assign(k,k.home,{dead:false,hostile:false,life:k.max,uid:++d.id})
+  if(!k.dead){k.hostile=false;k.recall=false}
   this.landmarks.find(a=>a.name==='戰旗').art='fort6'
   this.star(0);this.fill();this.log('retaken')
  }
@@ -928,6 +997,7 @@ class Roads{
   if(this.enabled&&(this.active||this.city||d.walked&&!g.auto||g.pickups.some(o=>o.event))){
    const state=data.state={...posePoint(g.hero),seed:g.land.seed,ready:g.divine.ready,until:g.divine.until,
     drops:g.pickups,army:this.army.filter(m=>!m.dead&&m.life>0).map(Roads.pack),friends:this.friends,shots:this.shots,civilians:this.civilians,tell:this.tell,nextTell:this.nextTell,cadence:this.cadence,step:this.step,face:g.face}
+   state.warnings=[...this.pending.values()];state.nextWind=this.nextWind
    for(const k of Roads.vitals)state[k]=g[k]
    delete data.residents
    state.scene=this.freezeScene();state.fx=this.fx
@@ -1217,6 +1287,7 @@ class Roads{
   for(const o of [...this.civilians.filter(m=>m.role!=='provinceGuard'&&m.hostile&&dist(m,old)<8),...this.army,...this.shots,...this.fx,...this.friends,this.tell,d.last,g.ember,g.departure,g.divine.pool])shift(o,o?.world)
   for(const w of g.walls)for(const p of w.segments)shift(p)
   for(const v of this.fx)shift(v.from)
+  for(const a of this.pending.values())shift(a)
   shift(d.burst?.origin);shift(g.divine.pool?.at)
   for(const z of g.zones){shift(z);shift(z.from);shift(z.to);shift(z.path?.from);shift(z.path?.to)}
   for(const m of from.social.list)if(m.side===1){
@@ -1279,7 +1350,7 @@ class Roads{
     if(field[b]===-1&&L.pass(x+dx,y+dy)){field[b]=field[k]+1;q[n++]=b}
    }
   }
-  return field
+  this.reached=n;return field
  }
  toward(p,flow){
   let k=cityKey(p.x,p.y),v=flow[k],best=k
@@ -1295,6 +1366,7 @@ class Roads{
  }
  crime(n,why){
   const {d,g}=this
+  if(d.city.cleared&&this.city)return
   d.why=why;d.heat+=n;d.unseen=0;d.last=posePoint(g.hero)
   if(!d.stars)this.star(1)
  }
@@ -1302,7 +1374,7 @@ class Roads{
   const {d,g}=this
   this.arrivals=n>d.stars
   d.stars=n;d.starAge=0
-  if(!n){d.rallied=false;d.wound=0;this.shots=[];d.burst=null;d.heat=0;d.red=false;d.unseen=0;d.chain=0;this.tell=null}
+  if(!n){this.pending.clear();this.closestEnemy=null;d.rallied=false;d.wound=0;this.shots=[];d.burst=null;d.heat=0;d.red=false;d.unseen=0;d.chain=0;this.tell=null}
   this.flow=null
   this.log('stars',{stars:n,why:d.why})
   this.say((n?'★'.repeat(n)+' ':'')+Pursuit.names[n]+' · '+d.why)
@@ -1318,20 +1390,26 @@ class Roads{
   for(let m of this.civilians)if(this.targetable(m)&&dist(m,p)<=r)list.push(m)
   return list
  }
- draw(m){
+ draw(m,challenge=false){
   const {g,d}=this
-  if(!this.enabled||!m||!this.here(m)||m.dead||m.friend||g.stun||g.wait||d.cuffs||dist(g.hero,m)>4.6)return false
+  if(!this.enabled||!m||!this.here(m)||m.dead||m.friend&&!this.living.includes(m)||g.stun||g.wait||d.cuffs||dist(g.hero,m)>4.6)return false
   if(g.s.level<40){this.say('開紅要 Lv.40');return false}
   if(m.peer!=null&&m.role==='nemesis'&&(g.social.clan===2||g.social.data.team.includes(17)))return false
   if(m.player&&!m.world){
    if(!m.scout&&!g.social.street.hostile(m)){this.say('同門同隊受保護');return false}
    const peer=m
+   if(this.city&&this.roll.peers?.[peer.id])return false
    m=this.citizen(m.x,m.y,m.name,m.scout?'guard':'peer',m.scout?360000:180000,m.icon)
    m.peer=peer.id;peer.dead=45
   }
   if(!d.stars&&!d.war){d.total=0;d.rise=false;d.counters=0;d.chain=0}
   const held=g.press;g.cancel();g.press=held
-  if(m.home)this.witness(m)
+  if(m.home){
+   // Only the explicit guild service is a non-lethal challenge. Drawing a blade is lethal.
+   if(m.role==='guild')m.challenge=challenge
+   if(m.friend)m.friend=false
+   this.witness(m)
+  }
   d.red=true;this.mark=m
   if(!m.structure)m.hostile=true
   this.crime(m.role==='guard'?7:2,m.structure?'破壞':'拔刀')
@@ -1340,12 +1418,13 @@ class Roads{
    g.harm(6700,m)
    if(g.hp<g.max)d.wound=Math.min(g.max-g.hp,Math.round(.04*g.max))
   }
-  this.say('開紅 · PK 落敗有機會跌身上裝備！')
+  if(d.stars<=1)this.say('開紅有跌裝風險 · 城民死亡永久生效')
   if(!g.cds[0])g.manualSkill(0)
   else this.buffer=g.clock+.6
   return true
  }
  talk(m){
+  if(!m||m.dead)return
   if(m.structure)return this.say(m.name+' · 長按擊破')
   if(m.home){
    if(dist(this.g.hero,m)>3){this.g.tap(m);return}
@@ -1370,7 +1449,9 @@ class Roads{
   if(!o.life){
    o.dead=true;this.changes++;this.flow=null
    this.fxAt(o,'wood',1)
-   this.log('break',{name:o.name});this.crime(2,'撞破'+o.name)
+   this.log('break',{name:o.name})
+   // A delayed collision after sheathing cannot reveal the player's new location.
+   if(this.d.red)this.crime(2,'撞破'+o.name)
   }
  }
  fxAt(p,kind,r=.6){
@@ -1390,8 +1471,27 @@ class Roads{
    this.damage=(this.damage||0)+damage;this.struck=(this.struck||0)+1
   }
   if(m.life>0)return
+  if(m.challenge&&m.role==='guild'&&!ally){
+   m.life=1;m.hostile=false;m.challenge=false;m.stopped=m.poison=0
+   this.pending.delete(m.uid)
+   if(this.mark===m)this.mark=null
+   this.fallen(m,false);this.log('yield',{uid:m.uid})
+   return
+  }
   m.life=0;m.dead=true
-  if(m.home)m.recover=d.seconds+45
+  this.pending.delete(m.uid)
+  if(m.home){
+   if(g.goTo===m)g.cancelNav()
+   m.recover=null
+   if(m.battle)this.battalion(m.defending)[m.post]=null
+   else if(!m.temporary&&m.role!=='provinceGuard'){
+    this.roll.fallen[m.uid]=1;this.changes++
+    if(m.role==='peer')this.roll.peers??={}
+    if(m.role==='peer')this.roll.peers[m.peer]=true
+    this.recordTown()
+    this.log('death',{uid:m.uid,name:m.name,remaining:this.living.length})
+   }
+  }else if(m.rank!=null)this.roll.lost++
   this.fallen(m,ally)
   if(ally||m.role==='provinceGuard'||m.subFor)return
   d.total++;d.lifeKills++;d.chain++;d.chainLeft=8;d.best=Math.max(d.best,d.chain)
@@ -1483,6 +1583,16 @@ class Roads{
   const scale=(1+d.city.lessons*.04)*(this.identity==='魔頭'?1.09:this.identity==='劍客'&&!i?1.04:1)*(1+Math.min(.32,Math.max(0,g.s.level-180)*.0004))*(d.war?.drum>0?1.42:1)*(d.seal?1.18:1)*(crit?1.6:1)*(d.chain>=500?1.48:1)*(d.invincible?1.08:1)*(g.counterUntil>=g.clock?2.45:1)
   let hits=0,executed=false,pursued=false
   const victims=this.near(h,r)
+  // Only a deliberate directional swipe in red stance can catch bystanders.
+  // A standing attack, an ally, an auto attack or a passive aura cannot do so.
+  if(!i&&this.city&&g.sweepAngle!=null){
+   for(const v of this.living){
+    if(this.targetable(v)||v.friend||dist(h,v)>Math.min(r,4.6)||!g.land.clear(h,v))continue
+    if(v.hunterAI&&(g.social.clan===2||g.social.data.team.includes(17)))continue
+    if(Math.cos(aimAngle(h,v)-g.sweepAngle)<.67)continue
+    this.witness(v);v.hostile=true;victims.push(v)
+   }
+  }
   for(const v of victims){
    if(!heavy&&!i&&Math.cos(aimAngle(h,v)-a)<-.14)continue
    if(!g.land.clear(h,v))continue
@@ -1541,23 +1651,15 @@ class Roads{
   this.fxAt(g.hero,'crack',r)
   g.emit('roadImpact',{pause:g.freeze(.055),crit})
  }
- enlist(rank=-1){
+ enlist(rank=-1,post){
   const {g,d}=this,h=g.hero,id=++d.id,leader=rank>=0
-  const a=leader?rank*Math.PI/4:id*2.39996
-  const r=leader?4.2:5.35+id%23*.13
-  let p
-  for(let i=0;i<18;i++){
-   p=radialPoint(h,a+i*.58,r)
-   if(g.land.pass(p.x,p.y)&&(!this.flow||this.flow[cityKey(p.x,p.y)]>0))break
-   p=null
-  }
-  if(!p)p=this.closest(radialPoint(h,a,r))
-  const legion=d.stars===7&&d.starAge>=6&&!leader
+  const p=post||this.entryPoints(1)[0]
+  if(!p)throw new Error('無可用軍陣位置')
+  this.roll.posted++
+  const legion=d.stars===7&&!leader
   const role=legion?['shield','horse','bow',id%24===3?'engine':'guard','guard','guard'][id%6]:!leader&&d.stars>=5&&id%19===0?'engine':!leader&&d.stars>=5&&id%7===0?'shield':leader?'general':d.stars>=3&&id%5===0?'bow':d.stars>=3&&id%4===0?'horse':'guard'
   const max=leader?880000+rank*40000:role==='engine'?210000:legion&&id%6===4?144000:11000+6500*d.stars
-  const m=this.pool.pop()||{}
-  if(this.mark===m)this.mark=null
-  if(g.target===m)g.target=null
+  const m={}
   Object.assign(m,p,{uid:id,world:true,hostile:true,role,rank,icon:leader?rank:id%9,
    faction:d.stars===7?id%6:d.stars===6?6:0,name:leader?PatrolNames[rank]:role==='bow'?'弓手':role==='horse'?'鐵騎':Pursuit.names[d.stars],
    face:1,dead:false,life:max,max,armour:leader?5:role==='shield'?2:0,elite:leader,broken:0,
@@ -1567,19 +1669,147 @@ class Roads{
   if(legion&&m.faction===4)m.armour=3
   this.army.push(m);return m
  }
+ // One enlistment roll per city. Advancing to a new alert can bring a new
+ // contingent. A kill never opens a spawn slot. At lower alerts the *living*
+ // troops go off duty, retaining their identities, wounds and cooldowns.
  fill(){
-  const {d,army}=this
-  let mask=0,count=0
+  const {d,army,roll}=this,n=d.stars,limit=Pursuit.strength[n]
+  let count=0
   for(const m of army){
-   if(m.dead||count>=Pursuit.strength[d.stars]){if(this.pool.length<1000)this.pool.push(m);continue}
-   if(m.rank>=0)mask|=1<<m.rank
-   army[count++]=m
+   if(m.dead)continue
+   if(count>=limit){
+    this.pending.delete(m.uid)
+    if(!roll.disbanded)roll.rest.push(Roads.pack(m))
+   }else army[count++]=m
   }
   army.length=count
-  if(d.stars>=4)for(let i=0;i<8;i++)if(!(mask>>i&1))this.enlist(i)
-  if(d.unseen<2||this.arrivals)while(army.length<Pursuit.strength[d.stars])this.enlist()
+  const arrived=this.arrivals
   this.arrivals=false
+  if(!n||roll.disbanded||d.unseen>=2)return
+  const fresh=n>roll.stage
+  if(!fresh&&!arrived)return
+  const need=limit-count
+  if(need<=0)return
+  const slots=this.entryPoints(need)
+  // Never stack or put a replacement on the hero if a custom map has too few tiles.
+  const capacity=slots.length
+  let i=0
+  // A promotion opens a command only once. Dead generals cannot be renamed or rerolled.
+  if(fresh&&n>=4)for(let j=0;j<8&&i<capacity;j++)if(!(roll.banners>>j&1)){
+   this.enlist(j,slots[i++]);roll.banners|=1<<j
+  }
+  while(i<capacity&&roll.rest.length){
+   const m=Roads.unpack(roll.rest.pop(),n)
+   Object.assign(m,slots[i++]);army.push(m)
+  }
+  if(fresh){
+   roll.stage=n
+   while(i<capacity)this.enlist(-1,slots[i++])
+   this.log('muster',{star:n,fielded:army.length,posted:roll.posted})
+  }
+  this.nextRanks=0
  }
+ entryPoints(n){
+  const {g}=this,h=g.hero
+  // Reachable tiles, staggered by lane. No polar spawn band that moves with the hero.
+  this.flow=this.flood(h,this.flow||undefined)
+  const lanes=Array.from({length:8},()=>[]),back=[],open=[],taken=new Set()
+  for(const a of [this.army,this.civilians,this.friends])
+   for(const v of a)if(!v.dead)taken.add(cityKey(v.x,v.y))
+  const min=this.d.stars===1?4.7:this.d.stars<4?5.9:6.9
+  for(let i=1;i<this.reached;i++){
+   const k=this.queue[i]
+   if(taken.has(k))continue
+   const x=k%160-64,y=Math.floor(k/160)-4,dx=x-h.x,dy=y-h.y
+   if(dx*dx+dy*dy<min*min)continue
+   // Keep the most direct approach clear for the first ranks.
+   if((x+(y>>1))&1){open.push(k);continue}
+   if(y&1){back.push(k);continue}
+   const lane=Math.round(Math.atan2(dy,dx)*4/Math.PI)+4
+   lanes[lane%8].push(k)
+  }
+  const points=[]
+  const add=k=>points.push({x:k%160-64,y:Math.floor(k/160)-4})
+  for(let j=0;points.length<n;j++){
+   const last=points.length
+   for(let i=0;i<8&&points.length<n;i++){
+    const k=lanes[(i*3)%8][j]
+    if(k!==undefined)add(k)
+   }
+   if(points.length===last)break
+  }
+  for(const row of [back,open])for(const k of row){if(points.length>=n)break;add(k)}
+  // Small enclosed rooms never get enemies on top of the hero. The far side
+  // of a closed gate is a real holding position until a passage is opened.
+  if(points.length<n){
+   for(let y=2;y<g.land.h&&points.length<n;y++)for(let x=-48;x<g.land.w&&points.length<n;x++){
+    const k=cityKey(x,y)
+    if(this.flow[k]<0&&!taken.has(k)&&g.land.pass(x,y)&&Math.hypot(x-h.x,y-h.y)>=min)add(k)
+   }
+  }
+  return points
+ }
+ // A few melee slots, two bow lanes and a staggered second line. Waiters
+ // have physical locations, take area damage and walk forward when a file opens.
+ ranks(){
+  const {g,d}=this,h=g.hero,ready=[]
+  for(const m of this.army){
+   const r=Math.hypot(m.x-h.x,m.y-h.y)
+   if(m.dead||r>13){m.line=3;continue}
+   m.priority=r-(m.line===0?2.3:0)-(m.rank>=0?3.6:0)-(this.tell?.uid===m.uid?20:0)
+   ready.push(m)
+  }
+  ready.sort((a,b)=>a.priority-b.priority||a.uid-b.uid)
+  let melee=2+Math.min(3,Math.floor(d.stars/2)),ranged=d.stars<5?1:2,next=3+Math.min(5,d.stars)
+  const used=new Set()
+  for(const m of ready){
+   const bow=m.role==='bow'||m.role==='engine'
+   if(bow?ranged>0:melee>0){
+    if(bow)ranged--;else melee--
+    m.line=0
+    // Engage at different angles instead of piling into the same pixel.
+    let lane=Math.round(Math.atan2(m.y-h.y,m.x-h.x)*4/Math.PI)+4
+    for(const offset of [0,1,-1,2,-2,3,-3,4]){
+     const index=(lane+offset+8)%8
+     if(!used.has(index)){lane=index;break}
+    }
+    if(!bow)used.add(lane%8)
+    m.bearing=lane*Math.PI/4-Math.PI
+   }else m.line=next-->0?1:2
+  }
+  this.nextRanks=g.clock+.25
+ }
+ // A local spatial hash separates actual feet, including actors passing through
+ // a gate. Resolve in world space; the painter never moves a hit box.
+ separate(m){
+  const {g}=this,h=g.hero
+  if(m.dead||m.air>0||m.down>0)return
+  const dx=m.x-h.x,dy=m.y-h.y,L=Math.hypot(dx,dy)
+  const size=L<6?1.56:L<10?1.26:1
+  let sx=0,sy=0
+  const push=(x,y,min)=>{
+   const q=x*x+y*y
+   if(q>=min*min)return
+   if(q<.00001){sx+=Math.cos(m.uid*2.4)*min;sy+=Math.sin(m.uid*2.4)*min}
+   else{const k=min/Math.sqrt(q)-1;sx+=x*k;sy+=y*k}
+  }
+  if(L<2)push(dx,dy*.82,1.56)
+  const key=Math.floor(m.x/2)+40+96*(Math.floor(m.y/2)+3),bins=this.spacing
+  for(const offset of Roads.blocks9){
+   const a=bins.get(key+offset)
+   if(a)for(const other of a)if(m!==other)push(m.x-other.x,(m.y-other.y)*.78,size)
+  }
+  if((sx||sy)&&!m.vx&&!m.vy){
+   const face=m.face
+   g.move(m,sx,sy,Math.min(.32,Math.hypot(sx,sy)*.76));m.face=face
+  }
+  const k=Math.floor(m.x/2)+40+96*(Math.floor(m.y/2)+3)
+  let a=bins.get(k)
+  if(!a){a=this.spare.pop()||[];bins.set(k,a)}
+  a.push(m)
+  if(!m.friend)this.bins.set(cityKey(m.x,m.y),m)
+ }
+ static blocks9=[-97,-96,-95,-1,0,1,95,96,97]
  cue(m){
   const {g}=this
   this.tell={...posePoint(g.hero),uid:m.uid,name:m.name+'・'+Pursuit.moves[m.rank],left:1.15,r:2.4+m.rank%3*.45}
@@ -1627,37 +1857,51 @@ class Roads{
    m.air-=dt;m.lift=.95*Math.sin(Math.max(0,m.air)*Math.PI/.44)
    if(m.air<=0){m.down=.45;m.lift=0;m.cracks=0}
   }else if(m.down>0)m.down-=dt
-  if(m.vx||m.vy){this.fly(m,dt);return}
-  if(m.stopped>0||m.down>0||m.air>0||this.tell?.uid===m.uid)return
+  if(m.vx||m.vy){this.pending.delete(m.uid);this.fly(m,dt);return}
+  if(m.stopped>0||m.down>0||m.air>0||this.tell?.uid===m.uid){this.pending.delete(m.uid);return}
   const dx=target.x-m.x,dy=target.y-m.y,r=Math.sqrt(dx*dx+dy*dy)
   m.face=dx<0?-1:1
-  const ranged=m.role==='bow'||m.role==='engine',reach=ranged?5.4:1.06+(m.uid%5)*.14
-  if(m.rank>=0&&r<4&&!this.tell&&this.nextTell<=g.clock&&g.land.clear(m,h))this.cue(m)
-  if(r>reach||!g.land.clear(m,target)){
+  const ranged=m.role==='bow'||m.role==='engine',leader=m.rank>=0
+  const reach=ranged?5.45:2.1
+  const waiting=m.line>0&&target===h
+  const pending=this.pending.get(m.uid)
+  if(pending){
+   if(pending.at>g.clock)return
+   this.pending.delete(m.uid)
+   if(target!==h||!g.land.clear(m,h)||r>(ranged?7:2.65))return
+   m.attack=.27;m.engaged=g.clock
+   const damage=m.role==='nemesis'?5000+d.rival.rank*110+(m.weapon?6500:0):m.role==='emperor'?16500:m.role==='engine'?2800:leader?2450:390+55*d.stars
+   if(ranged){
+    this.shoot(m,pending,damage)
+    if(m.role==='engine'&&d.stars>=5){this.shots.at(-1).blast=1.25;m.cd+=1.8}
+    if(d.stars===7&&m.faction===2&&m.uid%4===0)this.shoot(m,radialPoint(pending,1.5,.75),damage*.55)
+   }else if(dist(h,pending)<1.18)g.harm(damage*(m.role==='horse'?1.45:1),m)
+   return
+  }
+  if(leader&&!waiting&&r<4&&!this.tell&&this.nextTell<=g.clock&&g.land.clear(m,h)){this.cue(m);return}
+  const hold=m.line===1?4.2+(m.uid%5)*.38:7.35+(m.uid%8)*.49
+  const clear=r<6.2&&g.land.clear(m,target)
+  if(waiting&&r<hold-.5){
+   if(r<6.7&&clear)g.move(m,-dx,-dy,dt*2.6)
+   return
+  }
+  if(waiting&&r<=hold+.1)return
+  if(r>reach||!clear||waiting){
    const dest=this.flow&&r>2&&this.toward(m,this.flow)
-   const flanking=r>3.5&&r<8&&d.stars>=2&&m.rank<0&&!ranged&&m.uid%4===0
+   const flanking=r>3.5&&r<8&&d.stars>=2&&!leader&&!ranged&&m.uid%4===0
    const flank=flanking?(m.uid%8?-1:1)*(m.role==='horse'?.68:.38):0
    const step=(m.speed||3)*dt*(m.role==='horse'&&r<4?1.35:1)
-   if(!dest||r<4&&g.land.clear(m,target))g.move(m,dx-dy*flank,dy+dx*flank,step)
+   if(!waiting&&m.line===0&&r<4.7&&!ranged&&clear){
+    const a=m.bearing
+    g.move(m,dx+Math.cos(a)*1.74,dy+Math.sin(a)*1.87,step)
+   }else if(!dest||r<5.8&&clear)g.move(m,dx-dy*flank,dy+dx*flank,step)
    else g.move(m,dest.x-m.x,dest.y-m.y,step)
-  }else if(m.cd<=0&&r<=reach&&target===h){
-   m.engaged=g.clock;m.cd=1.45+m.uid%9*.11;m.attack=.24
-   const damage=m.role==='nemesis'?5000+d.rival.rank*110+(m.weapon?6500:0):m.role==='emperor'?16500:m.role==='engine'?2800:m.rank>=0?2450:390+55*d.stars
-   if(ranged){
-    this.shoot(m,h,damage)
-    if(m.role==='engine'&&d.stars>=5){this.shots.at(-1).blast=1.25;m.cd+=1.8}
-    if(d.stars===7&&m.faction===2&&m.uid%4===0)this.shoot(m,radialPoint(h,1.5,.75),damage*.55)
-   }else{
-    if(m.role==='horse')m.cd*=.73
-    g.harm(damage*(m.role==='horse'?1.45:1),m)
-   }
+  }else if(m.cd<=0&&target===h&&g.clock>=this.nextWind&&this.pending.size<2&&!this.tell){
+   const duration=ranged?.84:m.role==='horse'?.46:.58
+   this.pending.set(m.uid,{...posePoint(h),uid:m.uid,ranged,at:g.clock+duration,duration})
+   this.nextWind=g.clock+(d.stars>=4?.36:.54)
+   m.cd=duration+(m.role==='horse'?1.1:1.45)+m.uid%9*.11
   }
-  const key=cityKey(m.x,m.y),other=this.bins.get(key)
-  if(other){
-   const x=m.x-other.x,y=m.y-other.y
-   if(x*x+y*y<.32)g.move(m,x||.02,y||-.02,.11)
-  }
-  this.bins.set(key,m)
  }
  flightPath(o){
   if(this.g.land.pass(o.x,o.y))return true
@@ -1719,36 +1963,55 @@ class Roads{
     o.life=o.max;o.dead=false;this.changes++;delete d.broken[key];this.flow=null
    }
   }
+  this.bins.clear()
+  for(const a of this.spacing.values()){a.length=0;this.spare.push(a)}
+  this.spacing.clear()
+  for(const [id,o] of this.pending)if(o.at+.12<g.clock)this.pending.delete(id)
+  if(!d.stars&&this.step%20===0)this.civilians=this.civilians.filter(m=>!m.temporary)
   this.citizens();this.grudge(dt);this.battle(dt);this.burst(dt);this.allyStep(dt)
   for(const v of this.civilians){
    if(v.role==='provinceGuard'){
     if(!v.dead&&d.red&&this.here(v)&&dist(h,v)<12)this.unit(v,dt,h)
     continue
    }
-   if(v.dead){
-    if(v.recover!=null&&v.recover<=d.seconds){Object.assign(v,v.home,{dead:false,life:v.max,hostile:false,vx:0,vy:0})}
-    continue
-   }
+   if(v.dead)continue
    if(v.recall||v.sworn&&!v.hostile||v.role==='nemesis'&&(g.social.clan===2||g.social.data.team.includes(17)))continue
    if(v.hostile&&(d.stars||d.war)){
     if(v.battle&&!v.captain&&dist(h,v)>7)continue
-    if(!d.war?.defend||dist(h,v)<3)this.unit(v,dt,h)
+    if(!d.war?.defend||dist(h,v)<3){
+     this.unit(v,dt,h)
+     if(dist(h,v)<8)this.separate(v)
+    }
    }
-   else if(d.stars&&dist(v,h)<6&&g.land.clear(v,h)&&!v.subFor){
+   else if(d.stars&&d.red&&dist(v,h)<6&&g.land.clear(v,h)&&!v.subFor){
     if(!v.alarm){
      v.alarm=d.seconds+1.6;v.flee=true
      if(['guard','officer','camp'].includes(v.role)&&!d.crowned){v.hostile=true;v.flee=false;this.crime(3,'襲官')}
     }
     if(v.alarm>0&&d.seconds>=v.alarm){this.crime(2,'目擊報官');v.alarm=-1}
-    if(v.flee)g.move(v,v.x-h.x,v.y-h.y,dt*2.3)
-   }else if(!d.stars){v.alarm=0;v.flee=false;v.hostile=false;if(!v.hunterAI&&dist(v,v.home)>2.8)g.move(v,v.home.x-v.x,v.home.y-v.y,dt)}
+    if(v.flee&&dist(v,v.home)<5.4)g.move(v,v.x-h.x,v.y-h.y,dt*2.3)
+   }else if(!d.stars){v.challenge=false;v.alarm=0;v.flee=false;v.hostile=false;if(!v.hunterAI&&dist(v,v.home)>2.8)g.move(v,v.home.x-v.x,v.home.y-v.y,dt)}
   }
+  this.finishCity()
   if(!d.stars){if(this.army.length)this.fill();return}
   d.starAge+=dt
-  if(d.heat>=Pursuit.heat[d.stars+1]&&d.starAge>[0,4,5,5,9,6,7][d.stars])this.star(d.stars+1)
+  if(!this.roll.disbanded&&d.heat>=Pursuit.heat[d.stars+1]&&d.starAge>[0,4,5,5,9,6,7][d.stars])this.star(d.stars+1)
   if(!this.flow||this.step%6===0)this.flow=this.flood(d.unseen>1?d.last:h,this.flow||undefined)
   let seen=false,nearest=Infinity,close=0
-  this.bins.clear()
+  this.closestEnemy=null
+  if(this.legacyRanks){
+   // Keep the exact loaded snapshot until the first simulation step. Only
+   // unstack troops sharing a tile in old infinite-reinforcement saves.
+   const used=new Set(),overlap=[]
+   for(const m of this.army){
+    const k=cityKey(m.x,m.y)
+    if(used.has(k)&&this.tell?.uid!==m.uid)overlap.push(m)
+    used.add(k)
+   }
+   if(overlap.length)this.entryPoints(overlap.length).forEach((p,i)=>Object.assign(overlap[i],p))
+   this.legacyRanks=false
+  }
+  if(!this.nextRanks||this.nextRanks<=g.clock)this.ranks()
   this.resolve(dt)
   for(const m of this.army){
    if(m.dead)continue
@@ -1757,16 +2020,18 @@ class Roads{
    if(r<3)close++
    if(!seen&&r<(d.city.intel>d.seconds?3:7.8)&&g.land.clear(m,h))seen=true
    if(r>12&&this.step%4!==m.uid%4)continue
+   const x=m.x,y=m.y
    this.unit(m,r>12?dt*4:dt,d.unseen>1?d.last:h)
+   m.walking=Math.abs(x-m.x)+Math.abs(y-m.y)>.025
+   if(r<=13)this.separate(m)
    if(d.rising||d.cuffs){this.fill();return}
   }
   this.close=close
   if(seen){d.last=posePoint(h);d.unseen=0}
+  else if(d.war&&!d.war.defend&&this.city&&d.red&&h.y<29)d.unseen=0
   else if((d.unseen+=dt)>8){
    d.why='甩開追兵';d.heat=Pursuit.heat[d.stars-1];if(d.stars===1&&d.war&&!d.war.defend){
-    d.war=null
-    this.civilians=this.civilians.filter(m=>!m.battle)
-    this.friends=this.friends.filter(m=>!m.battle)
+    this.withdraw();d.war=null
     this.log('withdraw')
    }
    this.star(d.stars-1);d.unseen=2

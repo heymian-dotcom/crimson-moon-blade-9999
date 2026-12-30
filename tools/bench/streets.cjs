@@ -42,7 +42,8 @@ async function bench(size){
    Object.assign(G.hero,{x:-15,y:41})
    Pursuit.heat.fill(Infinity,1)
    G.roads.draw(G.roads.civilians[0])
-   G.roads.star(n)
+   G.roads.star(n);G.roads.fill()
+   window.firstRoll=new Set(G.roads.army.map(v=>v.uid))
    const draw=P.draw
    window.roadSamples=[]
    let pressed
@@ -60,10 +61,10 @@ async function bench(size){
      const x=this.x+v.x*this.u,y=this.y+v.y*this.v
      if(x>=0&&x<this.w&&y>=0&&y<this.h)visible++
     }
-    roadSamples.push({t,alive,fighting,visible,k:w.d.total,heap:performance.memory?.usedJSHeapSize,clock:G.clock})
+    roadSamples.push({t,alive,posted:w.roll.posted,lost:w.roll.lost,off:w.roll.rest.length,fighting,visible,k:w.d.total,heap:performance.memory?.usedJSHeapSize,clock:G.clock})
    }
   },[160,300,500,1000].indexOf(size)+4)
-  await p.waitForFunction(s=>G.roads.army.length===s,size)
+  assert.equal(await p.evaluate(()=>firstRoll.size),size)
   await p.waitForTimeout(850)
   await p.evaluate(()=>{window.lastAtk=G.roads.cadence})
   await p.keyboard.down('Space')
@@ -76,7 +77,7 @@ async function bench(size){
    roadSamples.length=0
    await new Promise(done=>setTimeout(done,sec*1000))
    const w=G.roads,a=roadSamples
-   return {frames:a,unique:new Set(w.army.map(v=>v.uid)).size,delay:window.delay,menu,faults:Rescue.log,stars:w.d.stars,scale:$('game').width/P.w}
+   return {frames:a,unchanged:w.army.every(v=>firstRoll.has(v.uid)),lost:w.roll.lost,unique:new Set(w.army.map(v=>v.uid)).size,delay:window.delay,menu,faults:Rescue.log,stars:w.d.stars,scale:$('game').width/P.w}
   },seconds)
   const memory=[firstHeap,await midHeap,await heap()]
   processRSS.push(contentRSS())
@@ -86,7 +87,7 @@ async function bench(size){
   const peak=k=>Math.max(...a.map(v=>v[k]))
   console.log(JSON.stringify({vm,dsf,seed,size,seconds,...data,frames:a.length,fps:+(1000*(a.length-1)/(z.t-b.t)).toFixed(2),p95:times[Math.ceil(.95*times.length)-1],alive:mean('alive'),peak:peak('alive'),visible:mean('visible'),visibleMax:peak('visible'),fighting:mean('fighting'),fightingMax:peak('fighting'),kills:z.k-b.k,simulated:z.clock-b.clock,memory,processRSS}))
   assert.deepEqual(run.errors,[]);assert.deepEqual(data.faults,[])
-  assert.ok(!data.menu&&data.unique===size&&a.every(q=>q.alive===size)&&data.delay!=null)
+  assert.ok(!data.menu&&data.unchanged&&data.unique===z.alive&&a.every(q=>q.posted===size&&q.alive+q.lost+q.off===size)&&data.delay!=null)
  }finally{await run.close()}
 }
 ;(async()=>{for(const s of process.argv[3]?[Number(process.argv[3])]:[160,300,500,1000])await bench(s)})().catch(e=>{console.error(e);process.exitCode=1})

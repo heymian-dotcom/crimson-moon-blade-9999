@@ -1033,7 +1033,7 @@ class Adventure{
  this.cancelNav();this.moving=this.move(h,this.joy.x,this.joy.y,spd)
  this.direction=this.joy.y;this.face=h.face||1
  }else{
- if(this.press&&!this.roads?.d.red&&!this.chasing&&!this.aim())this.chasing=this.nearest(this.mobs,h,a=>!a.dead)
+ if(this.press&&!this.roads?.city&&!this.roads?.d.red&&!this.chasing&&!this.aim())this.chasing=this.nearest(this.mobs,h,a=>!a.dead)
  if(this.auto&&this.contest){
  if(!this.contest.canAuto){this.cancel();return}
  if(!this.contest.boss.dead)m=this.contest.boss
@@ -1128,7 +1128,7 @@ class Adventure{
  if(i===3&&this.rage<100){this.emit('message','怒氣儲滿先可以施放'+this.job.skills[3]);return}
  let m=this.aim()
  if(i===0&&!m&&!this.roads?.d.red&&!this.joy.x&&!this.joy.y){
- this.chasing=this.nearest(this.mobs,h,a=>!a.dead)
+ this.chasing=this.roads?.city?null:this.nearest(this.mobs,h,a=>!a.dead)
  if(this.chasing){this.target=this.chasing;return}
  this.cds[0]=.32;this.strike=.22;this.emit(j?'miss':'cut',h);return
  }

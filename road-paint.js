@@ -112,7 +112,9 @@ const RoadPaint={
     c.strokeStyle='#cfa270';c.lineWidth=1.4;c.strokeRect(X-1.26*u,Y-.9*v,2.52*u,1.9*v)
     if(dist(a,g.hero)>3.3)p.img(a.art,X,Y+1.7*v,4.1*u,false,.86)
    }else if(a.art)p.img(a.name==='戰旗'&&d.crowned?'fort7':a.art,X,Y-(a.shop?u*.75:0),3*u)
-   p.label(a.name,X,Y-2.8*u,'#ffda85',font*1.1,true)
+   const closed=a.shop&&R.places.get(cityKey(a.x,a.y))?.dead
+   if(!d.stars||closed&&dist(a,g.hero)<2)
+    p.label(a.name+(closed?' · 停業':''),X,Y-2.8*u,closed?'#c5af93':'#ffda85',font*1.1,true)
   }
   for(const o of R.props){
    const X=x+o.x*u,Y=y+o.y*v
@@ -147,52 +149,117 @@ const RoadPaint={
   for(const o of R.props)if(!o.dead&&o.life!==o.max){
    c.fillStyle='#ff9244';c.fillRect(x+o.x*u-u/2,y+o.y*v-u,u*o.life/o.max,4)
   }
-  const t=g.clock,font=p.font
+  const t=g.clock,font=p.font,combat=!!(d.stars||R.siege)
+  if(combat){
+   c.fillStyle='#0c0d1a54';c.fillRect(0,0,w,h)
+  }
+  const actors=[],labels=[],hero=p.screen(g.hero)
   let visible=0
-  // Smaller infantry silhouettes keep weapon tells and alleys legible in dense groups.
-  const infantry=R.army.length>=700?.76:R.army.length>=450?.85:.96
-  const draw=m=>{
+  // Cull by camera bounds, never by a quota. Only the street subset needs
+  // depth sorting and animated poses. Screen and input share world coordinates.
+  const queue=m=>{
+   if(m.dead)return
    const X=x+m.x*u,Y=y+m.y*v
-   if(m.dead||X<-u||X>w+u||Y<0||Y>h+u*2)return
-   const major=m.rank>=0||m.home||m.captain
-   const size=(major?1.62:m.role==='horse'?infantry+.18:infantry)*u
-   const dy=(m.lift||0)*u+Math.sin(t*12+m.uid)*.05*u
-   const img=p.assets[m.role==='engine'?'fort3':'hero'+m.icon]
+   if(X<-1.4*u||X>w+1.4*u||Y<0||Y>h+3*u)return
+   const pos=p.screen(m)
+   actors.push({m,x:pos.x,y:pos.y})
    if(!m.home&&!m.friend)visible++
-   if(img?.width){
-    const sprite=this.sprite(p,img,size,m.face<0)
-    const height=sprite.height
-    if(m.attack>0||m.flash>0||m.friend){
-     c.fillStyle=m.friend?'#40efbc':m.flash>0?'#fffad4':'#ff6151'
-     c.fillRect(X-size*.26,Y-2,size*.52,3)
+  }
+  for(const m of R.army)queue(m)
+  for(const m of R.friends)queue(m)
+  const f=R.front
+  if(f)for(const m of f.column)queue(m)
+  for(const m of R.civilians)if(R.here(m))queue(m)
+  actors.sort((a,b)=>a.y-b.y)
+  const lead=R.tell?.uid
+  const chosen=R.mark&&!R.mark.dead?R.mark:R.closestEnemy
+  // Draw danger on the ground *before* the people. The warning stays at
+  // the original aim point so a player can read it and step out of the way.
+  for(const a of actors){
+   const m=a.m,q=R.pending.get(m.uid)
+   if(!q)continue
+   const at=p.screen(q),k=clamp(1-(q.at-g.clock)/q.duration,0,1)
+   c.beginPath();c.moveTo(a.x,a.y);c.lineTo(at.x,at.y)
+   c.strokeStyle='#ff7e54b0';c.lineWidth=2;c.stroke()
+   const radius=q.ranged?.58:1.18
+   p.ellipse(at.x,at.y,u*radius,v*radius,'#fb582420','#ff9c6480',1.5)
+   c.beginPath();c.ellipse(at.x,at.y,u*radius,v*radius,0,-Math.PI*.5,(2*k-.5)*Math.PI)
+   c.strokeStyle='#ff7a40';c.lineWidth=3;c.stroke()
+  }
+  const heroBase=hero.y-.86*u
+  for(const a of actors){
+   const {m,x:X,y:Y}=a
+   const major=m.rank>=0||m.home||m.captain
+   const range=dist(m,g.hero),intent=R.pending.has(m.uid)||m.uid===lead
+   const focus=chosen===m||intent||m.role==='emperor'
+   const rear=combat&&!focus&&range>4.5
+   const width=u*(m.role==='emperor'?2.15:major?1.81:m.role==='horse'?1.68:1.53)
+   const offset=m.attack>0?m.face*.17*u*Math.sin(m.attack*11):0
+   const dy=(m.lift||0)*u+Math.sin(t*5+m.uid)*.019*u
+   const near=Math.abs(X-hero.x)<.91*u&&Math.abs(Y-hero.y)<1.52*u
+   const color=m.friend?'#60f4d0':intent?'#ff593b':m.hostile?'#ff885c':'#ffdf97'
+   const opacity=near?.50:rear?.69:1
+   c.save()
+   c.globalAlpha=opacity
+   p.ellipse(X,Y,width*.37,width*.115,'#1009119c',focus||m.friend||intent?color:'',intent?2.6:1.4)
+   const icon=m.home||m.rank>=0||m.friend?m.icon:m.role==='bow'?5:m.role==='horse'?1:m.role==='shield'?2:0
+   if(m.role==='engine')p.img('fort3',X,Y,width)
+   else if(m.down>0){
+    c.save();c.translate(X,Y);c.rotate(m.face*1.05);p.img('hero'+icon,0,0,width*.75,false,.82);c.restore()
+   }else if((m.walking||m.attack>0)&&range<6.75){
+    p.peerSprite({icon,face:m.face,id:m.uid,attacking:m.attack,moving:m.walking},X+offset,Y-dy,width*1.12,1,t)
+   }else{
+    const img=p.assets['hero'+icon]
+    if(img?.width){
+     const sprite=this.sprite(p,img,width,m.face<0)
+     c.drawImage(sprite,Math.round(X+offset-sprite.width*.5),Math.round(Y-sprite.height-dy))
     }
-    const left=X-size/2+(m.attack>0?m.face*.17*u:0)
-    c.drawImage(sprite,Math.round(left),Math.round(Y-height-dy))
-    if(m.flash>0&&!g.s.lowFlash&&!p.strikes.calm&&major)p.ellipse(X,Y-height*.5,size*.36,height*.4,'#fff7cf42')
-    if(d.stars===7&&m.faction>=0&&m.faction<6&&m.uid%7===0){
-     c.fillStyle=['#e4cb87','#ff7654','#7ed4eb','#ed9254','#a5abf6','#bcea72'][m.faction]
-     c.fillRect(X-3,Y-height,6,3)
-    }
-    if(m.role==='shield'&&m.armour){c.fillStyle='#d3b68a';c.fillRect(X+m.face*size*.26,Y-height*.55,4,size*.36)}
    }
-   if(major&&(!m.battle||m.captain)){
-    const col=m.friend?'#65ffd1':m.hostile?'#ff9167':'#ffe6a1'
-    p.label(m.name+(m.flee?'！':''),X,Y-size-dy,col,font,true)
-    c.fillStyle='#2a1312';c.fillRect(X-u*.6,Y-size+.35*font-dy,u*1.2,4)
-    c.fillStyle=col;c.fillRect(X-u*.6,Y-size+.35*font-dy,u*1.2*m.life/m.max,3)
+   if(m.flash>0&&!g.s.lowFlash&&!p.strikes.calm){
+    p.ellipse(X,Y-width*.54,width*.27,width*.34,'#fff5bf46')
+    p.flare(X-m.face*width*.1,Y-width*.42,width*.15,'#fff2b4')
+   }
+   if(m.role==='shield'&&m.armour){
+    const a=X+m.face*width*.19,b=Y-width*.41
+    p.ellipse(a,b,width*.108,width*.195,'#343949','#ffcf84',1.7)
+    p.ellipse(a,b,width*.04,width*.063,'#d8a35e')
+   }
+   const top=Y-width*.99-dy
+   if(intent){
+    c.fillStyle='#ff643f';c.strokeStyle='#39120a';c.lineWidth=2;c.beginPath()
+    c.moveTo(X-7,top-9);c.lineTo(X+7,top-9);c.lineTo(X,top+1);c.closePath();c.stroke();c.fill()
+   }
+   c.restore()
+   if(m.role==='engine'||m.hostile||major||m.friend){
+    const rank=m.rank>=0
+    const show=focus||!combat&&m.home||combat&&!rear&&(rank||m.captain||m.role==='rival'||m.role==='nemesis')
+    if(show||m.life<m.max&&range<4.2){
+     const text=show?(m.name+(m.flee?'！':'')):''
+     labels.push({m,x:X,y:top-(intent?18:7),color,text,priority:intent?0:focus?1:rank?2:3,range})
+    }
    }
   }
-  for(let m of R.army)if(m.rank<0)draw(m)
-  for(let m of R.army)if(m.rank>=0)draw(m)
-  for(let m of R.friends)draw(m)
-  const f=R.front
-  if(f)for(const m of f.column)draw(m)
+  // Reserve the protagonist's silhouette and one line per nearby threat.
+  const occupied=[{x:hero.x,y:heroBase,rx:u*1.13,ry:u*1.48}]
+  labels.sort((a,b)=>a.priority-b.priority||a.range-b.range)
+  let named=0
+  for(const l of labels){
+   const {m,x:X,y:Y,color,text}=l,rx=Math.max(.51*u,text.length*font*.52+4),ry=font*.83
+   if(X-rx<2||X+rx>w-2||Y<font||Y>h||combat&&named>=3&&text)continue
+   if(occupied.some(b=>Math.abs(b.x-X)<b.rx+rx&&Math.abs(b.y-Y)<b.ry+ry))continue
+   if(text){p.label(text,X,Y,color,font,true);named++}
+   if(m.hostile||m.life<m.max){
+    const bw=Math.min(u,50),base=Y+(text?font*.68:0)
+    c.fillStyle='#190d0c';c.fillRect(X-bw/2-1,base-1,bw+2,5)
+    c.fillStyle=color;c.fillRect(X-bw/2,base,bw*clamp(m.life/m.max,0,1),3)
+   }
+   occupied.push({x:X,y:Y,rx,ry})
+  }
   if(d.crowned&&!R.city&&!g.s.raid&&!g.expedition&&(f||d.city.regions.includes(g.region))){
    const a=p.screen(g.land.gate)
    p.img(f?.remaining?'fort6':'fort7',a.x,a.y,u*2)
    p.label(f?'守 '+f.remaining+' · 我 '+f.column.length:d.owner,a.x,a.y-u*2.2,'#ffe3a0',font,true)
   }
-  for(let m of R.civilians)if(R.here(m))draw(m)
   if(d.cuffs&&d.escort){
    const a=p.screen(g.hero)
    for(const side of [-1,1]){
@@ -242,8 +309,9 @@ const RoadPaint={
    if(o.kind==='meteor'){p.img('a11',X,Y-u*5*Math.max(0,1-o.age*4),u*(o.r>8?4.3:2.5));p.light(X,Y,2*u,'#fb7c23')}
    if(o.kind==='ghost')p.light(X,Y,3*u,'#27fca7')
    if(o.kind==='body'){p.img('hero'+o.icon,X,Y-u*Math.sin(o.age*7),u,false,1-o.age*2);continue}
-   c.globalAlpha=Math.max(0,1-o.age/(o.kind==='crack'?1.6:.42))
-   for(let i=0;i<9;i++){
+   c.globalAlpha=(o.kind==='crack'?.36:1)*Math.max(0,1-o.age/(o.kind==='crack'?.48:.42))
+   if(c.globalAlpha<=0){c.globalAlpha=1;continue}
+   for(let i=0;i<6;i++){
     const a=i*2.4,L=o.r*Math.min(1,o.age*6)
     c.strokeStyle=o.kind==='wood'?'#ffc576':i%2?'#ff7c34':'#31161c';c.lineWidth=i%2?2:4
     c.beginPath();c.moveTo(X,Y);c.lineTo(X+Math.cos(a+.2)*u*L*.57,Y+Math.sin(a+.2)*v*L*.57)
@@ -258,7 +326,7 @@ const RoadPaint={
   if(t){
    const a=p.screen(t),green=t.left<=.3
    p.ellipse(a.x,a.y,t.r*u,t.r*v,green?'#39ffb530':'#ff40202a',green?'#63ffd1':'#ff6341',3)
-   p.label((green?'擋！':t.name)+' '+t.left.toFixed(1),w/2,h*.32,green?'#63ffd1':'#ffb768',font*1.35,true)
+   p.label((green?'擋！':t.name)+' '+t.left.toFixed(1),w/2,h*(w<h?.302:.20),green?'#63ffd1':'#ffb768',font*1.08,true)
   }
   if(d.crowned&&d.city.front&&!d.stars&&!R.siege&&R.city&&dist(g.hero,R.drum)<3.4){
    // The daily/field buttons move into a second column on short screens.
@@ -289,8 +357,6 @@ const RoadPaint={
    }
    p.c.restore()
   }else p.reportBox=null
-  if(R.summary&&R.summary.until>g.clock)p.label('-'+impactText(R.summary.damage,true)+' · '+R.summary.hits+' 擊',w*.68,h*.43,'#ffcf82',font,true)
-  if(d.chain)p.label(d.chain+' 斬  '+d.chainLeft.toFixed(1)+'s',w*.78,h*.38,d.chain>=500?'#ff9056':'#ffd994',font*1.2,true)
   if(d.cuffs||d.rising)p.label(d.cuffs?(d.escort===2?'突進破獄 · ':'按突掙脫 · ')+Math.ceil(d.cuffs):'原地再起',w/2,h*.45,'#ffdf94',font*1.6,true)
  },
 }

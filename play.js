@@ -7,7 +7,7 @@ const standalone=navigator.standalone===true||!!window.matchMedia?.('(display-mo
 if(!drill)SaveDesk.init(key)
 function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{storeOK=false;return null}}
 // 換版本時先把存檔原文抄一份，只留最近三份。空間不足就刪最舊一份再試一次，仍失敗就略過，不可阻止載入。
-const appBuild='24.2.1'
+const appBuild='24.2.2'
 const edition='V'+appBuild+' · 六境戰線'
 if($('launchEdition'))el('launchEdition',edition)
 function keepUpgradeCopy(saved){
@@ -262,7 +262,7 @@ function push(k,z){
 }
 G.emit=push
 const cache=new Map()
-const assetURL=n=>(/^[amrntw]\d+$/.test(n)?'a/':'')+n+'.webp?v=24.2.1'
+const assetURL=n=>(/^[amrntw]\d+$/.test(n)?'a/':'')+n+'.webp?v=24.2.2'
 function loadAsset(n,urgent=false){
  if(cache.has(n))return cache.get(n)
  let a=new Image(),p=new Promise(resolve=>{
@@ -350,7 +350,8 @@ function fit(){
 function hud(dt){
  const R=G.roads,street=R?.visible&&!G.contest
  const setText=(node,text)=>{if(node.textContent!==text)node.textContent=text}
- if(!street)el('area',G.title)
+ $('play').classList.toggle('streetFight',!!(street&&R.active))
+ if(!street){el('area',G.title);el('streetStats','')}
  el('level','Lv.'+S.level);el('power','戰力 '+fmt(G.rating))
  el('health',fmt(G.hp)+' / '+fmt(G.max)+(street&&R.d.wound&&R.d.stars?' · 傷':''))
  $('hp').style.width=(G.hp/G.max*100)+'%';$('rage').style.width=G.rage+'%'
@@ -390,6 +391,10 @@ function hud(dt){
  if(street){
   const d=R.d,m=R.closestEnemy
   el('area',R.place())
+  const hit=R.summary?.until>G.clock?R.summary:null
+  const streak=d.chain?d.chain+'連斬 '+Math.ceil(d.chainLeft)+'s · ':''
+  const line=d.stars?streak+(hit?hit.hits+'擊 '+fmt(hit.damage):'守軍 '+R.army.length):R.city?R.countLine:''
+  el('streetStats',line)
   el('chapter',d.stars?'★'.repeat(d.stars)+'☆'.repeat(7-d.stars)+' '+d.why:R.place())
   el('task',d.stars?Pursuit.names[d.stars]+' · '+d.total+' 斬  最佳 '+d.best:'← 市集 · 長按人物拔刀')
   el('subtitle',d.stars?(m?'→↘↓↙←↖↑↗'[(Math.round(aimAngle(G.hero,m)*4/Math.PI)+8)%8]:'')+' 圍 '+(R.close||0)+' · 脫逃 '+Math.min(100,Math.floor(d.unseen*12.5))+'%':'長按開紅有跌裝風險')
@@ -397,13 +402,17 @@ function hud(dt){
    el('chapter',R.identity+' · '+R.place())
    if(R.service)el('task','點 '+R.service.name+' 交談')
   }
+  if(!d.stars&&R.empty&&R.city){
+   el('task',d.city.cleared?'全城肅清 · 無人再來':'空城 · 城民已盡')
+   el('subtitle',R.king.dead?'皇帝已死 · 店舖停業':'店舖停業 · 皇宮仍有守衛')
+  }
   const verb=R.serviceName()
-  if(verb&&(R.city||d.crowned)&&!d.cuffs)el('subtitle','撳呢度 / H · '+verb+(verb.includes('⚔')?' 會開紅跌裝':''))
+  if(verb&&(R.city||d.crowned)&&!d.cuffs&&(!d.stars||!d.red))el('subtitle','撳呢度 / H · '+verb+(verb.includes('⚔')?' 會開紅跌裝':''))
   if(d.cuffs){
    el('task',d.escort===2?'大牢 · 按突破門':'押解 · 按突掙脫')
    el('subtitle','刑滿 '+Math.ceil(d.cuffs)+' 秒')
   }
-  if(R.goal())el('task',R.goal()+' · '+d.total+'斬')
+  if(R.goal()&&!(R.city&&d.city.cleared&&!d.stars&&!R.theatres.length))el('task',R.goal()+' · '+d.total+'斬')
   if(d.crowned&&d.city.front&&!R.siege){
    const f=R.front||d.city.front
    el('dailyNotice',f.column.length?['圍攻','斬將','結盾'][f.order]:'分兵')
@@ -536,7 +545,7 @@ function info(){
  open(G.job.name+' · Lv.'+S.level,'<div class="flex"><img src="class'+S.job+'.webp"><div><h2>戰力 '+fmt(G.rating)+'</h2><small>最高氣血 '+fmt(G.max)+'<br>'+G.job.stat+'倍率 ×'+G.atk.toFixed(2)+'<br>經驗 '+S.xp+' / '+cost(S.level)+'</small></div></div>'+levelHint()+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<hr><h2>征戰 '+duration(S.seconds)+'</h2><p>斬妖 '+fmt(S.k)+' 隻　首領 '+S.boss+' 隻<br>獲得裝備 '+fmt(S.drops)+' 件　通關 '+w+' 區<br>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</p>'+(S.legacy?'<small>承接舊傳 '+S.legacy+' 勝，開局已帶入舊傳金幣、靈玉及勝場加成。</small>':'')+main('gear',suitTitle(G)+' · 查看神裝')+button('fitting','試穿・試招')+button('relics','六境神器')+button('bounty','野外懸賞')+button('settings','操作與設定'))
 }
 function settings(){
- open('赤月斬魂','<div class="edition">'+edition+'</div><small class="block">向左入城，或撳小地圖揀「步行到赤沙市集」。<br>Lv.40 起長按敵人開紅，七星後北上攻宮。</small>'+journeyButton()+button('vibrate','震動 · '+(S.vibration?'開':'關'))+button('cinema','處決特寫 · '+(S.hideCinema?'關':S.noCinema?'短':'開'))+button('calmRoad','減震 · '+(P.strikes.calm?'開':'關'))+button('flashRoad','減閃 · '+(S.lowFlash?'開':'關'))+main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=24.2.1&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
+ open('赤月斬魂','<div class="edition">'+edition+'</div><small class="block">向左入城，或撳小地圖揀「步行到赤沙市集」。<br>Lv.40 起長按敵人開紅，七星後北上攻宮。</small>'+journeyButton()+button('vibrate','震動 · '+(S.vibration?'開':'關'))+button('cinema','處決特寫 · '+(S.hideCinema?'關':S.noCinema?'短':'開'))+button('calmRoad','減震 · '+(P.strikes.calm?'開':'關'))+button('flashRoad','減閃 · '+(S.lowFlash?'開':'關'))+main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=24.2.2&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
 }
 function modes(){
  open('自動掛機',growthLink()+'<p>自動尋路、追擊、放技、拾取、回血同復活。推搖桿、點地或者再撳掛機就可以接管。</p>'+button('skills',G.job.name+' · 自動技能設定')+button('bossKit','查看打王裝備要求')+entry('mode:1','ui1','自動推圖','野外尾王要先親手突破一次。未突破或裝備未達標，會繼續推其他關或刷怪。',S.mode!==2?'已選':'選用')+entry('mode:2','i0','留圖刷怪','留喺呢張地圖，循環清怪執裝。',S.mode===2?'已選':'選用')+'<hr><small>開住掛機離開，首 8 小時全數計，之後 4 小時按四成計。返嚟先模擬戰鬥，鎖屏期間唔會持續執行。</small>'+main('autoStart','開始掛機')+button('autoStop','停止掛機'),'modes')
@@ -587,7 +596,7 @@ function travel(replay=false){
  close()
 }
 function showAreaMap(info,actions,onPoint){
- open(G.title,'<small>'+info+'</small><canvas id="fullMap" width="680" height="600" class="mapImage"></canvas>'+actions,'mini')
+ open(G.roads?.city?'赤沙城 · '+G.roads.place():G.title,'<small>'+info+'</small><canvas id="fullMap" width="680" height="600" class="mapImage"></canvas>'+actions,'mini')
  P.map($('fullMap'),false)
  $('fullMap').onclick=e=>{
  let b=e.currentTarget.getBoundingClientRect(),p=P.projection
@@ -601,9 +610,18 @@ function walkSteps(){
 }
 function marketGuide(steps){
  const i=steps.findIndex(e=>e.name==='赤沙市集')
- if(i<0||G.contest||G.roads.active)return ''
- const tip=S.level<40?'可以先入城。開紅要 Lv.40，戰敗有機會跌裝。':'行近敵人，長按半秒開紅。戰敗有機會跌裝。'
+ if(i<0||G.contest||G.roads.active||G.roads.city&&G.roads.empty)return ''
+ const tip=S.level<40?'可以先入城。開紅要 Lv.40，戰敗有機會跌裝。':'長按半秒開紅，戰敗有機會跌裝。赤沙城民死後唔會重生，店主身亡會永久停業。'
  return '<section class="streetGuide"><strong class="edition">'+edition+'</strong><small>'+tip+'</small>'+main('walk:'+i,'步行到赤沙市集')+'</section>'
+}
+function townList(){
+ const R=G.roads
+ if(G.contest||!R?.enabled||S.raid||G.expedition||!R.city&&!R.d.city.deserted&&!Object.keys(R.roll.fallen).length)return ''
+ const people=R.living.slice().sort((a,b)=>dist(a,G.hero)-dist(b,G.hero))
+ const status=R.d.city.cleared?'全城肅清':R.empty?'城民已盡':'點名步行尋人'
+ return '<section class="residents"><h2>赤沙 · '+R.countLine+'</h2><small>'+status+'。城民死亡永久生效，店主死後停業。'+
+  (R.empty?'':'長按開紅，再點人物或滑動普攻斬向佢。')+'</small><div>'+people.map(v=>
+   button('resident:'+Number(v.uid),String(v.name).replace(/[<>&]/g,'')+' · '+Math.ceil(dist(G.hero,v))+'格','')).join('')+'</div></section>'
 }
 function mini(){
  const w=G.social.war,u=G.social.duel,m=G.roamer
@@ -612,7 +630,7 @@ function mini(){
  const actions=u?.round?main('guild','擂台戰況'):w||u?row(button('autoStart','自動戰鬥','main'),button('guild','戰況','')):
   (m?row(button('fieldWalk','步行搵王','main'),button('fieldGo:'+G.region,'傳送爭王','')):'')+
   row(button('guide','任務尋路',''),button('atlas','世界地圖',''))+row(button('crew','組隊',''),button('modes','掛機設定',''))
- showAreaMap('點地圖行過去。'+info,market+actions+'<h2>路標 · 步行導航</h2>'+steps.map((e,i)=>market&&e.name==='赤沙市集'?'':button('walk:'+i,e.name+(e.locked?' · 未解鎖':''))).join(''),at=>{
+ showAreaMap('點地圖行過去。'+info,market+townList()+actions+'<h2>路標 · 步行導航</h2>'+steps.map((e,i)=>market&&e.name==='赤沙市集'?'':button('walk:'+i,e.name+(e.locked?' · 未解鎖':e.shop&&G.roads.places.get(cityKey(e.x,e.y))?.dead?' · 停業':''))).join(''),at=>{
   if(m&&!w&&!u&&dist(m,at)<2.2){fieldAction('fieldWalk');return}
   G.tap(at);close();toast('正在前往指定位置')
  })
@@ -741,11 +759,16 @@ function action(op){
   if(k==='auto')return G.roads.capture()
  }
  if(drill){
-  if(k==='kingCancel')location.replace('?v=24.2.1')
+  if(k==='kingCancel')location.replace('?v=24.2.2')
   else if(crownFight)kingAction(k,Number(id),z)
   return
  }
  const i=Number(id)
+ if(k==='resident'){
+  const R=G.roads,m=R?.living.find(v=>v.uid===i)
+  if(!m||m.dead||G.contest||S.raid||G.expedition)return toast('無法前往')
+  R.grade();G.cancel();G.route(m);close();return
+ }
  if(k==='walk'){
   const R=G.roads,e=walkSteps()[i]
   if(!e||e.locked)return toast('未解鎖')
@@ -976,7 +999,10 @@ $('game').onpointerdown=e=>{
  if(R?.enabled&&!G.contest&&!SaveDesk.locked){
   const v=G.nearest([...R.civilians,...G.social.list,...street.visiblePatrol,...R.props,...R.army],point(p.x,p.y+.6),o=>!o.dead&&near(o,1.4))
   if(v&&(!G.auto||dist(h,v)<5)&&!(S.raid&&!v.world)){
-   if(R.d.red&&v.world&&!v.home&&!v.structure){R.mark=v;castInput(0);return}
+   if(R.d.red&&v.world&&!v.structure&&!v.friend){
+    if(v.home&&!v.hostile){if(!R.draw(v))R.talk(v);return}
+    R.mark=v;castInput(0);return
+   }
    if(heldPerson)return
    capture($('game'),e.pointerId)
    heldPerson={id:e.pointerId,m:v,timer:setTimeout(()=>{
@@ -1109,7 +1135,7 @@ function settle(){
  loop()
  }
  try{
- worker=new Worker('idle.js?v=24.2.1')
+ worker=new Worker('idle.js?v=24.2.2')
  worker.onmessage=e=>{settled=e.data.elapsed||0;snap=e.data.state;el('progress',e.data.percent+'%');if(e.data.done)finish(snap)}
  worker.onerror=fallback;worker.postMessage({state:S,...debt})
  }catch{fallback()}

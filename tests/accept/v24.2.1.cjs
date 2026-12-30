@@ -77,7 +77,7 @@ test('six independent fronts keep fighting through save, army orders, personal a
  assert(w.d.city.regions.includes(0));assert(w.siege.defend)
  w.serviceAt();assert.equal(g.s.jade,jade+80)
 })
-test('citizens remember services, repay favours, appoint actual deputies and form coalitions',()=>{
+test('citizens remember services, repay favours, leave vacant posts and form coalitions',()=>{
  const g=create(),w=g.roads,d=w.d
  const resident=r=>w.civilians.find(v=>v.role===r)
  const inn=resident('inn')
@@ -89,7 +89,7 @@ test('citizens remember services, repay favours, appoint actual deputies and for
  w.draw(m);w.hit(m,1e8)
  tick(g,65)
  const deputy=w.civilians.find(v=>v.subFor===m.uid)
- assert(deputy&&!deputy.dead&&deputy.role===m.role)
+ assert(!deputy&&m.dead&&!w.living.includes(m))
  assert(m.bond.trust<0)
  for(const v of [resident('officer'),resident('dice')])w.remember(v,-40,'遇襲')
  w.star(3);tick(g,15)
@@ -98,7 +98,7 @@ test('citizens remember services, repay favours, appoint actual deputies and for
  assert.deepEqual(x.roads.d.city.alliance,d.city.alliance)
  assert.equal(x.roads.civilians.find(v=>v.uid===m.uid).bond.trust,m.bond.trust)
  w.star(0);w.fill();d.seconds+=47;tick(g,14)
- assert(!m.dead&&!w.civilians.some(v=>v.subFor===m.uid))
+ assert(m.dead&&!w.civilians.some(v=>v.subFor===m.uid))
 })
 test('two aerial hits end in a physical slam, followed by a grounded execution',()=>{
  const g=create(),w=g.roads

@@ -30,8 +30,8 @@ test('wounded hero holds attack through the east gate, no reset or re-entry',()=
  assert.equal(h,g.hero);assert.equal(g.joy.x,1)
 })
 test('all four stars in sequence, real generals, perfect guard, single-use loot and reload',()=>{
- const g=market(),w=g.roads,stars=[]
- w.observe=e=>{if(e.type==='stars')stars.push(e.stars)}
+ const g=market(),w=g.roads,stars=[],musters=[]
+ w.observe=e=>{if(e.type==='stars')stars.push(e.stars);if(e.type==='muster')musters.push(e.fielded)}
  w.draw(w.civilians[0]);g.press=true
  for(let i=0;i<600&&!w.d.counters;i++){
   if(w.tell?.left<=.22&&!g.cds[1])g.manualSkill(1)
@@ -40,7 +40,8 @@ test('all four stars in sequence, real generals, perfect guard, single-use loot 
  assert.deepEqual(stars,[1,2,3,4]);assert.equal(w.d.counters,1)
  assert.equal(g.rage,100)
  assert.equal(w.army.filter(v=>v.rank>=0).length,8)
- assert.equal(new Set(w.army.map(v=>v.uid)).size,160)
+ assert.deepEqual(musters,[7,30,80,160])
+ assert.equal(new Set(w.army.map(v=>v.uid)).size,w.roll.posted-w.roll.lost)
  assert.ok(w.army.every(v=>v.life>0&&v.cd!=null&&v.speed>0&&g.land.pass(v.x,v.y)))
  const o=g.pickups.find(o=>o.event)
  assert.ok(o);g.collect(o);const gold=g.s.gold;g.collect({...o});assert.equal(g.s.gold,gold)
@@ -69,7 +70,7 @@ test('all professions fight up to seven, seize flag, kill one emperor and hold t
   }
   assert.deepEqual(stars,[1,2,3,4,5,6,7,0])
   assert.deepEqual(seq,['war','flag','emperor','crown'])
-  assert.ok(d.crowned&&d.seal&&w.king.dead&&g.hero===h&&d.best>=10000)
+  assert.ok(d.crowned&&d.seal&&w.king.dead&&g.hero===h&&d.best>=300&&d.best<=w.roll.posted+w.civilians.length+40)
   assert.equal(g.social.clan,-1);assert.equal(w.army.length,0)
   assert.ok(!g.social.data.sieges)
  }
@@ -152,7 +153,7 @@ test('peaceful dialogue never triggers a service, payment, or draw, and changing
  assert.equal(g.s.job,1);assert.equal(w.d.stars,1);assert.equal(g.cds[2],3)
  assert.equal(g.hero,h)
 })
-test('one sweep of 100 real troops has a single 55ms stop and cannot kill the replacements',()=>{
+test('one sweep of 100 real troops has a single 55ms stop and leaves 60 survivors without replacements',()=>{
  const g=market(),w=g.roads
  w.d.red=true;w.star(4);w.fill()
  const units=w.army.filter(v=>v.rank<0).slice(0,100)
@@ -164,21 +165,23 @@ test('one sweep of 100 real troops has a single 55ms stop and cannot kill the re
  assert.equal(g.timer.stops.length,1)
  assert.ok(Math.abs(g.timer.stops[0].length-.055)<1e-6)
  w.fill()
- assert.equal(w.army.filter(m=>!old.has(m.uid)&&m.life===m.max).length,100)
+ assert.equal(w.army.filter(m=>!old.has(m.uid)).length,0)
+ assert.equal(w.roll.lost,100);assert.equal(w.army.length,60)
  for(let i=0;i<5;i++)w.impact(4,false)
  assert.ok(g.timer.stops.reduce((v,t)=>v+t.length,0)<=.140001)
 })
-test('one thousand distinct living troops survive a compact save, no second clock or duplicated drops',()=>{
+test('survivors of one thousand distinct troops persist in a compact save, no second clock or duplicated drops',()=>{
  const E=load({seed:33}),g=hero(E,{level:790,power:810,n:35}),w=g.roads
  Object.assign(g.hero,{x:-15,y:41})
- w.draw(w.civilians[0]);w.star(7);g.press=true
+ w.draw(w.civilians[0]);w.star(7);w.fill();g.press=true
+ assert.equal(new Set(w.army.map(m=>m.uid)).size,1000)
  for(let i=0;i<80;i++)g.update(.05)
  const raw=JSON.stringify({...g.s,roads:w.save()})
  assert.ok(Buffer.byteLength(raw)<280000)
  const x=new E.Adventure(E.HeroArchive.validate(raw))
  assert.equal(x.clock,g.clock);assert.equal(x.hp,g.hp)
  assert.deepEqual(x.roads.army.map(m=>[m.uid,m.x,m.y,m.life,m.cd]),w.army.map(m=>[m.uid,m.x,m.y,m.life,m.cd]))
- assert.equal(new Set(x.roads.army.map(m=>m.uid)).size,1000)
+ assert.equal(new Set(x.roads.army.map(m=>m.uid)).size,1000-w.roll.lost)
  assert.ok(x.roads.army.every(m=>m.life>0))
  assert.equal(x.pickups.length,g.pickups.length)
  x.update(.05);assert.equal(x.clock,g.clock+.05)
@@ -260,11 +263,11 @@ test('a conquered province has an independent garrison, first oath, taxation, re
   Object.assign(g.hero,g.land.gate);conquer()
  }
 })
-test('the same city can be surrendered, dissolved and repopulated under the new banner',()=>{
+test('a guild can yield twice without dying in a formal challenge',()=>{
  const g=market(),w=g.roads,m=w.civilians.find(m=>m.role==='guild')
  Object.assign(g.hero,m.home)
  w.serviceAt(m);w.hit(m,1e8)
- assert.ok(w.d.city.guild&&!w.d.city.dissolved)
+ assert.ok(w.d.city.guild&&!w.d.city.dissolved&&!m.dead&&m.life===1)
  w.star(0);w.fill();w.d.seconds+=46;g.update(.05)
  assert.ok(!m.dead);w.serviceAt(m);w.hit(m,1e8)
  assert.ok(w.d.city.dissolved&&m.friend)

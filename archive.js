@@ -164,6 +164,12 @@ const HeroArchive=(()=>{
     const d=s.roads,p=d.state
     need(record(d)&&d.version===1&&int(d.stars,7)&&int(d.id)&&int(d.total)&&int(d.best)&&record(d.city)&&record(d.broken))
     if(s.roadOwner!==undefined)need(typeof s.roadOwner==='string'&&/^[0-9-]{1,100}$/.test(s.roadOwner))
+    const roll=d.city.roll
+    if(roll!==undefined){
+     need(record(roll)&&int(roll.stage,7)&&int(roll.posted)&&int(roll.lost,roll.posted)&&int(roll.banners,255)&&
+      record(roll.fallen)&&record(roll.escorts)&&Array.isArray(roll.rest)&&roll.rest.length<=1000&&
+      [roll.guard,roll.invaders].every(a=>Array.isArray(a)&&a.length<=24&&a.every(m=>m===null||record(m)&&int(m.uid,d.id))))
+    }
     if(d.city.fronts)need(mapOf(d.city.fronts,f=>record(f)&&int(f.region,5)&&int(f.n,35)&&Math.floor(f.n/6)===f.region&&int(f.remaining,16)&&Array.isArray(f.column)&&f.column.length<=16))
     if(d.revision===2)need(record(d.issued)&&record(d.paid)&&Array.isArray(d.city.provinces)&&d.city.provinces.length===6)
     if(p){
@@ -171,8 +177,10 @@ const HeroArchive=(()=>{
       list(p.cds,5,Number.isFinite)&&Array.isArray(p.army)&&p.army.length<=1000&&
       Array.isArray(p.civilians)&&p.civilians.some(v=>v.role==='emperor')&&Array.isArray(p.drops)&&
       p.drops.every(v=>record(v)&&(!v.g||gear(v.g))))
+    }
+    if(p||roll){
      const ids=new Set()
-     for(const row of p.army){
+     for(const row of [...(p?.army||[]),...(roll?.rest||[])]){
       need(Array.isArray(row)&&row.length>=12&&row.length<=24&&int(row[0],d.id)&&!ids.has(row[0])&&
        row.every((x,i)=>i===1?typeof x==='string':Number.isFinite(x)))
       ids.add(row[0])

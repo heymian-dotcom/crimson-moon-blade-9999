@@ -93,6 +93,8 @@ fs.mkdirSync(dir,{recursive:true})
  for(const type of ['flag','emperor','crown'])assert.equal(events.filter(e=>e.type===type).length,1)
  assert.ok(log.some(a=>a.stars===4&&a.alive===160))
  assert.ok(events.some(e=>e.type==='loot'&&e.id==='first-crown'))
+ // Optional handoff for the city permanence test. Only the isolated fixture is stored.
+ if(process.env.POST_SAVE)fs.writeFileSync(process.env.POST_SAVE,await p.evaluate(()=>snapshot()))
  console.log('PASS',f,end.time,end.kills)
  }finally{
   for(const [name,data] of Object.entries({inputs,log,events}))fs.writeFileSync(dir+'/'+name+'.json',JSON.stringify(data))

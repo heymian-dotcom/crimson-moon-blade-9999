@@ -133,3 +133,20 @@
 #play.roadBusy :is(#top,#right,#controls,#joystick,#shortcuts,#feed,#toast,#mission) *{text-shadow:0 1px 1px #120b0b}
 /* Keep the actual touch targets and text, skip expensive compositing of every glow. */
 #play.roadBusy>:not(#shade),#play.roadBusy>:not(#shade) *{filter:none!important;box-shadow:none!important;transition:none!important;backdrop-filter:none!important;animation:none!important;text-shadow:none!important}
+
+/* Keep the centre lane open. Retain the full tap area of each command. */
+#streetStats{display:block;font:600 .84em/1.45 system-ui;color:#ffcf7c;font-variant-numeric:tabular-nums}
+#streetStats:empty{display:none}
+.residents>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:9px 0}
+.residents>div button{min-height:44px;font-size:.9em;padding:.4em}
+#play.streetFight #mission{font-size:.91em;line-height:1.42;padding:.35em .6em;margin-top:1.23em;max-width:100%}
+#play.streetFight #feed div:not(:last-child){display:none}
+#play.streetFight #feed{max-width:40vw;opacity:.88}
+#play.streetFight #feed div{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(orientation:portrait){
+ #play.streetFight #right{align-items:flex-end;gap:5px}
+ #play.streetFight #right :is(#dailyDoor,#fieldDoor,#kingDoor){width:5.3em;min-width:58px;margin:0;justify-content:center;padding:0;font-size:.86em;background:#23110ec7}
+ #play.streetFight #right :is(#dailyDoor,#fieldDoor,#kingDoor) i{display:none}
+ #play.streetFight #right #kingDoorTitle{font-size:.96em}
+ #play.streetFight #mini{width:6em;margin-right:.46em}
+}
