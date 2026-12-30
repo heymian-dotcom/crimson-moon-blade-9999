@@ -5,10 +5,10 @@ const RoadPaint={
   const key=img.src+':'+left+':'+Math.round(size)
   const cache=p.armyArt??=new Map()
   if(cache.has(key))return cache.get(key)
-  if(cache.size>=96)cache.clear()
+  if(cache.size>=160)cache.delete(cache.keys().next().value)
   const a=document.createElement('canvas')
   a.width=Math.ceil(size);a.height=Math.ceil(size*img.height/img.width)
-  const c=a.getContext('2d')
+  const c=a.getContext('2d',{willReadFrequently:typeof rasterCanvas!=='undefined'&&rasterCanvas})
   if(left){c.translate(a.width,0);c.scale(-1,1)}
   c.drawImage(img,0,0,a.width,a.height)
   cache.set(key,a);return a
@@ -17,12 +17,17 @@ const RoadPaint={
  // Both sides of an exit use the same offset, including a reversal on the next step.
  borders(p){
   const {g,c,w,h,u,v,x,y}=p,R=g.roads
-  if(g.auto||!R.enabled||g.s.raid||g.expedition)return
-  for(const [e,L] of R.pendingTiles){
+  if(g.auto||!R.enabled)return
+  const tiles=[...R.pendingTiles].filter(([e])=>dist(e,g.hero)<8.8)
+  // At a fork, show the passage nearest the traveller.
+  const door=tiles.filter(([e])=>e.side==='D'||e.side==='S').sort(([a],[b])=>dist(g.hero,a)-dist(g.hero,b))[0]
+  for(const [e,L] of tiles){
+   if((e.side==='D'||e.side==='S')&&e!==door?.[0])continue
    const a=R.offset(e,L)
    if(!a||dist(e,g.hero)>8.8)continue
    const edgeX=x+(a.x>0?a.x+2.25:2.25)*u,edgeY=y+(a.y>0?a.y+2.25:2.25)*v
-   const bounds=a.x?[a.x>0?edgeX:0,0,a.x>0?w-edgeX:edgeX,h]:[0,a.y>0?edgeY:0,w,a.y>0?h-edgeY:edgeY]
+   const sideways=e.side==='W'||e.side==='E'
+   const bounds=sideways?[a.x>0?edgeX:0,0,a.x>0?w-edgeX:edgeX,h]:[0,a.y>0?edgeY:0,w,a.y>0?h-edgeY:edgeY]
    if(bounds[2]<=0||bounds[3]<=0)continue
    c.save()
    c.beginPath();c.rect(...bounds);c.clip()
@@ -30,17 +35,30 @@ const RoadPaint={
    const view=Object.create(p)
    const prev=cache.get(L)
    const X=x+a.x*u,Y=y+a.y*v
-   Object.assign(view,{x:X,y:Y,g:{land:L,region:Math.floor(e.n/6),social:g.social},tileStamp:prev?.u===u&&prev.w===w&&prev.h===h?prev.stamp:null})
+   Object.assign(view,{x:X,y:Y,g:{land:L,region:e.out!=null?g.region:Math.floor(e.n/6),social:g.social},tileStamp:prev?.u===u&&prev.w===w&&prev.h===h?prev.stamp:null})
    view.landscapeWindow()
    cache.set(L,{u,w,h,stamp:view.tileStamp})
    for(const o of L.props){
     const px=X+o.x*u,py=Y+o.y*v
     if(px>-3*u&&px<w+3*u&&py>0&&py<h+5*u)p.img('a'+o.kind,px,py,o.w*u,o.flip)
    }
+   const zone=R.adjacent(e,L)
+   if(zone){
+    const person=m=>{
+     const px=X+m.x*u,py=Y+m.y*v
+     if(m.dead||px<-2*u||px>w+2*u||py<-u||py>h+4*u)return
+     const id=m.player?'hero'+m.icon:m.sprite||(m.wild?'w':m.boss?'b':'m')+m.id
+     p.img(id,px,py,(m.boss?2.7:m.elite?1.8:1.3)*u,m.face<0)
+     if(m.alert>0||m.elite)p.label(m.name,px,py-u*1.5,'#ffdeb0')
+    }
+    for(const m of zone.mobs)person(m)
+    if(zone.social)for(const m of zone.social.list)if(m.side!==1)person(m)
+    for(const o of zone.pickups||[])p.label(o.name||'掉落',X+o.x*u,Y+o.y*v,'#f6cd6b',p.font,true)
+   }
    c.restore()
    c.fillStyle='#c9a46552'
-   if(a.x)c.fillRect(edgeX-4*u,y+30.55*v,8*u,2.9*v)
-   else c.fillRect(x+10.55*u,edgeY-4*v,2.9*u,8*v)
+   if(sideways)c.fillRect(edgeX-4*u,y+30.55*v,8*u,2.9*v)
+   else c.fillRect(x+(e.x-1.45)*u,edgeY-4*v,2.9*u,8*v)
   }
  },
  atlas(p,c,ox,oy,unit){
@@ -66,7 +84,7 @@ const RoadPaint={
    p.label(a.name+(a.locked?' 鎖':''),X,Y-u*1.42,a.locked?'#ada697':'#ffe494',p.font,true)
   }
  },
- draw(p){
+ scenery(p){
   const {g,x,y,w,h,c,u,v,font}=p,R=g.roads,d=R.d
   const on=(x,y)=>x>-3*u&&x<w+3*u&&y>-u&&y<h+4*u
   c.save()
@@ -99,9 +117,33 @@ const RoadPaint={
    const gate=o.name.includes('門')&&o.name!=='木門'
    const img=gate?(R.block(o.x,o.y)?'fort0':'a0'):o.name==='箭樓'?'fort5':o.name==='貨攤'?'fort4':'fort1'
    p.img(img,X,Y+v*.46,(gate?3.6:o.name==='貨攤'?2:1.28)*u)
-   if(o.life!==o.max){c.fillStyle='#ff9244';c.fillRect(X-u/2,Y-u,u*o.life/o.max,4)}
+
   }
-  const t=g.clock
+  c.restore()
+ },
+ draw(p){
+  const {g,x,y,w,h,c,u,v}=p,R=g.roads,d=R.d
+  const on=(x,y)=>x>-3*u&&x<w+3*u&&y>-u&&y<h+4*u
+  c.save()
+  // A padded transparent layer holds only static buildings. Moving the camera,
+  // damage bars, soldiers, hazards and text don't require rebuilding the town.
+  if(p.busy&&typeof document!=='undefined'&&x>-4*u){
+   const near=R.landmarks.find(a=>a.shop&&dist(g.hero,a)<=3.3)
+   const key=[w,h,u,near?.name,d.crowned,d.war?.flag,d.stars>=5,R.changes].join('|')
+   let b=p.townStamp
+   const pad=Math.ceil(3*u)
+   if(!b||b.key!==key||Math.abs(b.x-x)>pad-1||Math.abs(b.y-y)>pad-1){
+    const canvas=b?.canvas||document.createElement('canvas')
+    canvas.width=w+pad*2;canvas.height=h+pad*2
+    this.scenery(Object.assign(Object.create(p),{x:x+pad,y:y+pad,c:canvas.getContext('2d',{willReadFrequently:true}),w:canvas.width,h:canvas.height}))
+    p.townStamp=b={canvas,key,x,y}
+   }
+   c.drawImage(b.canvas,Math.round(x-b.x)-pad,Math.round(y-b.y)-pad)
+  }else this.scenery(p)
+  for(const o of R.props)if(!o.dead&&o.life!==o.max){
+   c.fillStyle='#ff9244';c.fillRect(x+o.x*u-u/2,y+o.y*v-u,u*o.life/o.max,4)
+  }
+  const t=g.clock,font=p.font
   let visible=0
   const draw=m=>{
    const X=x+m.x*u,Y=y+m.y*v

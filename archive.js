@@ -158,7 +158,7 @@ const HeroArchive=(()=>{
    }
    if(s.away)need(int(s.away.mode,2)&&int(s.away.time))
    const g=new Adventure(JSON.parse(raw))
-   need(g.land&&g.s.n===s.n&&Number.isFinite(g.rating)&&Number.isFinite(g.resolve)&&g.job)
+   need(g.land&&(g.s.n===s.n||g.expedition?.walked&&g.expedition.home.n===s.n)&&Number.isFinite(g.rating)&&Number.isFinite(g.resolve)&&g.job)
    return s
   }catch{throw Error('invalid')}
  }

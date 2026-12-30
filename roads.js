@@ -16,7 +16,7 @@ class Roads{
   this.d={version:1,id:0,stars:0,heat:0,red:false,seconds:0,chain:0,total:0,best:0,lifeKills:0,
    chainLeft:0,unseen:0,rise:false,starAge:0,counters:0,cuffs:0,why:'和平',broken:{},paid:{},...saved}
   this.army=[];this.pool=[];this.friends=[];this.civilians=[];this.shots=[];this.fx=[];this.events=[]
-  this.blocks=new Map();this.props=[];this.bins=new Map();this.cadence=0;this.step=0;this.nextTell=0
+  this.blocks=new Map();this.props=[];this.bins=new Map();this.cadence=0;this.changes=0;this.step=0;this.nextTell=0
   this.landmarks=[cityPoint(-8,41,'東城門'),cityPoint(-15,41,'赤沙市集'),cityPoint(-21,41,'醉月樓')]
   const nextId=this.d.id
   this.town();this.palace();this.districts()
@@ -29,6 +29,7 @@ class Roads{
   if(saved.moment&&saved.trails)for(const trail of Object.values(saved.trails))trail.time-=saved.state?0:saved.moment
   if(saved.state){
    const p=saved.state
+   if(p.outland)this.resumeOutland(p.outland)
    if(p.seed===g.land.seed||p.retreat){
     if(!g.land.pass(p.x,p.y))Object.assign(p,this.closest(p))
     Object.assign(g.hero,posePoint(p))
@@ -42,6 +43,8 @@ class Roads{
     this.tell=p.tell;this.nextTell=p.nextTell
     this.step=p.step||0
     g.face=p.face||g.face
+    if(p.scene)this.thawScene(p)
+    if(p.fx)this.fx=p.fx
    }
   }
   delete this.d.state
@@ -511,20 +514,120 @@ class Roads{
  get city(){return this.g.hero.x<0&&!this.g.s.raid&&!this.g.expedition}
  get enabled(){const g=this.g;return !g.social.war&&!g.social.duel&&!g.social.street?.red}
  get visible(){return this.enabled&&(this.active||this.city||this.g.hero.x<5)}
+ // A single reference table preserves owner, target, summons, projectile sources,
+ // shared boss and loot references. It never contains the terrain or a second hero.
+ static session='mobs zones walls beast target wild leader roamer lordWatch campKing escort nodes braziers defense contest expedition serial manualUntil direction hazard type quota danger refill castId ember pulse souls slowUntil lastHit lastSkill'.split(' ')
+ freezeScene(){
+  const g=this.g,rows=[],shapes=[],keys=new Map(),refs=new Map([[g,-1],[g.hero,-2],[g.social,-3],[g.s,-4],[g.land,-5]])
+  const encode=v=>{
+   if(v==null||typeof v!=='object')return v
+   if(refs.has(v))return [refs.get(v)]
+   const id=rows.length
+   refs.set(v,id)
+   const row=[]
+   rows.push(row)
+   if(v instanceof Map){row.push(-2);for(const [k,o] of v)row.push(encode(k),encode(o))}
+   else if(v instanceof Set){row.push(-3);for(const o of v)row.push(encode(o))}
+   else if(Array.isArray(v)){
+    row.push(-1)
+    for(const o of v)row.push(encode(o))
+   }else{
+    const names=Object.keys(v).filter(k=>v[k]!==undefined&&typeof v[k]!=='function')
+    const signature=JSON.stringify(names)
+    if(!keys.has(signature)){keys.set(signature,shapes.length);shapes.push(names)}
+    row.push(keys.get(signature))
+    for(const k of names)row.push(encode(v[k]))
+   }
+   return [id]
+  }
+  const scene=Object.fromEntries(Roads.session.map(k=>[k,g[k]]))
+  encode({...scene,peers:g.social.list,slides:[...(g.slides||[])],pool:g.divine.pool,mark:this.mark?.uid})
+  return {shapes,rows}
+ }
+ thawScene(state){
+  const g=this.g,{rows,shapes}=state.scene
+  if(!Array.isArray(rows)||rows.length>18000||!Array.isArray(shapes))throw Error('scene')
+  const external=[null,g,g.hero,g.social,g.s,g.land]
+  const items=rows.map(r=>r[0]===-2?new Map():r[0]===-3?new Set():r[0]===-1?[]:{})
+  for(let i=0;i<rows.length;i++){
+   const [shape,...values]=rows[i],names=shapes[shape]
+   let mapKey
+   if(shape>=0&&(!Array.isArray(names)||names.length!==values.length))throw Error('shape')
+   for(let j=0;j<values.length;j++){
+    const key=shape<0?j:names[j],v=values[j]
+    let mapKey
+   if(shape>=0&&(typeof key!=='string'||['__proto__','constructor','prototype'].includes(key)))throw Error('field')
+    if(Array.isArray(v)&&(!Number.isInteger(v[0])||v[0]<-5||v[0]>=items.length))throw Error('ref')
+    const value=Array.isArray(v)?v[0]<0?external[-v[0]]:items[v[0]]:v
+    if(shape===-2){if(j%2)items[i].set(mapKey,value);else mapKey=value}
+    else if(shape===-3)items[i].add(value)
+    else items[i][key]=value
+   }
+  }
+  const a=items[0]
+  for(const k of Roads.session)if(Object.hasOwn(a,k))g[k]=a[k]
+  g.slides=new Map(a.slides);g.social.list=a.peers;g.divine.pool=a.pool
+  this.mark=this.civilians.find(v=>v.uid===a.mark)||this.army.find(v=>v.uid===a.mark)
+  if(g.target?.world)g.target=this.army.find(v=>v.uid===g.target.uid)||this.civilians.find(v=>v.uid===g.target.uid)
+  const f=g.contest
+  if(f){
+   Object.setPrototypeOf(f,FieldHunt.prototype)
+   Object.setPrototypeOf(f.skills,g.expedition?OutlandArts.prototype:FieldArts.prototype)
+   Object.setPrototypeOf(f.skills.track,HunterTrack.prototype)
+   f.g=g;f.F=g.social;f.record=fieldStats(g.s)
+   f.skills.g=g;f.skills.f=f;f.skills.b=f.boss
+   f.expedition=g.expedition
+   // The loot list and the objects on the ground share identity during the claim window.
+   if(f.drops?.length)for(let i=0;i<g.pickups.length;i++){
+    const o=g.pickups[i]
+    const claim=f.drops.find(v=>v.x===o.x&&v.y===o.y&&v.g?.uid===o.g?.uid)
+    if(claim)g.pickups[i]=claim
+   }
+  }
+ }
+ trailState(){
+  const g=this.g,trails={...this.d.trails}
+  for(const [key,a] of this.parked){
+   const units=[],gone=[],foreign=[],L=a.land,extras=[]
+   for(const m of a.mobs){
+    if(m.spawnSeed!==L.seed&&m.spawnSeed!=null){foreign.push(m);continue}
+    if(m.slot==null){
+     if(m.life!==m.max||m.dead||m.alert)extras.push([m.uid,m.id,m.x,m.y,m.life,m.dead,m.cd,m.alert])
+     continue
+    }
+    units.push([m.slot,m.uid,+m.x.toFixed(3),+m.y.toFixed(3),m.life,m.dead,m.alert||0,+m.swing.toFixed(3),+m.cd.toFixed(3)])
+   }
+   for(let i=0;i<46;i++)if(!units.some(v=>v[0]===i))gone.push(i)
+   trails[key]={time:a.parkTime,drops:a.pickups,units,gone,foreign,extras,seed:L.seed}
+  }
+  for(const [key,v] of Object.entries(trails)){
+   if(!v.drops.length&&!v.units?.length&&!v.foreign?.length&&!v.extras?.length)delete trails[key]
+  }
+  return trails
+ }
+ resumeOutland(meta){
+  const {g,d}=this,def=Outlands[meta.id]
+  if(!def||!d.portal)throw Error('outland')
+  this.archive=d.portal;g.roads=this
+  g.expedition={...meta,def}
+  g.selectRegion(def.region*6,false,false);g.title=def.map
+  g.q={...newQuest(),done:true}
+  g.build(false,true)
+  this.prepare(g.land);this.grade()
+ }
  save(){
   const g=this.g,d=this.d
   const data={...d,residents:this.civilians.filter(m=>!m.battle&&!m.temporary),id:d.id}
-  data.moment=g.clock
+  data.moment=g.clock;data.trails=this.trailState();data.revision=2
   if(this.enabled&&(this.active||this.city||d.walked&&!g.auto||g.pickups.some(o=>o.event))){
    const state=data.state={...posePoint(g.hero),seed:g.land.seed,ready:g.divine.ready,until:g.divine.until,
     drops:g.pickups,army:this.army.map(Roads.pack),friends:this.friends,shots:this.shots,civilians:this.civilians,tell:this.tell,nextTell:this.nextTell,cadence:this.cadence,step:this.step,face:g.face}
    for(const k of Roads.vitals)state[k]=g[k]
+   delete data.residents
+   state.scene=this.freezeScene();state.fx=this.fx
    if(g.expedition?.walked){
-    const home=g.expedition.home
-    state.retreat=true;state.seed=home.pos.seed;state.x=home.pos.x;state.y=home.pos.y
-    const dx=state.x-g.hero.x,dy=state.y-g.hero.y
-    state.army=state.army.map(row=>{row[3]+=dx;row[4]+=dy;return row})
-    state.drops=state.drops.map(o=>({...o,x:o.x+dx,y:o.y+dy}))
+    const {id,tile,seed,day,home}=g.expedition
+    state.outland={id,tile,seed,day,home,walked:true}
    }
   }
   return data
@@ -565,11 +668,13 @@ class Roads{
   this.prepare(L)
  }
  // The current field stays in Adventure. Park only local references on the far side of a seam.
- static local='land home npc nodes mobs pickups braziers escort defense leader groupSize type quota wild randPoint fieldDay social roamer lordWatch lordPlans campKing legend realm worldEvent focus refill arrived danger'.split(' ')
+ static local='land home npc nodes mobs pickups braziers escort defense leader groupSize type quota wild randPoint fieldDay social roamer lordWatch lordPlans campKing legend realm worldEvent focus refill arrived danger hazard bossRule wildRule hunting'.split(' ')
  routes(L=this.g.land){
   const g=this.g,{n,raid,hard}=g.s
-  if(g.expedition)return [cityPoint(7,L.h-2,'回程')]
-  if(raid)return [{...cityPoint(7,L.h-2,'返回野外'),n}]
+  if(g.expedition||raid){
+   const back=g.expedition?this.archive:this.d.raidReturn
+   return [{...cityPoint(7,1,g.expedition?'回程':'返回野外'),side:'R',n:back?.n??n,door:back?.x??(hard?8:5)}]
+  }
   const list=[]
   const road=(x,y,id,side,name,raid=false,hard=false)=>{
    if(id<0||id>35)return
@@ -583,7 +688,7 @@ class Roads{
   road(8,L.h-2,n,'D','噩夢',true,true)
   if(typeof Outlands!=='undefined')for(let i=0;i<3;i++){
    const id=g.region*3+i
-   list.push({...cityPoint(16+i*4,L.h-2,Outlands[id].map),out:id})
+   list.push({...cityPoint(16+i*4,L.h-2,Outlands[id].map),out:id,side:'D'})
   }
   list.push({...cityPoint(28,L.h-2,'深入'),delve:true})
   return list
@@ -613,23 +718,87 @@ class Roads{
    for(let y=1;y<L.h-1;y++)for(let x=11;x<=13;x++)clear(x,y)
    for(let x=4;x<=29;x++)for(let y=45;y<=47;y++)clear(x,y)
    for(let y=41;y<46;y++)clear(7,y)
-  }else for(let y=L.h-8;y<L.h-1;y++)for(let x=6;x<9;x++)clear(x,y)
+  }else{
+   for(let y=1;y<L.h-1;y++)for(let x=6;x<9;x++)clear(x,y)
+   for(let x=6;x<=L.start.x+1;x++)clear(x,Math.round(L.start.y))
+  }
   L.graded=true;this.flow=null
  }
  offset(e,L){
   const a=this.g.land
+  if(e.side==='D')return point(e.x-7,a.h-4.5)
+  if(e.side==='R')return point(7-e.door,4.5-L.h)
   return e.side==='E'?point(a.w-4.5,0):e.side==='W'?point(4.5-L.w,0):
    e.side==='N'?point(0,4.5-L.h):e.side==='S'?point(0,a.h-4.5):null
  }
  warm(e){
   const g=this.g
-  if(e.n==null||e.locked||this.pendingTiles.has(e))return
-  const r=Realms[Math.floor(e.n/6)],q=g.quest(e.n,e.raid,e.hard)
-  const seed=2741+e.n*127+(e.raid?7703+q.step*277:0)+(e.hard?99991:0)
-  const t=r.terrain[e.raid?(e.n%6+q.step)%6:e.n%6]
-  const local=this.parked.get(qKey(e.n,!!e.raid,!!e.hard))
-  this.pendingTiles.set(e,local?.land||new Terrain(seed,r,t,!!e.raid,e.n))
+  if(e.delve||e.floor||e.locked||this.pendingTiles.has(e))return
+  const out=e.out!=null,day=huntDay(Date.now())
+  const n=out?Outlands[e.out].region*6:e.n
+  if(n==null)return
+  const region=Math.floor(n/6),r=Realms[region],q=out?newQuest():g.quest(n,!!e.raid,!!e.hard)
+  const seed=out?day*103+e.out*877+1491:2741+n*127+(e.raid?7703+q.step*277:0)+(e.hard?99991:0)
+  const t=r.terrain[out?(day+e.out)%6:e.raid?(n%6+q.step)%6:n%6]
+  const key=qKey(n,!!e.raid,!!e.hard),local=!out&&this.parked.get(key)
+  const L=local?.land||new Terrain(seed,r,t,!!e.raid,n)
+  if(!local){
+   // Only the deterministic field generator runs here. No new Adventure, reward,
+   // quest, player, AI clock or global random stream is allocated by prefetch.
+   const zone={land:L,s:{n,raid:!!e.raid,hard:!!e.hard,k:g.s.k},region,r,q,expedition:out,
+    scale:1+tier(n,!!e.raid,!!e.hard)*.096,fieldRandom:rng(seed*113),serial:g.serial,
+    spawn:g.spawn,setRare:g.setRare,mobs:[],nodes:[]}
+   g.populate.call(zone)
+   g.serial=zone.serial
+   const {mobs,nodes,randPoint,fieldDay,npc}=zone
+   if(out)for(const m of mobs){m.sprite='guard'+e.out;m.name=sentryNames[e.out];m.ranged=e.out%3===1}
+   L.population={mobs,nodes,randPoint,fieldDay,npc}
+   if(!out)this.recall(L.population,this.d.trails[key])
+  }
+  this.pendingTiles.set(e,L)
   g.emit('neighbour',{theme:t,r})
+ }
+ adjacent(e,L){
+  if(L.population)return L.population
+  return this.parked.get(qKey(e.n,!!e.raid,!!e.hard))
+ }
+ // One second patrols while far away, and a quarter second near the seam.
+ // Only already-visited zones can own effects and drops.
+ remote(dt){
+  if((this.farWait=(this.farWait||0)-dt)>0)return
+  this.farWait=.25
+  const g=this.g,t=g.clock,near=new Set(this.pendingTiles.values())
+  const patrol=(L,a,step)=>{
+   if(!a)return
+   for(const m of a.mobs){
+    if(m.dead){m.dead=Math.max(.05,m.dead-step);continue}
+    if(m.quest||m.boss||m.elite||m.player||m.alert>0)continue
+    const angle=m.uid+Math.floor(t/4)
+    const x=m.x+Math.cos(angle)*step*.55,y=m.y+Math.sin(angle)*step*.55
+    if(L.pass(x,y)&&Math.hypot(x-m.origin.x,y-m.origin.y)<3){m.x=x;m.y=y;m.face=Math.sign(Math.cos(angle))}
+   }
+  }
+  for(const [e,L] of this.pendingTiles)if(L.population)patrol(L,L.population,.25)
+  for(const [k,a] of this.parked){
+   const age=t-a.parkTime
+   if(!near.has(a.land)&&age<1)continue
+   patrol(a.land,a,age)
+   const h=this.d.trails[k]
+   if(h){h.drops=a.pickups=a.pickups.filter(o=>o.artifact||(o.age+=age)<90);h.time=t}
+   a.parkTime=t
+  }
+ }
+ recall(a,h){
+  if(!h||!h.units)return
+  const units=new Map(h.units.map(row=>[row[0],row]))
+  a.mobs=a.mobs.filter((m,i)=>{
+   const row=units.get(i)
+   if(!row)return !h.gone?.includes(i)
+   const [,uid,x,y,life,dead,alert,swing,cd]=row
+   Object.assign(m,{uid,x,y,life,dead:dead?Math.max(.05,dead-(this.g.clock-h.time)):0,alert,swing,cd})
+   return true
+  })
+  if(h.foreign)a.mobs.push(...h.foreign)
  }
  crossroads(){
   const {g,d}=this,h=g.hero
@@ -669,7 +838,7 @@ class Roads{
   const back={n:s.n,raid:s.raid,hard:s.hard,x:e.x,y:e.y-1.5}
   this.transit=true;d.walked=true
   if(e.out!=null){
-   this.archive=back;this.tile=null
+   this.archive=d.portal=back;this.tile=this.pendingTiles.get(e)
    if(!enterOutland(g,e.out,permittedDepth(s,e.out))){this.transit=false;return false}
    g.expedition.walked=true
   }else{
@@ -685,7 +854,14 @@ class Roads{
     this.prepare(g.land)
     this.parked.delete(key)
     g.compute()
-   }else g.build(false,true)
+   }else{
+    g.build(false,true)
+    const rest=d.trails[key]?.extras
+    if(rest&&!e.floor)for(const [uid,id,x,y,life,dead,cd,alert] of rest){
+     const m=g.mobs.find(v=>v.slot==null&&v.id===id&&!v.restored)
+     if(m)Object.assign(m,{uid,x,y,life,dead,cd,alert,restored:true})
+    }
+   }
    const saved=d.trails[key]
    if(saved&&!e.floor)g.pickups=saved.drops.filter(o=>o.artifact||(o.age+=Math.max(0,g.clock-saved.time))<90)
    delete d.trails[key]
@@ -696,12 +872,14 @@ class Roads{
   const dest=offset&&dist(old,e)<1?point(old.x-offset.x,old.y-offset.y):
    e.side==='E'?point(1.9,32):e.side==='W'?point(L.w-2.9,32):
    e.side==='N'?point(12,L.h-2.9):e.side==='S'?point(12,1.9):
-   e.raid||g.expedition?point(7,L.h-3.4):point(e.x,e.y>46?45.4:e.y)
+   e.side==='D'?point(7,2.6):e.side==='R'?point(e.door,L.h-3.5):point(e.x,e.y>46?45.4:e.y)
   if(!e.side&&!e.floor&&!g.expedition&&!e.ret)Object.assign(dest,d.raidReturn||point(5,45))
-  if(e.side==='D')d.raidReturn=back
+  if(e.side==='D'&&e.out==null)d.raidReturn=back
   if(e.floor)Object.assign(dest,L.closest(old))
   this.translate(from,old,dest)
-  if(offset)for(const a of this.exits)if(a.n===back.n&&a.side!=='D')this.warm(a)
+  if(offset)for(const a of this.exits){
+   if(e.side==='R'?a.x===e.door&&a.side==='D':a.side==='R'||a.n===back.n&&a.side!=='D')this.warm(a)
+  }
   this.protection=g.clock;this.transit=false
   d.crossed++;d.walked=true
   this.log('region',{from:title,to:g.title,old,dest});g.emit('cross',g.title)
@@ -710,7 +888,7 @@ class Roads{
  back(){
   const g=this.g
   g.expedition=null
-  return this.cross({...this.archive,ret:true})
+  return this.cross({...this.exits[0],ret:true})
  }
  translate(from,old,dest){
   const {g,d}=this
@@ -724,11 +902,16 @@ class Roads{
   shift(g.hero,true);shift(g.beast,true);if(g.beast)g.beast.path=[]
   for(const o of [...this.civilians.filter(m=>m.role!=='provinceGuard'&&m.hostile&&dist(m,old)<8),...this.army,...this.shots,...this.fx,...this.friends,this.tell,d.last,g.ember,g.departure,g.divine.pool])shift(o,o?.world)
   for(const w of g.walls)for(const p of w.segments)shift(p)
-  for(const z of g.zones){shift(z);shift(z.from);shift(z.to)}
+  shift(d.burst?.origin);shift(g.divine.pool?.at)
+  for(const z of g.zones){shift(z);shift(z.from);shift(z.to);shift(z.path?.from);shift(z.path?.to)}
   for(const m of from.social.list)if(m.side===1){
    shift(m,true);m.path=[];m.goal=null
    const idx=g.social.list.findIndex(v=>v.id===m.id)
-   if(idx>=0)g.social.list[idx]=m
+   if(idx>=0){
+    const replacement=g.social.list[idx]
+    g.social.list[idx]=m
+    if(g.contest)g.contest.allies=g.contest.allies.map(a=>a===replacement?m:a)
+   }
   }
   for(const m of from.mobs.slice())if(!m.boss&&!m.quest&&!m.player&&!m.legend&&(m.alert>0||g.slides?.has(m))&&dist(m,old)<5){
    from.mobs.splice(from.mobs.indexOf(m),1);shift(m,true)
@@ -862,7 +1045,7 @@ class Roads{
   o.life=Math.max(0,o.life-damage)
   this.d.broken[o.key]={life:o.life,until:this.d.seconds+120}
   if(!o.life){
-   o.dead=true;this.flow=null
+   o.dead=true;this.changes++;this.flow=null
    this.fxAt(o,'wood',1)
    this.log('break',{name:o.name});this.crime(2,'撞破'+o.name)
   }
@@ -1121,7 +1304,7 @@ class Roads{
   this.endChallenge()
   d.cuffs=12;d.red=false;g.cancel();g.hp=Math.max(1,g.hp);d.why='被捕'
   this.star(0);this.fill()
-  d.escort=!g.s.raid&&!g.expedition
+  d.escort=true
   if(d.escort){this.approach(g.land);this.grade()}
   this.escortPath=null
   this.say('被捕 · 服刑 12 秒或按突掙脫')
@@ -1131,6 +1314,7 @@ class Roads{
   const {g,d}=this,h=g.hero
   d.seconds+=dt
   if(!this.enabled)return
+  if(this.parked.size||this.pendingTiles.size)this.remote(dt)
   this.crossroads()
   const area=this.place()
   if(area!==this.area){if(this.area)this.log('cross',{from:this.area,to:area});this.area=area}
@@ -1146,7 +1330,7 @@ class Roads{
   if(++this.step%20===0)for(const key in d.broken){
    const o=this.blocks.get(+key)
    if(o&&d.broken[key].until<=d.seconds&&dist(o,h)>2){
-    o.life=o.max;o.dead=false;delete d.broken[key];this.flow=null
+    o.life=o.max;o.dead=false;this.changes++;delete d.broken[key];this.flow=null
    }
   }
   this.grudge(dt);this.battle(dt);this.burst(dt);this.allyStep(dt)
@@ -1226,14 +1410,24 @@ class Roads{
  escort(dt){
   const {d,g}=this,h=g.hero
   if(!d.escort)return
-  const path=this.escortPath??=this.path(h,this.jail)
-  if(path.length){
-   const p=path[0]
+  const interior=g.s.raid||g.expedition
+  const goal=interior?this.exits[0]:this.jail
+  const path=this.escortPath??=this.path(h,goal)
+  let left=dt*Math.max(5,(path.length+(interior?105:0))/Math.max(.35,d.cuffs-2))
+  while(path.length&&left>0){
+   const p=path[0],length=dist(h,p)
    g.face=Math.sign(p.x-h.x)||g.face
-   const step=dt*Math.max(5,path.length/Math.max(1,d.cuffs-3))
-   if(dist(p,h)<=step){Object.assign(h,p);path.shift()}
-   else g.move(h,p.x-h.x,p.y-h.y,step)
-  }else if(dist(this.jail,h)<1&&d.escort!==2){
+   if(length>left){g.move(h,p.x-h.x,p.y-h.y,left);return}
+   Object.assign(h,p);path.shift();left-=length
+  }
+  if(dist(h,goal)>=1){this.escortPath=null;return}
+  if(interior){
+   this.escortPath=null
+   if(g.contest)g.contest.end('retired')
+   else if(g.expedition)this.back()
+   else this.cross(goal)
+   this.approach(g.land);this.grade()
+  }else if(d.escort!==2){
    d.escort=2;this.say('已押入大牢 · 突進破門越獄');this.log('prison')
   }
  }

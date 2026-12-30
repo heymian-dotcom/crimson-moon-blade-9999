@@ -231,6 +231,21 @@ class Painter{
  }
  label(text,x,y,color='#ffdf98',sz=this.font,bg=false){
  const c=this.c
+ if(this.busy&&typeof document!=='undefined'&&!this.rasterizing){
+  // Names, status and warnings outlive a frame. Keep bounded native-size glyph stamps.
+  const key=[text,color,Math.round(sz),bg].join('|'),cache=this.glyphs??=new Map()
+  let a=cache.get(key)
+  if(!a){
+   const w=Math.ceil(Math.min(1200,(String(text).length+2)*sz+16)),h=Math.ceil(sz*2.4)
+   a=document.createElement('canvas');a.width=w;a.height=h
+   const copy=Object.assign(Object.create(this),{c:a.getContext('2d',{willReadFrequently:typeof rasterCanvas!=='undefined'&&rasterCanvas}),rasterizing:true})
+   Painter.prototype.label.call(copy,text,w/2,h/2,color,sz,bg)
+   if(cache.size>=112)cache.delete(cache.keys().next().value)
+   cache.set(key,a)
+  }
+  c.drawImage(a,Math.round(x-a.width/2),Math.round(y-a.height/2))
+  return
+ }
  c.font='bold '+Math.round(sz)+'px "PingFang TC","Noto Sans CJK TC",sans-serif'
  c.textAlign='center';c.textBaseline='middle'
  if(bg){let w=c.measureText(text).width+12;c.fillStyle='#090910a8';c.fillRect(x-w/2,y-sz*.72,w,sz*1.5)}
@@ -246,6 +261,13 @@ class Painter{
  img(key,x,y,w,flip=false,alpha=1,center=false){
  const im=this.assets[key];if(!im||!im.width)return
  let c=this.c,h=w*im.height/im.width
+ if(this.busy&&w>2&&w<=350&&im.src){
+  const a=RoadPaint.sprite(this,im,w,flip)
+  if(alpha!==1)c.save(),c.globalAlpha*=alpha
+  c.drawImage(a,Math.round(x-a.width/2),Math.round(y-a.height*(center?.5:.91)))
+  if(alpha!==1)c.restore()
+  return
+ }
  c.save();c.globalAlpha*=alpha;c.translate(x,y);if(flip)c.scale(-1,1)
  c.drawImage(im,-w/2,-h*(center?.5:.91),w,h);c.restore()
  }
@@ -319,15 +341,16 @@ class Painter{
   let stamp=this.tileStamp
   if(!stamp||tile!==stamp.tile||g.land!==stamp.land||Math.abs(x-stamp.x)>mx-2||Math.abs(y-stamp.y)>my-2){
    const canvas=stamp?.canvas||document.createElement('canvas'),width=w+2*mx,height=h+2*my
-   const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(2200000/(width*height)))
+   const ratio=Math.min(devicePixelRatio||1,this.busy?1:2,Math.sqrt(2200000/(width*height)))
    canvas.width=Math.ceil(width*ratio);canvas.height=Math.ceil(height*ratio)
-   const back=canvas.getContext('2d',{alpha:false})
+   const back=canvas.getContext('2d',{alpha:false,willReadFrequently:!!this.busy})
    if(!back)return this.landscape()
    back.setTransform(canvas.width/width,0,0,canvas.height/height,0,0)
    const copy=Object.assign(Object.create(this),{c:back,x:x+mx,y:y+my,w:width,h:height})
    copy.landscape()
    this.tileStamp=stamp={canvas,tile,land:g.land,x,y,width,height}
   }
+  if(this.busy&&stamp.width===stamp.canvas.width)return c.drawImage(stamp.canvas,Math.round(x-stamp.x-mx),Math.round(y-stamp.y-my))
   c.drawImage(stamp.canvas,x-stamp.x-mx,y-stamp.y-my,stamp.width,stamp.height)
  }
  ground(){
@@ -534,7 +557,7 @@ class Painter{
   const zoom=1-.085*Math.sin(Math.min(1,g.roads.d.burst.age/.75)*Math.PI)
   c.translate(w/2,h/2);c.scale(zoom,zoom);c.translate(-w/2,-h/2)
  }
- if(this.shake>0){c.translate((rnd()-.5)*this.shake,(rnd()-.5)*this.shake);this.shake=Math.max(0,this.shake-40*dt)}
+ if(this.shake>0){c.translate(Math.round((rnd()-.5)*this.shake),Math.round((rnd()-.5)*this.shake));this.shake=Math.max(0,this.shake-40*dt)}
  this.ground();if(g.roads?.enabled)RoadPaint.signs(this);if(g.roads?.visible)RoadPaint.draw(this);if(g.realm)Realm.paint(this);DivineFX.terrain(this);this.strikes.floor(dt);this.magic();this.paintFX(dt,true)
  if(g.contest)fieldGround(this,g.contest)
  if(!g.social.war&&!g.social.duel&&(g.contest||g.roamer||g.campKing))guildGround(this)

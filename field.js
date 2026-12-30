@@ -630,6 +630,22 @@ class Adventure{
   this.escort=this.defense=this.focus=this.wild=null;this.hunting=false;this.braziers=[]
   this.refill=0;this.arrived=false;this.intent=null;this.danger=3;this.compute()
  }
+ // A warmed block owns its inhabitants. Adopting it never constructs another hero.
+ if(walking&&L.population){
+  Object.assign(this,L.population);delete L.population
+ }else this.populate()
+ if(s.raid&&this.region===1){
+ for(let j=0;j<14;j++)this.braziers.push(this.randPoint(2))
+ }
+ if(this.expedition){this.type=9;this.quota=1;this.leader=null;this.nodes=[]}
+ else this.assign()
+ this.social=new Fellowship(this)
+ this.roads?.connect()
+ if(q.count>=this.quota&&!q.done)this.wait=.9
+ if(!this.expedition&&!walking)this.emit('enter')
+ }
+ populate(){
+ const {land:L,s,q,r}=this,seed=L.seed,i=s.n%6
  const rand=rng(seed*37)
  this.randPoint=(min=6,away=L.start)=>{
  let p;for(let j=0;j<200;j++){p=L.free[Math.floor(rand()*L.free.length)];if(dist(p,away)>=min&&dist(p,L.start)>5.4)break}return {...p}}
@@ -642,6 +658,7 @@ class Adventure{
  for(let k=0;k<46;k++){
  let p=k<3?point(10+k,L.start.y-1+(k%2)*2):this.randPoint(6)
  const m=this.spawn(p,0,k)
+ m.spawnSeed=L.seed;m.slot=k
  if(!this.expedition){
   const slot=k%16
   // Repeated packs preserve every legacy species, even on short visits.
@@ -659,15 +676,6 @@ class Adventure{
   const p=L.closest(point(L.start.x+8,L.start.y+(i%2?4:-4)))
   this.setRare(this.spawn(p,3,i),this.fieldDay)
  }
- if(s.raid&&this.region===1){
- for(let j=0;j<14;j++)this.braziers.push(this.randPoint(2))
- }
- if(this.expedition){this.type=9;this.quota=1;this.leader=null;this.nodes=[]}
- else this.assign()
- this.social=new Fellowship(this)
- this.roads?.connect()
- if(q.count>=this.quota&&!q.done)this.wait=.9
- if(!this.expedition&&!walking)this.emit('enter')
  }
  compute(){
  const s=this.s
@@ -726,7 +734,8 @@ class Adventure{
  let life=Math.round((boss?920000:elite?211000:72000+(k%4)*6600)*strength*(this.s.n===0&&!this.s.raid&&this.q.step===0?.44:1))
  if(boss&&this.s.hard)life*=4
  if(elite===1&&this.tier>=32&&this.roads?.onFoot)life=Math.round(life*1.75)
- let m={...p,origin:{...p},id,uid:++this.serial,elite,name:boss?Kings[id]:(elite?'精英・':'')+Beasts[id],boss,life,max:life,swing:1+rnd(),cd:1.6+rnd(),walk:rnd()*4,face:-1,flash:0,attacking:0,stopped:0,route:[],timer:0,patrol:null,dead:0,ranged:!boss&&bowBeasts.has(id)}
+ const random=this.fieldRandom||rnd
+ let m={...p,origin:{...p},id,uid:++this.serial,elite,name:boss?Kings[id]:(elite?'精英・':'')+Beasts[id],boss,life,max:life,swing:1+random(),cd:1.6+random(),walk:random()*4,face:-1,flash:0,attacking:0,stopped:0,route:[],timer:0,patrol:null,dead:0,ranged:!boss&&bowBeasts.has(id)}
  if(!this.s.k&&!this.s.raid&&!this.s.n&&!elite&&k===0)m.life=m.max=9999
  this.mobs.push(m);return m
  }

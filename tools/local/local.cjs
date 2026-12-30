@@ -24,4 +24,4 @@ http.createServer((req,res)=>{
   if(req.method==='HEAD')return res.end()
   fs.createReadStream(p,{start,end}).on('error',()=>res.destroy()).pipe(res)
  })
-}).listen(port,host,()=>console.log('赤月斬魂 V24.2 本機版  http://'+host+':'+port+'/   匯入角色  http://'+host+':'+port+'/#save   Ctrl+C 關閉'))
+}).listen(port,host,()=>console.log('赤月斬魂 V24.2.1 本機版  http://'+host+':'+port+'/   匯入角色  http://'+host+':'+port+'/#save   Ctrl+C 關閉'))

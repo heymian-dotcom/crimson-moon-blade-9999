@@ -24,7 +24,7 @@ test('existing 24.1.2 slot gets a raw backup and a portable wanted snapshot with
     hp:restored.hp,cds:restored.cds,stars:restored.roads.d.stars,x:restored.hero.x,
     ids:restored.roads.army.map(m=>m.uid),mode:restored.s.away.mode,tide:!!tideGame}
   })
-  assert.equal(a.backup,save);assert.equal(a.version,'24.2');assert.equal(a.level,790)
+  assert.equal(a.backup,save);assert.equal(a.version,'24.2.1');assert.equal(a.level,790)
   assert.equal(a.mode,0);assert.equal(a.stars,1);assert.equal(a.tide,false)
   const data=JSON.parse(a.raw),s=data.roads.state
   assert.equal(a.hp,s.hp);assert.equal(a.x,s.x);assert.deepEqual(a.cds,s.cds)
