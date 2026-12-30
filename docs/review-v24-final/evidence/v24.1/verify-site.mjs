@@ -10,7 +10,11 @@ const sites={
 }
 const site=process.argv[2]||'local'
 assert.ok(Object.hasOwn(sites,site),'Expected local, pages or netlify')
-const {release,sha256}=JSON.parse(await readFile('releases/v24.1.json','utf8'))
+// The default still checks the original V24.1 deployment.
+const version=process.argv.find(v=>v.startsWith('--release='))?.slice(10)??'24.1'
+assert.match(version,/^\d+(?:\.\d+){0,2}$/)
+const {release,sha256}=JSON.parse(await readFile('releases/v'+version+'.json','utf8'))
+assert.equal(release,'V'+version)
 const hash=data=>createHash('sha256').update(data).digest('hex')
 const first=['index.html','app.webmanifest','play.js','field.js','idle.js','style.css']
 const remaining=Object.keys(sha256).filter(file=>!first.includes(file))

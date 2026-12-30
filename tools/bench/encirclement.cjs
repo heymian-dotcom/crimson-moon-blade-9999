@@ -12,9 +12,9 @@ function build(job,n,seed,gear){
  }
  return {E,g}
 }
-function match(job,n,style,seed,gear='regular'){
+function match(job,n,style,seed,gear='regular',singleGuard=false){
  const {E,g}=build(job,n,seed,gear),r=g.social.street
- let parry=0,tells=0,result
+ let parry=0,tells=0,result,guarded
  g.emit=(k,z)=>{if(k==='edge'&&z.kind==='破陣 · 滿怒')parry++;if(k==='windup')tells++;if(k==='streetEnd')result=z.reason}
  if(!r.surround())throw Error('cannot start')
  const b=r.battle
@@ -23,7 +23,9 @@ function match(job,n,style,seed,gear='regular'){
    const t=b.squad.tell
    let a=r.enemies.filter(v=>g.land.clear(v,g.hero)).sort((a,b)=>a.life-b.life)
    let v=a.find(v=>E.dist(v,g.hero)<g.job.range)||a[0]||r.enemies[0]
-   if(style==='counter'&&t&&t.left<=.2&&t.left>.04){
+   // --single-guard 模擬每次預告只撳一次，唔會按完防禦再補身法。
+   if(style==='counter'&&t&&t.left<=(singleGuard ? 0.17 : 0.2)&&t.left>.04&&(!singleGuard||guarded!==t)){
+    guarded=t
     if(!g.cds[1])g.manualSkill(1)
     else if(!g.cds[4]){
      g.joy={x:Math.cos(i*.02),y:Math.sin(i*.02)};g.manualSkill(4);g.joy={x:0,y:0}
@@ -45,8 +47,9 @@ function match(job,n,style,seed,gear='regular'){
  return {job,n,style,seed,gear,time:+g.clock.toFixed(1),kills:b.kills,assists:b.helps,streak:b.best,result,tells,parry,rise:!!b.usedRise,hp:Math.round(g.hp*100/g.max)}
 }
 module.exports={match,build}
+const singleGuard=process.argv.includes('--single-guard')
 if(require.main===module)for(const gear of ['regular','veteran'])for(let job of [0,1,2])
- for(let style of ['stand','hold','mash','counter'])for(const n of [0,16,35]){
- const a=match(job,n,style,790+n,gear)
+ for(let style of singleGuard?['counter']:['stand','hold','mash','counter'])for(const n of [0,16,35]){
+ const a=match(job,n,style,790+n,gear,singleGuard)
  console.log(JSON.stringify(a))
 }
