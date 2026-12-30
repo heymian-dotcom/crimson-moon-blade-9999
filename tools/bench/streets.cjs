@@ -6,20 +6,22 @@ const assert=require('node:assert/strict')
 // WPE content process separately. Never combine this with JS heap figures.
 function contentRSS(){
  if(!process.env.WEBKIT||process.platform!=='linux')return null
- const fs=require('node:fs'),pending=[process.pid],seen=new Set(),matches=[]
- while(pending.length){
-  const pid=pending.pop()
-  if(seen.has(pid))continue
-  seen.add(pid)
+ const fs=require('node:fs'),matches=[]
+ // Some kernels do not expose task/*/children. Walk the parent chain for
+ // live content processes, and only accept a descendant of this benchmark.
+ const info=pid=>fs.readFileSync('/proc/'+pid+'/status','utf8')
+ for(const pid of fs.readdirSync('/proc')){
+  if(!/^\d+$/.test(pid))continue
   try{
-   const get=path=>fs.readFileSync('/proc/'+pid+'/'+path,'utf8')
-   const s=get('status')
-   if(/^Name:\s*WPEWebProcess$/m.test(s)){
-    const resident=Number(s.match(/^VmRSS:\s*(\d+)/m)?.[1])*1024
-    if(resident)matches.push(resident)
-   }
-   for(const tid of fs.readdirSync('/proc/'+pid+'/task')){
-    try{pending.push(...get('task/'+tid+'/children').split(' ').map(Number).filter(Boolean))}catch{}
+   if(fs.readFileSync('/proc/'+pid+'/comm','utf8').trim()!=='WPEWebProcess')continue
+   const status=info(pid),rss=Number(status.match(/^VmRSS:\s*(\d+)/m)?.[1])*1024
+   if(!rss)continue
+   let s=status
+   for(let depth=0;depth<12;depth++){
+    const parent=Number(s.match(/^PPid:\s*(\d+)/m)?.[1])
+    if(parent===process.pid){matches.push(rss);break}
+    if(!parent||parent===1)break
+    s=info(parent)
    }
   }catch{}
  }
