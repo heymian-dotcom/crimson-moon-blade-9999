@@ -616,8 +616,8 @@ function relics(){
 function bounty(){
  let names=Object.keys(S.wild).length
  let current=G.wild
- let at=S.raid?'副本內無越境首領，請先返回野外。':current.dead?'重生倒數 '+Math.ceil(current.dead)+' 秒':'出沒於 '+G.title+' 東南方'
- open('野外懸賞','<small>每張野外地圖都有一隻越境首領。你同隊友合計傷害最高，先可以攞六件神裝。戰勝種類 '+names+' / 9。</small>'+(!S.raid?loadoutCheck(G.wildRule)+entry('hunt','a/w'+G.wildId,WildNames[G.wildId],at,current.dead?'重生中':G.sweepWild?'自動追擊':'親自追擊',!!current.dead):'<p>'+at+'</p>')+'<hr><div class="grid">'+WildNames.map((n,i)=>{
+ let at=G.expedition?'異境內無越境首領，沿北面回程路口返回野外。':S.raid||!current?'副本內無越境首領，請先返回野外。':current.dead?'重生倒數 '+Math.ceil(current.dead)+' 秒':'出沒於 '+G.title+' 東南方'
+ open('野外懸賞','<small>每張野外地圖都有一隻越境首領。你同隊友合計傷害最高，先可以攞六件神裝。戰勝種類 '+names+' / 9。</small>'+(current&&!S.raid&&!G.expedition?loadoutCheck(G.wildRule)+entry('hunt','a/w'+G.wildId,WildNames[G.wildId],at,current.dead?'重生中':G.sweepWild?'自動追擊':'親自追擊',!!current.dead):'<p>'+at+'</p>')+'<hr><div class="grid">'+WildNames.map((n,i)=>{
  let zone=Array.from({length:36},(_,j)=>j).find(j=>(j*5+Math.floor(j/6))%9===i&&G.open(j,false,false))
  let any=Array.from({length:36},(_,j)=>j).find(j=>(j*5+Math.floor(j/6))%9===i)
  return button('locate:'+i,'<img src="a/w'+i+'.webp">'+n+'<small class="block">'+areaName(zone??any)+' · '+(S.wild[i]||0)+' 勝</small>','item')
@@ -787,7 +787,7 @@ function action(op){
  const any=fieldNumbers.filter(j=>wildIndex(j)===i)
  const n=any.find(j=>G.open(j,false,false))
  if(n!==undefined){
- if(!S.raid&&n===S.n&&!G.wild.dead){action('hunt');return}
+ if(!S.raid&&!G.expedition&&n===S.n&&G.wild&&!G.wild.dead){action('hunt');return}
  region=Math.floor(n/6);menu='atlasF';preview(n)
  }else open(WildNames[i],'<p>出沒地區 · '+any.map(n=>areaName(n)).join('、')+'。完成相鄰地區主線後可前往。</p>'+button('bounty','返回懸賞'))
  break}

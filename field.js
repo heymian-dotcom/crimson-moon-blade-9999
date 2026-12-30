@@ -592,6 +592,9 @@ class Adventure{
  const s=this.s;if(!this.open(n,d,h))return false
  if(this.pickups)for(let o of this.pickups)if(!o.event)this.collect(o)
  if(!restore&&s.journey?.depth&&typeof Realm!=='undefined')Realm.extract(this,true)
+ // A finished walk-in hunt stays in its map until the player chooses an exit.
+ // Explicit travel must leave that terrain before building the destination.
+ if(this.expedition?.walked)this.expedition=null
  this.selectRegion(n,d,h)
  this.build(restore)
  if(restore&&!s.roads?.state&&s.pendingDrops?.length){for(let o of s.pendingDrops)this.collect(o)}

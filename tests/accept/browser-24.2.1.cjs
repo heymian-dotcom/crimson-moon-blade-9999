@@ -124,3 +124,32 @@ test('legacy short execution, disabled camera, real impact nodes and vibration p
   assert.deepEqual(r.errors,[])
  }finally{await r.close()}
 })
+
+test('walking outlands survive the end of combat, rendering, bounty lookup and the physical return',async()=>{
+ const run=await open({save:create(),size:'i15'}),p=run.page
+ try{
+  const a=await p.evaluate(()=>{
+   if(menu)close()
+   G.cancel()
+   const w=G.roads,n=S.n,h=G.hero,e=w.exits.find(o=>o.out!=null)
+   Object.assign(h,{x:e.x,y:e.y})
+   if(!w.cross(e))throw Error('outland entry')
+   G.contest.end('timeout')
+   P.draw(.05);hud(.05)
+   action('bounty')
+   const panel=$('panel').textContent,buttons=$('panel').querySelectorAll('[data-op=hunt]').length
+   action('locate:'+wildIndex(S.n))
+   close()
+   const status=!!G.expedition?.walked&&!G.contest&&!G.wild
+   const door=w.exits[0]
+   G.tap(door)
+   for(let i=0;i<600&&G.expedition;i++)G.update(.05)
+   P.draw(.05)
+   action('bounty')
+   return {panel,buttons,status,back:S.n===n&&G.hero===h&&!G.expedition&&!!G.wild,
+    hunt:!!$('panel').querySelector('[data-op=hunt]'),errors:Rescue.log.length}
+  })
+  assert.match(a.panel,/異境/);assert.equal(a.buttons,0)
+  assert(a.status&&a.back&&a.hunt);assert.equal(a.errors,0);assert.deepEqual(run.errors,[])
+ }finally{await run.close()}
+})

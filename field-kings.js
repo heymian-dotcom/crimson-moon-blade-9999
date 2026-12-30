@@ -657,7 +657,7 @@ class FieldHunt{
   // Finish nearby monster objectives now. The result dialog pauses the world
   // clock, so leaving a transition timer here would swallow "fight again".
   if(this.pendingQuest)g.finish()
-  if(this.expedition?.walked){if(reason==='retired')g.roads.back();else g.roads.say('原路向南離開異境')}
+  if(this.expedition?.walked){if(reason==='retired')g.roads.back();else g.roads.say('沿北面回程路口離開異境')}
   else if(this.expedition)leaveOutland(g)
   else stockRoamer(g)
   g.emit('huntEnds',this)

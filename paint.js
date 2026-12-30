@@ -597,7 +597,7 @@ class Painter{
  const depth=dist(hero,o),bob=Math.sin(t*3+x*.002)*u*.022
  if(type===0){
  let alpha=o.y>hero.y&&o.y-hero.y<o.w*1.1&&Math.abs(o.x-hero.x)<o.w*.49?.34:1
- if(g.expedition&&dist(o,g.contest.boss)<o.w*.9+2)alpha=.18
+ if(g.contest?.expedition&&dist(o,g.contest.boss)<o.w*.9+2)alpha=.18
  this.shadow(x,y-u*.13,o.w*u*.53)
  this.img(typeof o.kind==='string'?o.kind:'a'+o.kind,x,y,o.w*u,o.flip,alpha)
  if([0,1,8,21,23,25].includes(o.kind))this.light(x,y-.53*u,u*.8,'#ff7618')
@@ -616,7 +616,7 @@ class Painter{
  }
  this.shadow(x,y,.67*u)
  this.ellipse(x,y,u*.54,u*.19,color+'21',color+(selected?'ff':'b5'),selected?2:1.2)
- const nearBoss=g.expedition&&g.contest.alive&&!selected&&dist(o,g.contest.boss)<2.15
+ const nearBoss=g.contest?.expedition&&g.contest.alive&&!selected&&dist(o,g.contest.boss)<2.15
  this.peerSprite(o,x+dash,y-wave,width,nearBoss?.47:depth<.8?.64:1,t)
  if(o.flash>0)this.light(x,y-width*.51,u*.62,'#ffbb6f')
  if(o.poison>0)this.light(x,y-width*.38,u*.75,'#43fa73')

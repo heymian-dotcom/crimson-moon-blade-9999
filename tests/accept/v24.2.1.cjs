@@ -175,3 +175,21 @@ test('new and migrated rivals can walk all the way from the guild to the dojo an
   assert(!w.d.stars&&!v.hostile)
  }
 })
+
+test('a completed walk-in hunt can be reloaded and left by road or optional map travel without carrying the outland into a field',()=>{
+ for(const kind of ['road','map']){
+  const g=create(16),w=g.roads,e=w.exits.find(o=>o.out!=null)
+  Object.assign(g.hero,{x:e.x,y:e.y})
+  assert(w.cross(e));assert(!g.enter(0))
+  g.contest.end('timeout')
+  assert(g.expedition.walked&&!g.contest)
+  const x=reopen(g)
+  assert(x.expedition?.walked&&!x.contest);tick(x,10)
+  if(kind==='road')assert(x.roads.back())
+  else assert(x.enter(0))
+  assert(!x.expedition&&!x.contest)
+  assert.equal(x.s.n,kind==='road'?16:0)
+  assert(x.wild&&x.mobs.includes(x.wild))
+  assert(x.roads.exits.some(o=>o.side==='D'))
+ }
+})
