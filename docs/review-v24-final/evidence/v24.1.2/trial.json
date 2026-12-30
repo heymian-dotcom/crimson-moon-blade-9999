@@ -1,0 +1,98 @@
+[
+ {
+  "browser": "chromium",
+  "title": "赤月斬魂 · 百人圍城 · V24.1.2",
+  "stats": [
+   {
+    "phase": "paused",
+    "job": 0,
+    "auto": true,
+    "kills": 135,
+    "elapsed": 2.0000000000000027,
+    "enemies": 160,
+    "generals": 8
+   },
+   {
+    "phase": "paused",
+    "job": 1,
+    "auto": true,
+    "kills": 132,
+    "elapsed": 1.7333333333333354,
+    "enemies": 160,
+    "generals": 8
+   },
+   {
+    "phase": "paused",
+    "job": 2,
+    "auto": true,
+    "kills": 129,
+    "elapsed": 1.6666666666666685,
+    "enemies": 160,
+    "generals": 8
+   }
+  ],
+  "reset": {
+   "phase": "ready",
+   "job": 2,
+   "auto": false,
+   "kills": 0,
+   "elapsed": 0,
+   "enemies": 160,
+   "generals": 8
+  },
+  "storage": [
+   0,
+   0
+  ],
+  "errors": [],
+  "reqs": []
+ },
+ {
+  "browser": "webkit",
+  "title": "赤月斬魂 · 百人圍城 · V24.1.2",
+  "stats": [
+   {
+    "phase": "paused",
+    "job": 0,
+    "auto": true,
+    "kills": 142,
+    "elapsed": 2.0000000000000027,
+    "enemies": 160,
+    "generals": 8
+   },
+   {
+    "phase": "paused",
+    "job": 1,
+    "auto": true,
+    "kills": 128,
+    "elapsed": 1.4333333333333345,
+    "enemies": 160,
+    "generals": 8
+   },
+   {
+    "phase": "paused",
+    "job": 2,
+    "auto": true,
+    "kills": 123,
+    "elapsed": 1.3666666666666676,
+    "enemies": 160,
+    "generals": 8
+   }
+  ],
+  "reset": {
+   "phase": "ready",
+   "job": 2,
+   "auto": false,
+   "kills": 0,
+   "elapsed": 0,
+   "enemies": 160,
+   "generals": 8
+  },
+  "storage": [
+   0,
+   0
+  ],
+  "errors": [],
+  "reqs": []
+ }
+]

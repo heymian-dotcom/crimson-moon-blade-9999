@@ -1,5 +1,11 @@
 # 赤月斬魂 · 上線紀錄
 
+## V24.1.2　2026-12-30　百人圍城，工作分支試玩，未上線
+
+- `381e69c` 加入單機「百人圍城」。[遊戲清單](../releases/v24.1.2.json) 本機 113／113 相符，包含戰場程式、樣式同 33 個所需圖檔。只更新 `claude/sleepy-carson-gudgzv`，冇推正式分支、加標籤或開預覽站。
+- 06:34 UTC 再核對兩個公開網址。首頁、`index.html`、`app.webmanifest`、`play.js`、`field.js`、`idle.js`、`style.css` 都冇加版本參數。[GitHub Pages](https://heymian-dotcom.github.io/crimson-moon-blade-9999/) 7／7 符合 V24.1，[Netlify](https://crimson-moon-blade-9999.netlify.app/) 7／7 符合 V18.0。兩站都未有今次嘅入口，未用中國內地網絡實測。
+- [試玩同驗收](review-v24-final/V24.1.2_REPORT.md) · [兩站核對結果](review-v24-final/evidence/v24.1.2/public-sites.json) · [進度表](review-v24-final/12_CODEX_HANDOFF.md#7-進度表)。原本 Netlify 專案仲等緊授權，保留原址同雲端存檔函數。已有角色請繼續沿用原本網址及瀏覽器，先匯出 JSON 備份。
+
 ## V24.1.1　2026-12-30　工作分支試玩，未上線
 
 - [790 級、八將同國戰試玩報告](review-v24-final/V24.1.1_REPORT.md)　·　[遊戲清單](../releases/v24.1.1.json)　·　[兩站核對結果](review-v24-final/evidence/v24.1.1/public-sites.json)。試玩程式定稿 `79caf3c`，只推 `claude/sleepy-carson-gudgzv`。冇郁正式分支、玩家存檔或版本標籤。

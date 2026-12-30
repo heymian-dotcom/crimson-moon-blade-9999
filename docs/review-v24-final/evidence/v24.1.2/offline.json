@@ -1,0 +1,70 @@
+[
+ {
+  "browser": "chromium",
+  "battle": {
+   "enemies": 160,
+   "kills": 128,
+   "job": 0
+  },
+  "exportFields": [
+   "job",
+   "level",
+   "chosen",
+   "xp",
+   "ascendedXp.xp"
+  ],
+  "before": [
+   0,
+   790,
+   true,
+   6883,
+   67500321
+  ],
+  "after": [
+   0,
+   790,
+   true,
+   6883,
+   67500321
+  ],
+  "sameEquipmentInventoryGoldCompanyAndPosition": true,
+  "networkRequests": 0,
+  "pageErrors": 0,
+  "storageRounds": 3,
+  "storageProblems": 0
+ },
+ {
+  "browser": "webkit",
+  "battle": {
+   "enemies": 160,
+   "kills": 154,
+   "job": 0
+  },
+  "exportFields": [
+   "job",
+   "level",
+   "chosen",
+   "xp",
+   "ascendedXp.xp"
+  ],
+  "before": [
+   0,
+   790,
+   true,
+   6883,
+   67500321
+  ],
+  "after": [
+   0,
+   790,
+   true,
+   6883,
+   67500321
+  ],
+  "sameEquipmentInventoryGoldCompanyAndPosition": true,
+  "networkRequests": 0,
+  "pageErrors": 0,
+  "storageRounds": 3,
+  "storageProblems": 0
+ }
+]

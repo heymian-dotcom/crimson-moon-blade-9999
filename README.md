@@ -4,7 +4,7 @@
 
 - 單機執行 `node docs/review-v17/evidence/browser/server.cjs`，開 [本機單機版](http://127.0.0.1:8123/)。選角後由「神裝 → 江湖誌」試每日一刀、神器與野外首領。
 - 多人原型另開終端執行 `npm run world`，再開 [本機多人版](http://127.0.0.1:8310/)。用終端顯示的臨時測試碼，兩個獨立瀏覽器設定檔各自建立角色。單機進度與訪客角色分開。
-- [V24.1.1 試玩同驗收](docs/review-v24-final/V24.1.1_REPORT.md)　·　[V24.1 驗收報告](docs/review-v24-final/V24.1_REPORT.md)　·　[上線紀錄](docs/RELEASE_LOG.md)　·　[V24 覆核](docs/review-v24-final/FINAL_REVIEW_V24.md)　·　[逐版清單](docs/review-v24/changes.json)
+- [V24.1.2 百人圍城試玩同驗收](docs/review-v24-final/V24.1.2_REPORT.md)　·　[V24.1.1 試玩同驗收](docs/review-v24-final/V24.1.1_REPORT.md)　·　[V24.1 驗收報告](docs/review-v24-final/V24.1_REPORT.md)　·　[上線紀錄](docs/RELEASE_LOG.md)　·　[V24 覆核](docs/review-v24-final/FINAL_REVIEW_V24.md)　·　[逐版清單](docs/review-v24/changes.json)
 
 ## V24.1.2 百人圍城
 

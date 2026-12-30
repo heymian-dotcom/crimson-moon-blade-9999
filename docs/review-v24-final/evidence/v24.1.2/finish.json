@@ -1,0 +1,83 @@
+[
+ {
+  "mode": "field",
+  "job": 0,
+  "fx": 0.6,
+  "slow": 0.25,
+  "hp": 0.62,
+  "rage": 37,
+  "invul": 0.6
+ },
+ {
+  "mode": "hunt",
+  "job": 0,
+  "fx": 0.6,
+  "slow": 0.25,
+  "hp": 0.62,
+  "rage": 37,
+  "invul": 0.6
+ },
+ {
+  "mode": "short",
+  "job": 0,
+  "fx": 0.18,
+  "slow": 0.25,
+  "hp": 0.62,
+  "rage": 37,
+  "invul": 0.6
+ },
+ {
+  "mode": "field",
+  "job": 1,
+  "fx": 0.6,
+  "slow": 0.25,
+  "hp": 0.62,
+  "rage": 37,
+  "invul": 0.6
+ },
+ {
+  "mode": "hunt",
+  "job": 1,
+  "fx": 0.6,
+  "slow": 0.25,
+  "hp": 0.62,
+  "rage": 37,
+  "invul": 0.6
+ },
+ {
+  "mode": "short",
+  "job": 1,
+  "fx": 0.18,
+  "slow": 0.25,
+  "hp": 0.62,
+  "rage": 37,
+  "invul": 0.6
+ },
+ {
+  "mode": "field",
+  "job": 2,
+  "fx": 0.6,
+  "slow": 0.25,
+  "hp": 0.62,
+  "rage": 37,
+  "invul": 0.6
+ },
+ {
+  "mode": "hunt",
+  "job": 2,
+  "fx": 0.6,
+  "slow": 0.25,
+  "hp": 0.62,
+  "rage": 37,
+  "invul": 0.6
+ },
+ {
+  "mode": "short",
+  "job": 2,
+  "fx": 0.18,
+  "slow": 0.25,
+  "hp": 0.62,
+  "rage": 37,
+  "invul": 0.6
+ }
+]

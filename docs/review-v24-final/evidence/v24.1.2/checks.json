@@ -1,0 +1,113 @@
+{
+ "source": "381e69c67cf6e0339943646b40e4b519aba1a92f",
+ "platform": "Linux x64",
+ "node": "v24.22.3",
+ "playwright": "1.66.1",
+ "isolatedFullClone": true,
+ "suite": [
+  {
+   "name": "unit",
+   "exit": 0,
+   "seconds": 21,
+   "passed": 269,
+   "failed": 0
+  },
+  {
+   "name": "accept",
+   "exit": 0,
+   "seconds": 290,
+   "passed": 157,
+   "failed": 0,
+   "priorAcceptance": 49,
+   "growthChecks": 2
+  },
+  {
+   "name": "webkit",
+   "exit": 0,
+   "seconds": 347,
+   "passed": 157,
+   "failed": 0,
+   "priorAcceptance": 49,
+   "growthChecks": 2
+  },
+  {
+   "name": "net",
+   "exit": 0,
+   "seconds": 1,
+   "passed": 12,
+   "failed": 0
+  },
+  {
+   "name": "conservation",
+   "exit": 0,
+   "seconds": 5
+  },
+  {
+   "name": "saves-v24",
+   "exit": 0,
+   "seconds": 6
+  },
+  {
+   "name": "save-compat",
+   "exit": 0,
+   "seconds": 33
+  },
+  {
+   "name": "14-saves",
+   "exit": 0,
+   "seconds": 12
+  },
+  {
+   "name": "chr-monkey-1",
+   "exit": 0,
+   "seconds": 63
+  },
+  {
+   "name": "wk-monkey-1",
+   "exit": 0,
+   "seconds": 63
+  },
+  {
+   "name": "chr-monkey-2",
+   "exit": 0,
+   "seconds": 64
+  },
+  {
+   "name": "wk-monkey-2",
+   "exit": 0,
+   "seconds": 62
+  },
+  {
+   "name": "chr-monkey-3",
+   "exit": 0,
+   "seconds": 65
+  },
+  {
+   "name": "wk-monkey-3",
+   "exit": 0,
+   "seconds": 65
+  },
+  {
+   "name": "full",
+   "exit": 0,
+   "seconds": 1639
+  }
+ ],
+ "settlement": {
+  "attempts": 100000,
+  "commits": 69879,
+  "aborts": 30121,
+  "difference": 0
+ },
+ "randomInputs": 39976,
+ "full": {
+  "合格": 33,
+  "不合格": 0,
+  "未執行": 0,
+  "要人手核對": 3
+ },
+ "reportedIssue": "V24-56",
+ "iphone": false,
+ "productionCloudSave": false,
+ "mainlandNetwork": false
+}

@@ -1,0 +1,102 @@
+{
+ "checkedUTC": "2026-12-30T06:34:51Z",
+ "plain": true,
+ "sites": [
+  {
+   "site": "pages",
+   "release": "V24.1",
+   "title": "赤月斬魂 · V24.1",
+   "matched": 7,
+   "checked": 7,
+   "failed": [],
+   "results": [
+    {
+     "file": "/",
+     "ok": true,
+     "sha256": "a6b14bd9cb7ffdb33f1b30aeed27b81c2b3fb86ac29fb177705069cdbabfcaf0",
+     "title": "赤月斬魂 · V24.1"
+    },
+    {
+     "file": "index.html",
+     "ok": true,
+     "sha256": "a6b14bd9cb7ffdb33f1b30aeed27b81c2b3fb86ac29fb177705069cdbabfcaf0",
+     "title": "赤月斬魂 · V24.1"
+    },
+    {
+     "file": "app.webmanifest",
+     "ok": true,
+     "sha256": "2b581bfa2fd8f35955a74947473d5ea8450bd634ac039e23b213f14370381bc4"
+    },
+    {
+     "file": "play.js",
+     "ok": true,
+     "sha256": "5af33934c1d877a8115372291129d5b681637c1591b41aea3569cfc44cf1e997"
+    },
+    {
+     "file": "field.js",
+     "ok": true,
+     "sha256": "1f61af6a4904c78a8e9d76aa2e7875306220182a387e2457c728f42c0e85dba3"
+    },
+    {
+     "file": "idle.js",
+     "ok": true,
+     "sha256": "21e6ee1850d3e3b625ac3b99e08768e6aa3b2ed5a982f013a1f7b9acf1bc82ff"
+    },
+    {
+     "file": "style.css",
+     "ok": true,
+     "sha256": "2a1d14a0c8c89de00f643c73f1a6e7c863f9ef4bec03373f1699c29570b0f51a"
+    }
+   ]
+  },
+  {
+   "site": "netlify",
+   "release": "V18",
+   "title": "赤月斬魂 · V18",
+   "matched": 7,
+   "checked": 7,
+   "failed": [],
+   "results": [
+    {
+     "file": "/",
+     "ok": true,
+     "sha256": "aebcfb6535faa3b914fbd08ac044cf427cfee8ea8856e16982c0a663c8875457",
+     "beforeHostingCommentRemoval": "34f29185dd9a002e39156e51d3ab58cde12605ee87f93144ad327ca6420dbb00",
+     "title": "赤月斬魂 · V18"
+    },
+    {
+     "file": "index.html",
+     "ok": true,
+     "sha256": "aebcfb6535faa3b914fbd08ac044cf427cfee8ea8856e16982c0a663c8875457",
+     "beforeHostingCommentRemoval": "34f29185dd9a002e39156e51d3ab58cde12605ee87f93144ad327ca6420dbb00",
+     "title": "赤月斬魂 · V18"
+    },
+    {
+     "file": "app.webmanifest",
+     "ok": true,
+     "sha256": "f47f4b1483d1ff3790d14601ed6f92c71fc0f27649aad5118ef7857388640986"
+    },
+    {
+     "file": "play.js",
+     "ok": true,
+     "sha256": "593889e65a60bdbcab9e37d1df357c8e02062b27806895dd9f4019a9bbbd5b98"
+    },
+    {
+     "file": "field.js",
+     "ok": true,
+     "sha256": "b8fe3ecc15c0e43254ca03aecf15132f2ee80ea6caec57a579c7ff7aa2183cee"
+    },
+    {
+     "file": "idle.js",
+     "ok": true,
+     "sha256": "ef00602d6c675f3fdb127d6f7e28aa86e93492651a784c8d749bd27e91d591c3"
+    },
+    {
+     "file": "style.css",
+     "ok": true,
+     "sha256": "2a1d14a0c8c89de00f643c73f1a6e7c863f9ef4bec03373f1699c29570b0f51a"
+    }
+   ]
+  }
+ ]
+}

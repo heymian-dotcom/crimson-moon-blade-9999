@@ -1,0 +1,50 @@
+[
+ {
+  "engine": "chromium",
+  "below40": [
+   39,
+   false
+  ],
+  "inside": [
+   40,
+   1,
+   160,
+   0
+  ],
+  "back": 1,
+  "secondTab": [
+   40,
+   1,
+   1500,
+   0,
+   5000,
+   false,
+   ""
+  ],
+  "locked": true
+ },
+ {
+  "engine": "webkit",
+  "below40": [
+   39,
+   false
+  ],
+  "inside": [
+   40,
+   1,
+   160,
+   0
+  ],
+  "back": 1,
+  "secondTab": [
+   40,
+   1,
+   1500,
+   0,
+   5000,
+   false,
+   ""
+  ],
+  "locked": true
+ }
+]
