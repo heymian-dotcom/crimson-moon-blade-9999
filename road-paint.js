@@ -260,20 +260,35 @@ const RoadPaint={
    p.ellipse(a.x,a.y,t.r*u,t.r*v,green?'#39ffb530':'#ff40202a',green?'#63ffd1':'#ff6341',3)
    p.label((green?'擋！':t.name)+' '+t.left.toFixed(1),w/2,h*.32,green?'#63ffd1':'#ffb768',font*1.35,true)
   }
-  if(d.crowned&&d.city.front&&!R.siege&&R.city&&dist(g.hero,R.drum)<3.4){
-   const width=Math.min(w*.78,360),height=font*1.8
-   const top=h*.335
+  if(d.crowned&&d.city.front&&!d.stars&&!R.siege&&R.city&&dist(g.hero,R.drum)<3.4){
+   // The daily/field buttons move into a second column on short screens.
+   // Measure the usable width just once per visit and resize.
+   if(!p.reportBox||p.reportBox.w!==w||p.reportBox.h!==h){
+    const box=id=>document.getElementById(id).getBoundingClientRect()
+    const base=box('game'),mission=box('mission'),sx=w/base.width,sy=h/base.height
+    const right=Math.min(...['dailyDoor','kingDoor','fieldDoor','right'].map(box).filter(b=>b.width).map(b=>(b.left-base.left)*sx),w)-7
+    const mid=(mission.right-base.left)*sx+8
+    const beside=w>h&&right-mid>=177
+    const left=beside?mid:8
+    const width=Math.min(right-left,360)
+    const x=clamp(w*.5,left+width*.5,right-width*.5)
+    const size=Math.min(font,width/16.8),height=size*1.72
+    const y=beside?Math.max((box('identity').bottom-base.top)*sy+4,h*.12):Math.max((mission.bottom-base.top)*sy+6,h*.286)
+    p.reportBox={w,h,x,y,width,size,height}
+   }
+   const {x,y,width,size,height}=p.reportBox
    p.c.save()
-   p.c.fillStyle='#170e0de3';p.c.fillRect(w/2-width/2,top-height,width,height*4.4)
-   p.label('六境軍報 · 我軍 / 守軍',w*.5,top-height*.35,'#ffd08c',font)
+   p.c.fillStyle='#170e0df5';p.c.fillRect(x-width/2,y,width,height*4.35)
+   p.c.fillStyle='#c69256';p.c.fillRect(x-width/2,y,width,1)
+   p.label('六境軍報 · 我軍 / 守軍',x,y+height*.62,'#ffd08c',size)
    for(let i=0;i<6;i++){
     const f=d.city.fronts[i],pact=d.city.regions.includes(i)
-    const left=w*.5+width*(i%2?.25:-.25)
+    const col=x+width*(i%2?.25:-.25)
     const text=f?f.remaining?f.column.length+' / '+f.remaining:'待降':pact?'已降':'休兵'
-    p.label(d.city.provinces[i].name+' '+text,left,top+height*(.62+Math.floor(i/2)),pact||f&&!f.remaining?'#89facc':f&&!f.column.length?'#ff8973':'#ffe5ab',font)
+    p.label(d.city.provinces[i].name+' '+text,col,y+height*(1.66+Math.floor(i/2)),pact||f&&!f.remaining?'#89facc':f&&!f.column.length?'#ff8973':'#ffe5ab',size)
    }
    p.c.restore()
-  }
+  }else p.reportBox=null
   if(R.summary&&R.summary.until>g.clock)p.label('-'+impactText(R.summary.damage,true)+' · '+R.summary.hits+' 擊',w*.68,h*.43,'#ffcf82',font,true)
   if(d.chain)p.label(d.chain+' 斬  '+d.chainLeft.toFixed(1)+'s',w*.78,h*.38,d.chain>=500?'#ff9056':'#ffd994',font*1.2,true)
   if(d.cuffs||d.rising)p.label(d.cuffs?(d.escort===2?'突進破獄 · ':'按突掙脫 · ')+Math.ceil(d.cuffs):'原地再起',w/2,h*.45,'#ffdf94',font*1.6,true)

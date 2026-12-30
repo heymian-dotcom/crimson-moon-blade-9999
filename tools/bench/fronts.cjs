@@ -51,6 +51,23 @@ async function run(){
    assert(end.remaining<lines[i].remaining||end.soldiers.length<lines[i].soldiers.length)
    assert(end.age>17)
   }
+  if(process.env.LAYOUT)for(const [width,height] of [[375,667],[393,659],[852,393],[667,375],[490,800],[320,568],[1024,768]]){
+   await p.setViewportSize({width,height});await p.waitForTimeout(300)
+   const measured=await p.evaluate(()=>{
+    stepMovie()
+    const {w,h,x,y,width,height,size}=P.reportBox
+    const box=id=>document.getElementById(id).getBoundingClientRect()
+    const base=box('game'),dx=base.width/w,dy=base.height/h
+    const overlap=['identity','mission','kingDoor','dailyDoor','fieldDoor','auto','redDoor','joystick','hit'].filter(id=>{
+     const b=box(id)
+     return b.width&&b.left<base.left+(x+width/2)*dx&&b.right>base.left+(x-width/2)*dx&&b.top<base.top+(y+4.35*height)*dy&&b.bottom>base.top+y*dy
+    })
+    return {w,h,x,y,width,size,overlap}
+   })
+   console.log(JSON.stringify(measured))
+   await p.screenshot({path:dir+'/layout-'+width+'.jpg'})
+   assert.deepEqual(measured.overlap,[])
+  }
   assert.deepEqual(r.errors,[])
   for(const i of [10,49,87,132,189])console.log(i,JSON.stringify(log[i].fronts.map(f=>[f.order,f.remaining,f.soldiers.length,f.morale])))
  }finally{fs.writeFileSync(dir+'/log.json',JSON.stringify(log));await r.close()}

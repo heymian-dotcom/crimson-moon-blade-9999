@@ -302,7 +302,14 @@ function preload(initial=false){
 // 每場只切換一次，介面及觸控仍用原本 CSS 尺寸。離場恢復原解像度。
 function crowdResolution(dt){
  const busy=!!G.roads?.d.stars
- if(busy!==P.busy){P.busy=busy;$('play').classList.toggle('roadBusy',busy)}
+ // WebKit's CPU-backed canvas also benefits from cached layers while walking.
+ // Keep the pixel-budget decision below independent of this drawing path.
+ const cached=busy||!!(rasterCanvas&&!drill&&G.roads?.enabled&&!G.contest)
+ if(cached!==P.busy){
+  P.busy=cached;P.tileStamp=P.townStamp=null
+  C.imageSmoothingEnabled=!cached||!rasterCanvas
+  $('play').classList.toggle('roadBusy',cached)
+ }
  if(!G.social.squad&&!G.roads?.d.stars){
   if(P.crowd?.reduced){P.crowd=null;fit()}
   else P.crowd=null
