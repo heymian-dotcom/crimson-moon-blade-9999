@@ -1,0 +1,634 @@
+{
+  "verifiedUTC": "2026-12-30T19:29:00Z",
+  "commit": "f642fd2f94cac400a75308fd3f0409416d4ccb0e",
+  "branches": [
+    "main",
+    "gh-pages"
+  ],
+  "workflows": [
+    {
+      "conclusion": "success",
+      "created_at": "2026-12-30T19:18:06Z",
+      "head_branch": "claude/sleepy-carson-gudgzv",
+      "head_sha": "f642fd2f94cac400a75308fd3f0409416d4ccb0e",
+      "html_url": "https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52821815508",
+      "id": 52821815508,
+      "name": "Game tests",
+      "status": "completed",
+      "updated_at": "2026-12-30T19:21:48Z"
+    },
+    {
+      "conclusion": "success",
+      "created_at": "2026-12-30T19:22:46Z",
+      "head_branch": "gh-pages",
+      "head_sha": "f642fd2f94cac400a75308fd3f0409416d4ccb0e",
+      "html_url": "https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52822621026",
+      "id": 52822621026,
+      "name": "pages build and deployment",
+      "status": "completed",
+      "updated_at": "2026-12-30T19:23:48Z"
+    },
+    {
+      "conclusion": "success",
+      "created_at": "2026-12-30T19:22:48Z",
+      "head_branch": "main",
+      "head_sha": "f642fd2f94cac400a75308fd3f0409416d4ccb0e",
+      "html_url": "https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52822624887",
+      "id": 52822624887,
+      "name": "Game tests",
+      "status": "completed",
+      "updated_at": "2026-12-30T19:27:47Z"
+    }
+  ],
+  "pages": {
+    "site": "pages",
+    "release": "V24.2.1",
+    "title": "赤月斬魂 · V24.2.1",
+    "matched": 694,
+    "checked": 694,
+    "failed": [],
+    "entryFiles": [
+      {
+        "file": "/",
+        "ok": true,
+        "sha256": "72932b6f8405564c9c1184a6712e5138623ae44bb06a264dcfdd819c5d9340f3",
+        "title": "赤月斬魂 · V24.2.1"
+      },
+      {
+        "file": "index.html",
+        "ok": true,
+        "sha256": "72932b6f8405564c9c1184a6712e5138623ae44bb06a264dcfdd819c5d9340f3",
+        "title": "赤月斬魂 · V24.2.1"
+      },
+      {
+        "file": "app.webmanifest",
+        "ok": true,
+        "sha256": "712944da659022a3779a193da1d909bae87f4214d9a971be5f6819422613312c"
+      },
+      {
+        "file": "play.js",
+        "ok": true,
+        "sha256": "d7ad0278362a9bc853fafe5b8c3fdaad8919b40a1fd0310bdfe8f80930c925bc"
+      },
+      {
+        "file": "field.js",
+        "ok": true,
+        "sha256": "467e6a1dfb42be9188de67e344870d4df5818f8e7e630bfd9974180839ed7503"
+      },
+      {
+        "file": "idle.js",
+        "ok": true,
+        "sha256": "2d768c7af396334b88048a35cffb1b20160a6985cc8146be384dbed1f056ac4a"
+      },
+      {
+        "file": "style.css",
+        "ok": true,
+        "sha256": "2a1d14a0c8c89de00f643c73f1a6e7c863f9ef4bec03373f1699c29570b0f51a"
+      }
+    ]
+  },
+  "pages_v": {
+    "site": "pages",
+    "release": "V24.2.1",
+    "title": "赤月斬魂 · V24.2.1",
+    "matched": 694,
+    "checked": 694,
+    "failed": [],
+    "entryFiles": [
+      {
+        "file": "/",
+        "ok": true,
+        "sha256": "72932b6f8405564c9c1184a6712e5138623ae44bb06a264dcfdd819c5d9340f3",
+        "title": "赤月斬魂 · V24.2.1"
+      },
+      {
+        "file": "index.html",
+        "ok": true,
+        "sha256": "72932b6f8405564c9c1184a6712e5138623ae44bb06a264dcfdd819c5d9340f3",
+        "title": "赤月斬魂 · V24.2.1"
+      },
+      {
+        "file": "app.webmanifest",
+        "ok": true,
+        "sha256": "712944da659022a3779a193da1d909bae87f4214d9a971be5f6819422613312c"
+      },
+      {
+        "file": "play.js",
+        "ok": true,
+        "sha256": "d7ad0278362a9bc853fafe5b8c3fdaad8919b40a1fd0310bdfe8f80930c925bc"
+      },
+      {
+        "file": "field.js",
+        "ok": true,
+        "sha256": "467e6a1dfb42be9188de67e344870d4df5818f8e7e630bfd9974180839ed7503"
+      },
+      {
+        "file": "idle.js",
+        "ok": true,
+        "sha256": "2d768c7af396334b88048a35cffb1b20160a6985cc8146be384dbed1f056ac4a"
+      },
+      {
+        "file": "style.css",
+        "ok": true,
+        "sha256": "2a1d14a0c8c89de00f643c73f1a6e7c863f9ef4bec03373f1699c29570b0f51a"
+      }
+    ]
+  },
+  "netlify": {
+    "site": "netlify",
+    "release": "V24.2.1",
+    "title": "赤月斬魂 · V18",
+    "matched": 1,
+    "checked": 7,
+    "failed": [
+      "/",
+      "index.html",
+      "app.webmanifest",
+      "play.js",
+      "field.js",
+      "idle.js"
+    ],
+    "entryFiles": [
+      {
+        "file": "/",
+        "ok": false,
+        "sha256": "aebcfb6535faa3b914fbd08ac044cf427cfee8ea8856e16982c0a663c8875457",
+        "beforeHostingCommentRemoval": "34f29185dd9a002e39156e51d3ab58cde12605ee87f93144ad327ca6420dbb00",
+        "title": "赤月斬魂 · V18"
+      },
+      {
+        "file": "index.html",
+        "ok": false,
+        "sha256": "aebcfb6535faa3b914fbd08ac044cf427cfee8ea8856e16982c0a663c8875457",
+        "beforeHostingCommentRemoval": "34f29185dd9a002e39156e51d3ab58cde12605ee87f93144ad327ca6420dbb00",
+        "title": "赤月斬魂 · V18"
+      },
+      {
+        "file": "app.webmanifest",
+        "ok": false,
+        "sha256": "f47f4b1483d1ff3790d14601ed6f92c71fc0f27649aad5118ef7857388640986"
+      },
+      {
+        "file": "play.js",
+        "ok": false,
+        "sha256": "593889e65a60bdbcab9e37d1df357c8e02062b27806895dd9f4019a9bbbd5b98"
+      },
+      {
+        "file": "field.js",
+        "ok": false,
+        "sha256": "b8fe3ecc15c0e43254ca03aecf15132f2ee80ea6caec57a579c7ff7aa2183cee"
+      },
+      {
+        "file": "idle.js",
+        "ok": false,
+        "sha256": "ef00602d6c675f3fdb127d6f7e28aa86e93492651a784c8d749bd27e91d591c3"
+      },
+      {
+        "file": "style.css",
+        "ok": true,
+        "sha256": "2a1d14a0c8c89de00f643c73f1a6e7c863f9ef4bec03373f1699c29570b0f51a"
+      }
+    ]
+  },
+  "netlify_v": {
+    "site": "netlify",
+    "release": "V24.2.1",
+    "title": "赤月斬魂 · V18",
+    "matched": 1,
+    "checked": 7,
+    "failed": [
+      "/",
+      "index.html",
+      "app.webmanifest",
+      "play.js",
+      "field.js",
+      "idle.js"
+    ],
+    "entryFiles": [
+      {
+        "file": "/",
+        "ok": false,
+        "sha256": "aebcfb6535faa3b914fbd08ac044cf427cfee8ea8856e16982c0a663c8875457",
+        "beforeHostingCommentRemoval": "34f29185dd9a002e39156e51d3ab58cde12605ee87f93144ad327ca6420dbb00",
+        "title": "赤月斬魂 · V18"
+      },
+      {
+        "file": "index.html",
+        "ok": false,
+        "sha256": "aebcfb6535faa3b914fbd08ac044cf427cfee8ea8856e16982c0a663c8875457",
+        "beforeHostingCommentRemoval": "34f29185dd9a002e39156e51d3ab58cde12605ee87f93144ad327ca6420dbb00",
+        "title": "赤月斬魂 · V18"
+      },
+      {
+        "file": "app.webmanifest",
+        "ok": false,
+        "sha256": "f47f4b1483d1ff3790d14601ed6f92c71fc0f27649aad5118ef7857388640986"
+      },
+      {
+        "file": "play.js",
+        "ok": false,
+        "sha256": "593889e65a60bdbcab9e37d1df357c8e02062b27806895dd9f4019a9bbbd5b98"
+      },
+      {
+        "file": "field.js",
+        "ok": false,
+        "sha256": "b8fe3ecc15c0e43254ca03aecf15132f2ee80ea6caec57a579c7ff7aa2183cee"
+      },
+      {
+        "file": "idle.js",
+        "ok": false,
+        "sha256": "ef00602d6c675f3fdb127d6f7e28aa86e93492651a784c8d749bd27e91d591c3"
+      },
+      {
+        "file": "style.css",
+        "ok": true,
+        "sha256": "2a1d14a0c8c89de00f643c73f1a6e7c863f9ef4bec03373f1699c29570b0f51a"
+      }
+    ]
+  },
+  "netlify_v18": {
+    "site": "netlify",
+    "release": "V18",
+    "title": "赤月斬魂 · V18",
+    "matched": 53,
+    "checked": 53,
+    "failed": [],
+    "entryFiles": [
+      {
+        "file": "/",
+        "ok": true,
+        "sha256": "aebcfb6535faa3b914fbd08ac044cf427cfee8ea8856e16982c0a663c8875457",
+        "beforeHostingCommentRemoval": "34f29185dd9a002e39156e51d3ab58cde12605ee87f93144ad327ca6420dbb00",
+        "title": "赤月斬魂 · V18"
+      },
+      {
+        "file": "index.html",
+        "ok": true,
+        "sha256": "aebcfb6535faa3b914fbd08ac044cf427cfee8ea8856e16982c0a663c8875457",
+        "beforeHostingCommentRemoval": "34f29185dd9a002e39156e51d3ab58cde12605ee87f93144ad327ca6420dbb00",
+        "title": "赤月斬魂 · V18"
+      },
+      {
+        "file": "app.webmanifest",
+        "ok": true,
+        "sha256": "f47f4b1483d1ff3790d14601ed6f92c71fc0f27649aad5118ef7857388640986"
+      },
+      {
+        "file": "play.js",
+        "ok": true,
+        "sha256": "593889e65a60bdbcab9e37d1df357c8e02062b27806895dd9f4019a9bbbd5b98"
+      },
+      {
+        "file": "field.js",
+        "ok": true,
+        "sha256": "b8fe3ecc15c0e43254ca03aecf15132f2ee80ea6caec57a579c7ff7aa2183cee"
+      },
+      {
+        "file": "idle.js",
+        "ok": true,
+        "sha256": "ef00602d6c675f3fdb127d6f7e28aa86e93492651a784c8d749bd27e91d591c3"
+      },
+      {
+        "file": "style.css",
+        "ok": true,
+        "sha256": "2a1d14a0c8c89de00f643c73f1a6e7c863f9ef4bec03373f1699c29570b0f51a"
+      }
+    ]
+  },
+  "offlineSimulation": {
+    "name": "pages",
+    "job": 0,
+    "simulated": 300,
+    "ms": 1670,
+    "checkpoints": 2,
+    "percent": 100,
+    "kills": 259,
+    "smallestCheckpointIncrease": 87,
+    "chapter": 0,
+    "level": 40
+  },
+  "replaySettings": {
+    "hero": "Lv790-synthetic-Warrior",
+    "seed": 790,
+    "stepMs": 100,
+    "inputs": "keyboard",
+    "newBrowserContext": true,
+    "serverWrites": false
+  },
+  "chromium": {
+    "smoke": {
+      "name": "pages",
+      "browserType": "chromium",
+      "first": {
+        "job": 0,
+        "level": 1,
+        "hero": true,
+        "floor": true,
+        "progress": 0
+      },
+      "red": "locked to Lv.40",
+      "drag": "chromium touch",
+      "farming": {
+        "mode": 1,
+        "kills": 2,
+        "stored": "24.2.1"
+      },
+      "reload": 8,
+      "V18.0": {
+        "exact": true,
+        "level": 64,
+        "k": 3101,
+        "gear": [
+          400,
+          400,
+          400,
+          400,
+          400,
+          400
+        ],
+        "build": "24.2.1"
+      },
+      "V18.1": {
+        "exact": true,
+        "level": 64,
+        "k": 3101,
+        "gear": [
+          400,
+          400,
+          400,
+          400,
+          400,
+          400
+        ],
+        "build": "24.2.1"
+      },
+      "gate": {
+        "mode": 1,
+        "map": 8,
+        "chapter": 0,
+        "menu": false
+      },
+      "multiplayerLogin": false,
+      "errs": [],
+      "missing": [],
+      "api": [],
+      "sockets": [],
+      "ok": true
+    },
+    "frames": 690,
+    "errors": 0,
+    "menus": 0,
+    "finalKills": 20641,
+    "peakArmy": 1000,
+    "finalArea": "赤沙市集",
+    "crown": true,
+    "seal": true,
+    "milestones": [
+      {
+        "seq": 7,
+        "time": 6.099999999999986,
+        "type": "stars",
+        "stars": 1,
+        "why": "拔刀"
+      },
+      {
+        "seq": 19,
+        "time": 10.15000000000001,
+        "type": "stars",
+        "stars": 2,
+        "why": "斬殺"
+      },
+      {
+        "seq": 37,
+        "time": 15.200000000000081,
+        "type": "stars",
+        "stars": 3,
+        "why": "斬殺"
+      },
+      {
+        "seq": 63,
+        "time": 20.250000000000153,
+        "type": "stars",
+        "stars": 4,
+        "why": "斬殺"
+      },
+      {
+        "seq": 155,
+        "time": 29.30000000000028,
+        "type": "stars",
+        "stars": 5,
+        "why": "斬將"
+      },
+      {
+        "seq": 216,
+        "time": 35.35000000000013,
+        "type": "stars",
+        "stars": 6,
+        "why": "斬殺"
+      },
+      {
+        "seq": 270,
+        "time": 42.39999999999973,
+        "type": "stars",
+        "stars": 7,
+        "why": "斬殺"
+      },
+      {
+        "seq": 272,
+        "time": 42.449999999999726,
+        "type": "war",
+        "id": 9596,
+        "defend": false
+      },
+      {
+        "seq": 327,
+        "time": 48.64999999999937,
+        "type": "flag"
+      },
+      {
+        "seq": 363,
+        "time": 55.249999999999,
+        "type": "emperor",
+        "uid": 6
+      },
+      {
+        "seq": 378,
+        "time": 57.749999999998856,
+        "type": "stars",
+        "stars": 0,
+        "why": "登基"
+      },
+      {
+        "seq": 379,
+        "time": 57.749999999998856,
+        "type": "crown",
+        "owner": "赤月義軍",
+        "id": 9596
+      },
+      {
+        "seq": 380,
+        "time": 58.14999999999883,
+        "type": "loot",
+        "id": "first-crown"
+      }
+    ]
+  },
+  "webkit": {
+    "smoke": {
+      "name": "pages",
+      "browserType": "webkit",
+      "first": {
+        "job": 0,
+        "level": 1,
+        "hero": true,
+        "floor": true,
+        "progress": 0
+      },
+      "red": "locked to Lv.40",
+      "drag": "webkit mouse",
+      "farming": {
+        "mode": 1,
+        "kills": 1,
+        "stored": "24.2.1"
+      },
+      "reload": 2,
+      "V18.0": {
+        "exact": true,
+        "level": 64,
+        "k": 3101,
+        "gear": [
+          400,
+          400,
+          400,
+          400,
+          400,
+          400
+        ],
+        "build": "24.2.1"
+      },
+      "V18.1": {
+        "exact": true,
+        "level": 64,
+        "k": 3101,
+        "gear": [
+          400,
+          400,
+          400,
+          400,
+          400,
+          400
+        ],
+        "build": "24.2.1"
+      },
+      "gate": {
+        "mode": 1,
+        "map": 8,
+        "chapter": 0,
+        "menu": false
+      },
+      "multiplayerLogin": false,
+      "errs": [],
+      "missing": [],
+      "api": [],
+      "sockets": [],
+      "ok": true
+    },
+    "frames": 690,
+    "errors": 0,
+    "menus": 0,
+    "finalKills": 20649,
+    "peakArmy": 1000,
+    "finalArea": "赤沙市集",
+    "crown": true,
+    "seal": true,
+    "milestones": [
+      {
+        "seq": 7,
+        "time": 6.099999999999986,
+        "type": "stars",
+        "stars": 1,
+        "why": "拔刀"
+      },
+      {
+        "seq": 19,
+        "time": 10.15000000000001,
+        "type": "stars",
+        "stars": 2,
+        "why": "斬殺"
+      },
+      {
+        "seq": 37,
+        "time": 15.200000000000081,
+        "type": "stars",
+        "stars": 3,
+        "why": "斬殺"
+      },
+      {
+        "seq": 63,
+        "time": 20.250000000000153,
+        "type": "stars",
+        "stars": 4,
+        "why": "斬殺"
+      },
+      {
+        "seq": 155,
+        "time": 29.30000000000028,
+        "type": "stars",
+        "stars": 5,
+        "why": "斬將"
+      },
+      {
+        "seq": 216,
+        "time": 35.35000000000013,
+        "type": "stars",
+        "stars": 6,
+        "why": "斬殺"
+      },
+      {
+        "seq": 270,
+        "time": 42.39999999999973,
+        "type": "stars",
+        "stars": 7,
+        "why": "斬殺"
+      },
+      {
+        "seq": 272,
+        "time": 42.449999999999726,
+        "type": "war",
+        "id": 9596,
+        "defend": false
+      },
+      {
+        "seq": 327,
+        "time": 48.64999999999937,
+        "type": "flag"
+      },
+      {
+        "seq": 363,
+        "time": 55.249999999999,
+        "type": "emperor",
+        "uid": 6
+      },
+      {
+        "seq": 378,
+        "time": 57.749999999998856,
+        "type": "stars",
+        "stars": 0,
+        "why": "登基"
+      },
+      {
+        "seq": 379,
+        "time": 57.749999999998856,
+        "type": "crown",
+        "owner": "赤月義軍",
+        "id": 9596
+      },
+      {
+        "seq": 380,
+        "time": 58.14999999999883,
+        "type": "loot",
+        "id": "first-crown"
+      }
+    ]
+  }
+}

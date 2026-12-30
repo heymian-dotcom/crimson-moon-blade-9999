@@ -1,5 +1,13 @@
 # 赤月斬魂 · 上線紀錄
 
+## V24.2.1　2026-12-30　六境戰線，GitHub Pages 已上線
+
+- 擁有者已指示上線。19:22 UTC 將 `main` 同 `gh-pages` 由 `80ba674` 一次過快轉至 [`f642fd2`](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/f642fd2f94cac400a75308fd3f0409416d4ccb0e)。[工作分支測試](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52821815508)、[Pages 部署](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52822621026)同 [main 測試](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52822624887)全部成功。
+- 19:29 UTC 核對 [GitHub Pages](https://heymian-dotcom.github.io/crimson-moon-blade-9999/) 同 [V24.2.1 連結](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.1)，兩者各自通過 694／694，包括首頁同 [693 個發佈檔案](../releases/v24.2.1.json)。[兩站及瀏覽器核對紀錄](review-v24-final/evidence/v24.2.1/public-sites.json)
+- [Netlify 原站](https://crimson-moon-blade-9999.netlify.app/) 仍然係 V18，符合舊版 53／53。核對新版入口只得樣式吻合，另外六項仍舊。未能登入原專案查閱部署紀錄，原因未確認。保留原址、雲端存檔函數同設定，等兩站都核對成功先加版本標籤。兩站各自儲存本機角色，轉站前請先喺原網址同原瀏覽器匯出 JSON。
+- 上線前修復步行完成異境狩獵後，重載、查懸賞同離場遇到缺少爭王資料嘅錯誤，亦修復本機測試伺服器過早顯示未完成備份嘅問題。多人服務未開放。單元測試 300／300。Chromium 驗收 49／49、194／194、2／2。WebKit 驗收 49／49、193 通過、1 項 Chromium 專用多點觸控測試略過、2／2。
+- 兩款瀏覽器都喺 Pages 用隔離測試檔開新角色、重載同升級 V18.0、V18.1 存檔。以同一個合成 790 級戰士、相同按鍵同固定時間步進，經歷一至七星、國戰、奪旗、斬帝、登基、拾取首冠獎勵，再步行返赤沙市集。每次 690 幀，冇開選單，冇遊戲例外。Chromium 記錄 20,641 斬，WebKit 記錄 20,649 斬。兩次都取得龍璽。無讀寫真實玩家存檔。今次網頁驗收用自動化瀏覽器，未用 iPhone 真機。[開發期間逐項驗收及效能數據](review-v24-final/V24.2.1_REPORT.md)
+
 ## V24.1.2　2026-12-30　百人圍城，工作分支試玩，未上線
 
 - `381e69c` 加入單機「百人圍城」。[遊戲清單](../releases/v24.1.2.json) 本機 113／113 相符，包含戰場程式、樣式同 33 個所需圖檔。只更新 `claude/sleepy-carson-gudgzv`，冇推正式分支、加標籤或開預覽站。

@@ -1,6 +1,8 @@
 # 赤月斬魂 · V24.2.1
 
-**V24.2.1 本機開發版，未發佈。** 兩個網址嘅本機存檔分開，已有角色請沿用原本網址。真實玩家配對、交易及多人服務未開放。要試本機版，請先用 Node 22.16 或以上執行 `npm ci`。
+**[GitHub Pages 即玩 V24.2.1](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.1)**　[Netlify 原站](https://crimson-moon-blade-9999.netlify.app/) 最後核對仍然係 V18。兩站嘅本機存檔分開，已有角色請沿用原本網址，轉站前先匯出 JSON 備份。真實玩家配對、交易及多人服務未開放。[上線核對結果](docs/RELEASE_LOG.md)
+
+要由原始碼試本機版，請先用 Node 22.16 或以上執行 `npm ci`。
 
 - 單機執行 `node docs/review-v17/evidence/browser/server.cjs`，開 [本機單機版](http://127.0.0.1:8123/)。選角後由「神裝 → 江湖誌」試每日一刀、神器與野外首領。
 - 多人原型另開終端執行 `npm run world`，再開 [本機多人版](http://127.0.0.1:8310/)。用終端顯示的臨時測試碼，兩個獨立瀏覽器設定檔各自建立角色。單機進度與訪客角色分開。
