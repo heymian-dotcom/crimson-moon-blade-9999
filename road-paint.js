@@ -1,19 +1,25 @@
 'use strict'
 const RoadPaint={
  // Resize and mirror once at the current zoom. No per-soldier resampling in dense formations.
- sprite(p,img,size,left){
+ sprite(p,img,size,left,pose,icon){
   // Identity keys avoid resolving a URL one thousand times per rendered frame.
   const catalog=p.armyArt??=new WeakMap()
   let cache=catalog.get(img)
   if(!cache){cache=new Map();catalog.set(img,cache)}
-  const key=Math.round(size)*2+(left?1:0)
+  // Each moving army sheet holds nine different fighters. Use the intended
+  // height for a pose and the intended width for a single standing image.
+  const key=(Math.round(size)*2+(left?1:0))*10+(pose?icon+1:0)
   if(cache.has(key))return cache.get(key)
-  if(cache.size>=10)cache.delete(cache.keys().next().value)
+  if(cache.size>=(pose?54:10))cache.delete(cache.keys().next().value)
   const a=document.createElement('canvas')
-  a.width=Math.ceil(size);a.height=Math.ceil(size*img.height/img.width)
+  a.width=Math.ceil(pose?size*pose[2]/pose[3]:size)
+  a.height=Math.ceil(pose?size:size*img.height/img.width)
   const c=a.getContext('2d',{willReadFrequently:typeof rasterCanvas!=='undefined'&&rasterCanvas})
   if(left){c.translate(a.width,0);c.scale(-1,1)}
-  c.drawImage(img,0,0,a.width,a.height)
+  if(pose){
+   const k=img.width/1254
+   c.drawImage(img,pose[0]*k,pose[1]*k,pose[2]*k,pose[3]*k,0,0,a.width,a.height)
+  }else c.drawImage(img,0,0,a.width,a.height)
   cache.set(key,a);return a
  },
  // Render the neighbouring terrain from its own seed on the same ground plane.

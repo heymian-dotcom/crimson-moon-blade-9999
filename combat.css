@@ -132,7 +132,7 @@
 #play.roadBusy :is(#top,#right,#controls,#joystick,#shortcuts,#feed,#toast,#mission){contain:layout style;transform-style:preserve-3d}
 #play.roadBusy :is(#top,#right,#controls,#joystick,#shortcuts,#feed,#toast,#mission) *{text-shadow:0 1px 1px #120b0b}
 /* Keep the actual touch targets and text, skip expensive compositing of every glow. */
-#play.roadBusy>:not(#shade),#play.roadBusy>:not(#shade) *{filter:none!important;box-shadow:none!important;transition:none!important;backdrop-filter:none!important;animation:none!important;text-shadow:none!important}
+#play.roadBusy>:not(#shade,.tide),#play.roadBusy>:not(#shade,.tide) *{filter:none!important;box-shadow:none!important;transition:none!important;backdrop-filter:none!important;animation:none!important;text-shadow:none!important}
 
 /* Keep the centre lane open. Retain the full tap area of each command. */
 #streetStats{display:block;font:600 .84em/1.45 system-ui;color:#ffcf7c;font-variant-numeric:tabular-nums}

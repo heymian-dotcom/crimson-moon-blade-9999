@@ -13,11 +13,11 @@ class TideArena{
   this.host=host;this.opts=options;this.disposed=false
   this.job=options.job;this.keys=new Set();this.held=new Set()
   this.muted=!!options.muted;this.clock=0;this.debt=0;this.phase='loading'
-  this.frames=0;this.sample=0;this.low=false
+  this.budget=new FrameBudget(true)
   this.controller=new AbortController()
   this.previous=document.activeElement
   this.node=document.createElement('div')
-  this.node.className='tide';this.node.setAttribute('role','dialog');this.node.setAttribute('aria-label','百人圍城')
+  this.node.className='tide tdLite';this.node.setAttribute('role','dialog');this.node.setAttribute('aria-label','百人圍城')
   this.node.setAttribute('aria-modal','true')
   this.node.tabIndex=-1
   this.node.innerHTML='<div class="tdLoad"><b>百人圍城</b><span>集結敵軍…</span><button data-td="exit">返回</button></div>'
@@ -114,12 +114,12 @@ class TideArena{
   if(w<1||h<1)return
   const k=Math.max(.81,Math.min(1.42,Math.min(w,h)/393,Math.max(w,h)/615))
   this.node.style.fontSize=16*k+'px'
-  this.g.resize(w,h)
+  if(w!==this.painter.width||h!==this.painter.height)this.g.resize(w,h)
   this.scaleBoard(w,h)
   this.painter.draw(this.g,this.clock)
  }
  scaleBoard(w,h){
-  if(w&&h)this.painter.resize(w,h,this.g,Math.min(devicePixelRatio||1,this.low?1.15:2))
+  if(w&&h)this.painter.resize(w,h,this.g,this.budget.scale(w,h,1450000),this.budget.level===2)
  }
  reset(){
   this.held.clear();this.keys.clear();this.stick=null
@@ -226,7 +226,7 @@ class TideArena{
   d.innerHTML='<div class="tdReport"><div class="tdPoster"><small>百 人 圍 城</small><strong>'+(over?'力戰至終':'暫停迎敵')+'</strong></div>'+
    '<div class="tdResult">'+[[g.kills,'總斬殺'],[g.best,'最高連斬'],[g.generals,'斬將'],[g.counters,'反制']].map(([n,t])=>'<div><b>'+n+'</b><small>'+t+'</small></div>').join('')+'</div>'+
    (over?'':'<p>按住「斬」連擊，第三刀橫掃。見到綠圈撳「擋」反殺，滿怒放「無雙」。</p><small>移動 WASD　連擊 空白鍵　格擋 Q<br>　衝刺 Shift　無雙 R　連砍 F</small>')+
-   '<div class="tdMain">'+btn(over?'restart':'resume',over?'再戰一場':'繼續迎戰')+'</div>'+
+   '<div class="tdMain">'+btn(over?'restart':'resume',over?'再戰一場':'繼續迎戰')+btn('display',BattleDisplay.label())+'</div>'+
    (pick?'<small>轉職會重新開戰</small>'+pick:'')+
    (this.opts.leave?btn('exit','返回開紅大廳'):'')+'</div>'
   d.querySelector('.tdPoster').style.backgroundImage='linear-gradient(#10081155,#1d0e0ecc),url("'+this.images.castle.src+'")'
@@ -244,6 +244,12 @@ class TideArena{
   }
   if(!this.g)return
   if(k==='pause'||k==='profile')this.pause()
+  else if(k==='display'&&(this.phase==='paused'||this.phase==='over')){
+   BattleDisplay.fast=!BattleDisplay.fast
+   this.budget=new FrameBudget(true)
+   this.ui.Dialog.querySelector('[data-td="display"]').textContent=BattleDisplay.label()
+   this.fit()
+  }
   else if(k==='resume'&&this.phase==='paused'){
    this.phase=this.pausedFrom;this.hideDialog();this.opts.unlock?.()
   }else if(k==='restart'||(this.opts.pick&&/^job[012]$/.test(k))){
@@ -287,7 +293,7 @@ class TideArena{
   ;[0,g.guardCd,g.burstCd,g.rushCd].forEach((cd,i)=>{
    const b=ui.skills[i],wait=i===2&&g.rage<100
    const shade=wait?1-g.rage/100:cd/[1,2.2,4.6,1.8][i]
-   b.querySelector('i').style.height=(100*shade).toFixed(1)+'%'
+   b.querySelector('i').style.transform='scaleY('+shade.toFixed(3)+')'
    set(b.querySelector('span'),cd>0?cd.toFixed(1):wait?Math.floor(g.rage)+'%':'')
    b.classList.toggle('charged',i===2&&!cd&&!wait||i===1&&!!can&&!cd)
   })
@@ -297,22 +303,17 @@ class TideArena{
   if(this.phase!=='ready'&&this.phase!=='running')return
   const g=this.g
   this.clock+=dt
-  // Leave all fighters, controls and timing in place on slow compositors. Cut
-  // the cost of re-painting HUD shadows and the size of the backing store.
-  if(!this.low){this.frames++;this.sample+=dt}
-  if(this.sample>=.95){
-   if(this.frames/this.sample<23){
-    this.low=true
-    this.node.classList.add('tdLite')
-    this.scaleBoard(this.node.clientWidth,this.node.clientHeight)
-   }
-   this.frames=this.sample=0
-  }
+  if(this.budget.sample(dt))this.scaleBoard(this.painter.width,this.painter.height)
   if(this.phase==='running'){
    this.debt+=Math.min(.18,dt)
    g.held=this.auto||!!this.held.size||this.keys.has(' ')||this.keys.has('j')
    while(this.debt>=1/30&&!g.over){g.step(1/30);this.debt-=1/30}
-   if(!this.lastUI||this.clock-this.lastUI>.05||g.over){this.hud();this.lastUI=this.clock}
+   // Cooldown text shows tenths. Keep the guard signal and charge immediate.
+   const cue=g.threat?(g.threat.left<=.36?2:1):0
+   const charged=g.rage>=100&&!g.burstCd
+   if(!this.lastUI||this.clock-this.lastUI>=.095||g.over||cue!==this.cue||charged!==this.charged){
+    this.hud();this.lastUI=this.clock;this.cue=cue;this.charged=charged
+   }
   }
   if(this.clock-this.lastDraw<.014&&!g.over)return
   this.lastDraw=this.clock

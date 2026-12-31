@@ -6,17 +6,21 @@ class TidePainter{
   this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false})
   this.images=images;this.calm=calm;this.queue=[]
  }
- resize(w,h,g,ratio){
-  this.width=w;this.height=h
-  const scale=Math.min(ratio,Math.sqrt(1450000/(w*h)))
-  const a=this.canvas.width=Math.round(w*scale),b=this.canvas.height=Math.round(h*scale)
-  this.u=a/g.width;this.v=b/g.height
-  this.scale=scale;this.board=this.ground(a,b)
-  this.sprites=new Map()
+ resize(w,h,g,scale,fast){
+  this.fast=fast
+  // Visual viewport events and restarts often leave both dimensions intact.
+  // Rebuilding the floor and all 104 poses on each one stalls input on phones.
+  if(this.width!==w||this.height!==h||scale!==this.scale){
+   this.width=w;this.height=h
+   const a=this.canvas.width=Math.round(w*scale),b=this.canvas.height=Math.round(h*scale)
+   this.u=a/g.width;this.v=b/g.height
+   this.scale=scale;this.board=this.ground(a,b)
+   this.sprites=new Map()
+  }else if(this.job===g.job)return
   this.palette=[['#ff5122','#ffb834','#fffbc2'],['#3177fc','#4afaff','#f3ffff'],['#08b87b','#a4ff70','#fffbc1']][g.job]
   this.job=g.job
   this.glow=this.halo(this.palette[1])
-  this.red=this.halo('#ff3812')
+  this.red??=this.halo('#ff3812')
   this.heroAtlas=TideArena.portraits[g.job]
   this.warm()
  }
@@ -73,7 +77,6 @@ class TidePainter{
   const height=Math.round(this.u*(hero?2.37:boss?1.64:1.17)*(hero||boss?[1,.96,.94,.86][pose]:type==='swing' ? .9 : 1))
   const width=Math.round(height*sw/sh)
   const im=this.buffer(width+6,height+8),c=im.getContext('2d')
-  c.imageSmoothingQuality='high'
   c.translate(im.width/2,im.height-4)
   c.fillStyle='#0906159c';c.beginPath();c.ellipse(0,-height*.05,Math.min(width*.5,height*.45),height*.128,0,0,7);c.fill()
   c.scale(face,1)
@@ -101,12 +104,12 @@ class TidePainter{
   const obscures=e.y>g.hero.y&&e.y<g.hero.y+1.42&&Math.abs(e.x-g.hero.x)<.95
   if(obscures)c.globalAlpha=.47
   c.drawImage(tile,Math.round(px-tile.width/2),Math.round(py-tile.height+4))
-  if(e.hit){
+  if(e.hit&&(!this.fast||e.boss)){
    c.globalCompositeOperation='lighter';c.globalAlpha=.48
    c.drawImage(tile,Math.round(px-tile.width/2),Math.round(py-tile.height+4))
    c.globalCompositeOperation='source-over'
   }
-  c.globalAlpha=1
+  if(obscures||e.hit)c.globalAlpha=1
   if(e.boss){
    const y=py-u*1.66
    c.fillStyle='#220609';c.fillRect(px-u*.56,y,u*1.12,u*.109)
@@ -238,7 +241,7 @@ class TidePainter{
     }
    }
    c.fillStyle=light
-   const count=big?36:11
+   const count=this.fast?(big?12:5):(big?36:11)
    for(let i=0;i<count;i++){
     const a=f.angle+(cut?(i/count-.5)*3.5:i/count*Math.PI*2)
     const d=r*(.68+.63*age+(i*173%19)*.016)
@@ -255,14 +258,16 @@ class TidePainter{
   const c=this.ctx,a=this.canvas.width,b=this.canvas.height,u=this.u,v=this.v
   c.drawImage(this.board,0,0)
   const shake=this.calm?0:Math.min(.15,g.shake)*u
-  c.save();c.translate(a*.5+Math.cos(t*93)*shake,b*.5+Math.sin(t*71)*shake*.66)
+  c.save();c.translate(Math.round(a*.5+Math.cos(t*93)*shake),Math.round(b*.5+Math.sin(t*71)*shake*.66))
   this.warning(g,false)
   const list=this.queue
   list.length=0
   for(const e of g.enemies)list.push(e)
   list.sort((a,b)=>a.y-b.y)
   for(const e of list)this.actor(g,e,t)
-  for(const f of g.fx)if(f.kind==='fall')this.effect(g,f)
+  // Limit only the fading afterimages of defeated soldiers, never live actors.
+  let falls=0
+  for(const f of g.fx)if(f.kind==='fall'&&(f.boss||falls++<(this.fast?6:18)))this.effect(g,f)
   this.player(g,t)
   for(const f of g.fx)if(f.kind!=='fall')this.effect(g,f)
   this.warning(g,true)

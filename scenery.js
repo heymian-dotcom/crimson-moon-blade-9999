@@ -109,12 +109,15 @@ const Scenery=(()=>{
    seal(c,5.4,ink,fire,dark,true);seal(c,2.65,ink,fire,dark)
   }else{
    stonePath(c,L,war,p.assets['t'+L.theme],ink)
+   const inView=a=>x+a.x*u>=-4*u&&x+a.x*u<=w+4*u&&y+a.y*v>=-4*v&&y+a.y*v<=h+4*v
    if(war){
     for(const a of [war.flag,war.throne,{x:war.c,y:36}]){
+     if(!inView(a))continue
      c.save();c.translate(a.x,a.y);seal(c,3.14,ink,fire,dark);c.restore()
     }
    }else{
     for(let a of [L.start,L.gate]){
+     if(!inView(a))continue
      c.save();c.translate(a.x,a.y);seal(c,a===L.start?2.88:1.92,ink,fire,dark);c.restore()
     }
    }
@@ -126,19 +129,22 @@ const Scenery=(()=>{
    const ox=x+j*u*9
    let grad=c.createLinearGradient(ox,y,ox+u*5,y-u*2.3)
    grad.addColorStop(0,ink+'00');grad.addColorStop(.32,ink+'19');grad.addColorStop(.39,ink+'08');grad.addColorStop(.52,ink+'24');grad.addColorStop(.94,ink+'00')
-   c.fillStyle=grad;c.fillRect(0,0,w,h)
+   // Outside these bounds the slanted beam is fully transparent.
+   const left=Math.floor(ox-.46*y)-1
+   c.fillStyle=grad;c.fillRect(left,0,Math.ceil(.46*h+6.06*u)+2,h)
   }
   c.restore()
  }
  function weather(p){
   const {c,g,w,h,u}=p,[ink,fire,dark]=palette(g),n=g.region,t=g.clock
+  if(p.budget?.level===2)return
   c.save()
   const sky=c.createLinearGradient(0,0,0,h)
   sky.addColorStop(0,dark+'90');sky.addColorStop(.14,fire+'0e');sky.addColorStop(.45,ink+'00')
   sky.addColorStop(.75,dark+'00');sky.addColorStop(1,dark+'64')
   c.fillStyle=sky;c.fillRect(0,0,w,h)
   const drift=n===1?1.8:n===4?1.36:.85,up=n===3||n===2||g.social.war
-  for(let i=0;i<46;i++){
+  for(let i=0;i<(p.busy?16:46);i++){
    let q=t*(.028+i%6*.006)*drift,x=(1+(i*.618+Math.sin(q*4+i)*.082+q*.096)%1)%1*w
    let y=((i*.179+q)%1)*h
    if(up)y=h-y

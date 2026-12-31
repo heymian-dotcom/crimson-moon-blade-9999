@@ -104,7 +104,7 @@ function start(images){
 }
 const css=read('tide.css').split('.tideInvite{')[0]
 if(/url\(/.test(css))throw Error('The trial must be self-contained')
-const js=[poses,read('tide.js'),read('tide-paint.js'),arena,impacts,start,
+const js=[poses,read('display.js'),read('tide.js'),read('tide-paint.js'),arena,impacts,start,
  'const tideGame=start('+JSON.stringify(images)+')'].join('\n;\n')
 new Function(js)
 const html=['<!doctype html><html lang="zh-HK"><head><meta charset="utf-8">',

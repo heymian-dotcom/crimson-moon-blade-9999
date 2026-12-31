@@ -300,52 +300,35 @@ function preload(initial=false){
  if(!ok)setTimeout(()=>loadAsset(n),1650)
  }))
 }
-// 在高密度螢幕連續一段戰鬥低於 28 fps 才減少畫布像素。
-// 每場只切換一次，介面及觸控仍用原本 CSS 尺寸。離場恢復原解像度。
+// Set the cost of a frame *before* drawing the first formation. The street
+// may be disabled during a siege or an ambush, but both still need the cache.
 function crowdResolution(dt){
- const busy=!!G.roads?.d.stars
- // WebKit's CPU-backed canvas also benefits from cached layers while walking.
- // Keep the pixel-budget decision below independent of this drawing path.
- const cached=busy||!!(rasterCanvas&&!drill&&G.roads?.enabled&&!G.contest)
- if(cached!==P.busy){
+ const crowd=!!(G.roads?.d.stars||G.social.squad||G.social.war||G.social.duel||G.social.street?.red)
+ if(!P.budget||P.dense!==crowd||P.fast!==BattleDisplay.fast){
+  P.dense=crowd;P.fast=BattleDisplay.fast
+  P.budget=new FrameBudget(crowd)
+ }else if(!P.budget.sample(dt))return
+ const cached=P.budget.level>0
+ if(P.busy!==cached){
   P.busy=cached;P.tileStamp=P.townStamp=null
   C.imageSmoothingEnabled=!cached||!rasterCanvas
   $('play').classList.toggle('roadBusy',cached)
  }
- if(!G.social.squad&&!G.roads?.d.stars){
-  if(P.crowd?.reduced){P.crowd=null;fit()}
-  else P.crowd=null
-  return
- }
- if(busy){
-  if(!P.crowd?.road){P.crowd={road:true,reduced:true,ratio:1,frames:0,time:0};fit()}
-  const a=P.crowd
-  if(a.ratio<1||rasterCanvas)return
-  a.time+=dt;a.frames++
-  if(a.time>1.1){
-   if(a.frames/a.time<22){a.ratio=.78;fit()}
-   a.time=a.frames=0
-  }
-  return
- }
- if(devicePixelRatio<=1.6||P.crowd?.reduced)return
- const sample=P.crowd??={frames:0,time:0}
- sample.frames++;sample.time+=dt
- if(sample.time<1.25)return
- if(sample.frames/sample.time<28){sample.reduced=true;fit()}
- else P.crowd=null
+ fit()
 }
 function fit(){
  let {clientWidth:w,clientHeight:h}=$('play')
  if(!w||!h)return
- let scale=Math.min(devicePixelRatio||1,G.roads?.d.stars?(P.crowd?.ratio||1):2,P.crowd?.reduced?1.6:2,Math.sqrt(3100000/(w*h)))
+ const scale=(P.budget||new FrameBudget()).scale(w,h,3100000)
  const canvas=$('game'),width=Math.round(w*scale),height=Math.round(h*scale)
  // A visual-only zoom must not reset the world or reframe a boss fight.
  if(P.w===w&&P.h===h&&canvas.width===width&&canvas.height===height)return
  canvas.width=width;canvas.height=height;C.setTransform(scale,0,0,scale,0,0)
  C.imageSmoothingEnabled=!P.busy||!rasterCanvas
- P.resize(w,h)
- crownPainter?.layout(w,h)
+ if(P.w!==w||P.h!==h){
+  P.resize(w,h)
+  crownPainter?.layout(w,h)
+ }
 }
 function hud(dt){
  const R=G.roads,street=R?.visible&&!G.contest
@@ -545,7 +528,7 @@ function info(){
  open(G.job.name+' · Lv.'+S.level,'<div class="flex"><img src="class'+S.job+'.webp"><div><h2>戰力 '+fmt(G.rating)+'</h2><small>最高氣血 '+fmt(G.max)+'<br>'+G.job.stat+'倍率 ×'+G.atk.toFixed(2)+'<br>經驗 '+S.xp+' / '+cost(S.level)+'</small></div></div>'+levelHint()+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<hr><h2>征戰 '+duration(S.seconds)+'</h2><p>斬妖 '+fmt(S.k)+' 隻　首領 '+S.boss+' 隻<br>獲得裝備 '+fmt(S.drops)+' 件　通關 '+w+' 區<br>金幣 '+fmt(S.gold)+'　靈玉 '+fmt(S.jade)+'</p>'+(S.legacy?'<small>承接舊傳 '+S.legacy+' 勝，開局已帶入舊傳金幣、靈玉及勝場加成。</small>':'')+main('gear',suitTitle(G)+' · 查看神裝')+button('fitting','試穿・試招')+button('relics','六境神器')+button('bounty','野外懸賞')+button('settings','操作與設定'))
 }
 function settings(){
- open('赤月斬魂','<div class="edition">'+edition+'</div><small class="block">向左入城，或撳小地圖揀「步行到赤沙市集」。<br>Lv.40 起長按敵人開紅，七星後北上攻宮。</small>'+journeyButton()+button('vibrate','震動 · '+(S.vibration?'開':'關'))+button('cinema','處決特寫 · '+(S.hideCinema?'關':S.noCinema?'短':'開'))+button('calmRoad','減震 · '+(P.strikes.calm?'開':'關'))+button('flashRoad','減閃 · '+(S.lowFlash?'開':'關'))+main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=24.2.2&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
+ open('赤月斬魂','<div class="edition">'+edition+'</div><small class="block">向左入城，或撳小地圖揀「步行到赤沙市集」。<br>Lv.40 起長按敵人開紅，七星後北上攻宮。</small>'+journeyButton()+button('vibrate','震動 · '+(S.vibration?'開':'關'))+button('cinema','處決特寫 · '+(S.hideCinema?'關':S.noCinema?'短':'開'))+button('fastDisplay',BattleDisplay.label())+button('calmRoad','減震 · '+(P.strikes.calm?'開':'關'))+button('flashRoad','減閃 · '+(S.lowFlash?'開':'關'))+main('vault','跨裝置存檔 · 上傳及讀檔')+'<a class="wide" href="?v=24.2.2&drill=1&job='+S.job+'">試刀場 · 60 秒雙手操作練習</a>'+row(button('classes','切換職業','main'),button('skills','技能設定',''))+'<p>拖左下搖桿自由行，或者點地、點小地圖揀路。點怪會追住打，按住主攻掣可以連續出招。行近寶箱自動開箱，掉落裝備自動執取。</p><p>見到首領撲埋嚟可以用「'+G.job.skills[4]+'」閃開。怒氣滿咗就用「'+G.job.skills[3]+'」。撳左上頭像可轉職。</p><small>電腦可用 WASD 或方向鍵移動，空白鍵普攻，Q、E、R、Shift 放技，F 掛機。</small><hr>'+button('kings','六王試煉 · 手動決戰')+button('guild','行會、攻城同野外 PK')+button('sound',S.muted?'開啟聲音':'靜音')+button('modes','掛機設定')+button('info','角色與遊玩紀錄')+button('bounty','野外懸賞')+button('relics','六境神器')+'<a class="wide" href="arena.html">舊傳 · 九境首領戰</a><p>新舊模式分開存檔。主遊戲會自動儲存喺本機。換機前請上傳雲端同保存讀檔碼，或者匯出備份。</p>'+main('close','繼續遊戲'),'settings')
 }
 function modes(){
  open('自動掛機',growthLink()+'<p>自動尋路、追擊、放技、拾取、回血同復活。推搖桿、點地或者再撳掛機就可以接管。</p>'+button('skills',G.job.name+' · 自動技能設定')+button('bossKit','查看打王裝備要求')+entry('mode:1','ui1','自動推圖','野外尾王要先親手突破一次。未突破或裝備未達標，會繼續推其他關或刷怪。',S.mode!==2?'已選':'選用')+entry('mode:2','i0','留圖刷怪','留喺呢張地圖，循環清怪執裝。',S.mode===2?'已選':'選用')+'<hr><small>開住掛機離開，首 8 小時全數計，之後 4 小時按四成計。返嚟先模擬戰鬥，鎖屏期間唔會持續執行。</small>'+main('autoStart','開始掛機')+button('autoStop','停止掛機'),'modes')
@@ -861,6 +844,15 @@ function action(op){
  case 'looks':looks();break
  case 'skin':if(!S.job){S.skin=i;G.growth.classic=i;G.growth.look=-1;preload();close();toast(i<0?'已開啟跟裝變身':'已固定經典外觀')}break
  case 'vibrate':S.vibration=!S.vibration;settings();break
+ case 'fastDisplay':{
+  // Reopening the panel would save a new offline timestamp and lose scroll.
+  const item=$('panel').querySelector('[data-op="fastDisplay"]')
+  if(!item||menu!=='settings')break
+  BattleDisplay.fast=!BattleDisplay.fast
+  item.textContent=BattleDisplay.label()
+  crowdResolution(0);P.draw(0)
+  break
+ }
  case 'calmRoad':S.calmRoad=P.strikes.calm=!P.strikes.calm;settings();break
  case 'flashRoad':S.lowFlash=!S.lowFlash;settings();break
  case 'cinema':if(S.hideCinema)S.noCinema=S.hideCinema=false;else if(S.noCinema)S.hideCinema=true;else S.noCinema=true;settings();break
@@ -1217,7 +1209,7 @@ function step(now){
 }
 function loadPoses(){for(const pose of ['swing','stride','sprint'])loadAsset(pose)}
 P.strikes.calm=S.calmRoad??P.strikes.calm
-fit();speaker();jobHUD();P.draw(0);hud(0)
+crowdResolution(0);speaker();jobHUD();P.draw(0);hud(0)
 Promise.race([S.chosen||drill?preload(true):Promise.resolve(),new Promise(resolve=>setTimeout(resolve,5500))]).then(()=>{
  ready=true;last=performance.now();$('splash').hidden=true;if(S.chosen||drill)prepareOutfit()
  if(drill){

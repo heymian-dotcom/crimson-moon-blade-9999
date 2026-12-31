@@ -262,7 +262,7 @@ class Painter{
  img(key,x,y,w,flip=false,alpha=1,center=false){
  const im=this.assets[key];if(!im||!im.width)return
  let c=this.c,h=w*im.height/im.width
- if(this.busy&&w>2&&w<=350&&im.src){
+ if(this.busy&&w>2&&w<=350){
   const a=RoadPaint.sprite(this,im,w,flip)
   if(alpha!==1)c.save(),c.globalAlpha*=alpha
   c.drawImage(a,Math.round(x-a.width/2),Math.round(y-a.height*(center?.5:.91)))
@@ -276,8 +276,17 @@ class Painter{
  const action=o.attacking>0?'swing':o.moving?Math.floor(t*8+o.id*1.64)%2?'stride':'sprint':''
  let img=this.assets[action]
  if(!img?.width){this.img('hero'+o.icon,x,y,width,o.face<0,alpha);return}
- let c=this.c,[a,b,r,h]=allyPoses[action][o.icon],scale=img.width/1254
- let height=width*(action==='swing'?.79:action==='stride'?.82:.89),size=height*r/h
+ const c=this.c,pose=allyPoses[action][o.icon]
+ const height=width*(action==='swing'?.79:action==='stride'?.82:.89)
+ if(this.busy&&height>2&&height<=220){
+  const tile=RoadPaint.sprite(this,img,height,o.face<0,pose,o.icon)
+  const opacity=c.globalAlpha
+  if(alpha!==1)c.globalAlpha=opacity*alpha
+  c.drawImage(tile,Math.round(x-tile.width*.5),Math.round(y-tile.height*.968))
+  if(alpha!==1)c.globalAlpha=opacity
+  return
+ }
+ const [a,b,r,h]=pose,scale=img.width/1254,size=height*r/h
  c.save();c.translate(x,y);if(o.face<0)c.scale(-1,1)
  c.globalAlpha*=alpha
  c.drawImage(img,a*scale,b*scale,r*scale,h*scale,-size*.5,-height*.968,size,height)
@@ -337,7 +346,9 @@ class Painter{
  // Dynamic props still participate in normal depth sorting and fading.
  landscapeWindow(){
   const {x,y,w,h,u,v,c,g}=this,tile=this.assets['t'+g.land.theme]
-  if(!tile||typeof document==='undefined'||!document.createElement)return this.landscape()
+  // Keep the temporary floor while the siege texture is in flight. The image
+  // identity check below invalidates this buffer as soon as the real tile loads.
+  if(typeof document==='undefined'||!document.createElement)return this.landscape()
   const mx=Math.ceil(4.4*u),my=Math.ceil(4.4*v)
   let stamp=this.tileStamp
   if(!stamp||tile!==stamp.tile||g.land!==stamp.land||Math.abs(x-stamp.x)>mx-2||Math.abs(y-stamp.y)>my-2){
