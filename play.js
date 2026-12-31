@@ -300,13 +300,45 @@ function preload(initial=false){
  if(!ok)setTimeout(()=>loadAsset(n),1650)
  }))
 }
+// A formation starts at one pixel per point. On displays where we can
+// reach native resolution without exceeding 2x, allow one promotion after
+// a full second of fast frames. Back off in stages, never oscillate.
+class FormationBudget extends FrameBudget{
+ constructor(){
+  super(true)
+  this.streak=0;this.detail=1
+ }
+ scale(w,h,limit){
+  if(this.detail===1)return super.scale(w,h,limit)
+  return Math.min(devicePixelRatio,this.detail,Math.sqrt(limit/(w*h)))
+ }
+ sample(dt){
+  if(this.level!==1||devicePixelRatio<=1||devicePixelRatio>2)return super.sample(dt)
+  if(this.detail===1){
+   if(this.streak<0)return super.sample(dt)
+   this.streak=dt>0&&dt<=.02?this.streak+dt:0
+   if(this.streak<1)return super.sample(dt)
+   this.streak=-1;this.detail=2
+  }else{
+   this.time+=Math.min(dt,.12);this.frames++
+   if(this.time<1.25)return false
+   const fps=this.frames/this.time
+   this.frames=this.time=0
+   if(fps>=28)return false
+   this.detail=this.detail===2&&fps>=16&&devicePixelRatio>1.6?1.6:1
+  }
+  this.frames=this.time=this.slowSamples=0
+  return true
+ }
+}
 // Set the cost of a frame *before* drawing the first formation. The street
 // may be disabled during a siege or an ambush, but both still need the cache.
 function crowdResolution(dt){
- const crowd=!!(G.roads?.d.stars||G.social.squad||G.social.war||G.social.duel||G.social.street?.red)
- if(!P.budget||P.dense!==crowd||P.fast!==BattleDisplay.fast){
-  P.dense=crowd;P.fast=BattleDisplay.fast
-  P.budget=new FrameBudget(crowd)
+ const formation=!!G.social.squad
+ const crowd=!!(G.roads?.d.stars||formation||G.social.war||G.social.duel||G.social.street?.red)
+ if(!P.budget||P.dense!==crowd||P.formation!==formation||P.fast!==BattleDisplay.fast){
+  P.dense=crowd;P.formation=formation;P.fast=BattleDisplay.fast
+  P.budget=formation?new FormationBudget():new FrameBudget(crowd)
  }else if(!P.budget.sample(dt))return
  const cached=P.budget.level>0
  if(P.busy!==cached){
