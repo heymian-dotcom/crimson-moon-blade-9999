@@ -1,0 +1,75 @@
+{
+  "runtime": "Linux, Playwright 1.66.1, touch, 393x659, DPR 3",
+  "observer": "node tools/bench/smooth.cjs 7000",
+  "revisions": {
+    "before": "9401145",
+    "candidate": "156df4d"
+  },
+  "trials": {
+    "before": [
+      {"engine":"webkit","mode":"tide","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":129,"fps":18.37,"firstSecond":3,"firstDrawMs":583,"p95ms":102,"maxMs":583,"over100":7,"draw95":5,"sim":6.17,"pixels":342616,"active":true,"minActors":160,"kills":314,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"webkit","mode":"field","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":83,"fps":11.65,"firstSecond":3,"firstDrawMs":381,"p95ms":143,"maxMs":454,"over100":13,"draw95":96,"sim":6.4,"pixels":1035948,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"webkit","mode":"hunt","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":11,"fps":1.41,"firstSecond":1,"firstDrawMs":716,"p95ms":946,"maxMs":946,"over100":11,"draw95":533,"sim":1.2,"pixels":662966,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"webkit","mode":"war","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":12,"fps":1.62,"firstSecond":1,"firstDrawMs":471,"p95ms":917,"maxMs":917,"over100":12,"draw95":359,"sim":1.4,"pixels":662966,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"webkit","mode":"seven","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":134,"fps":19.12,"firstSecond":5,"firstDrawMs":506,"p95ms":79,"maxMs":506,"over100":4,"draw95":18,"sim":6.1,"pixels":258987,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"webkit","mode":"tide","file":true,"size":[393,659],"dsf":3,"ms":7000,"frames":117,"fps":16.51,"firstSecond":1,"firstDrawMs":711,"p95ms":120,"maxMs":711,"over100":7,"draw95":7,"sim":6.03,"pixels":342616,"active":true,"minActors":160,"kills":314,"title":"赤月斬魂 · 百人圍城 · V24.1.2"},
+      {"engine":"chromium","mode":"tide","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":372,"fps":53.08,"firstSecond":57,"firstDrawMs":39.7,"p95ms":33.4,"maxMs":125.6,"over100":1,"draw95":1.9,"sim":7.17,"pixels":1035948,"active":true,"minActors":160,"kills":432,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"chromium","mode":"field","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":273,"fps":38.87,"firstSecond":29,"firstDrawMs":7.5,"p95ms":39.1,"maxMs":144.4,"over100":3,"draw95":3.1,"sim":6.95,"pixels":1035948,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"chromium","mode":"hunt","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":254,"fps":36.2,"firstSecond":29,"firstDrawMs":13.7,"p95ms":43.3,"maxMs":137.9,"over100":1,"draw95":24.3,"sim":6.7,"pixels":662966,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"chromium","mode":"war","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":287,"fps":40.97,"firstSecond":27,"firstDrawMs":6.2,"p95ms":33,"maxMs":191.4,"over100":4,"draw95":4.2,"sim":6.75,"pixels":662966,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"chromium","mode":"seven","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":410,"fps":58.51,"firstSecond":56,"firstDrawMs":37.6,"p95ms":23.5,"maxMs":97.7,"over100":0,"draw95":4.2,"sim":6.85,"pixels":258987,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"chromium","mode":"tide","file":true,"size":[393,659],"dsf":3,"ms":7000,"frames":383,"fps":54.7,"firstSecond":55,"firstDrawMs":62.8,"p95ms":28.2,"maxMs":62.8,"over100":0,"draw95":2,"sim":7.07,"pixels":1035948,"active":true,"minActors":160,"kills":432,"title":"赤月斬魂 · 百人圍城 · V24.1.2"},
+      {"engine":"webkit","mode":"seven","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":151,"fps":21.55,"firstSecond":3,"firstDrawMs":558,"p95ms":81,"maxMs":558,"over100":4,"draw95":19,"sim":6.1,"pixels":258987,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"webkit","mode":"tide","file":true,"size":[393,659],"dsf":3,"ms":7000,"frames":131,"fps":18.63,"firstSecond":3,"firstDrawMs":601,"p95ms":75,"maxMs":601,"over100":6,"draw95":5,"sim":6.23,"pixels":342616,"active":true,"minActors":160,"kills":305,"title":"赤月斬魂 · 百人圍城 · V24.1.2"},
+      {"engine":"webkit","mode":"seven","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":157,"fps":22.39,"firstSecond":7,"firstDrawMs":457,"p95ms":65,"maxMs":457,"over100":4,"draw95":19,"sim":6.25,"pixels":258987,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"webkit","mode":"tide","file":true,"size":[393,659],"dsf":3,"ms":7000,"frames":125,"fps":17.82,"firstSecond":3,"firstDrawMs":570,"p95ms":73,"maxMs":570,"over100":5,"draw95":3,"sim":6.03,"pixels":342616,"active":true,"minActors":160,"kills":314,"title":"赤月斬魂 · 百人圍城 · V24.1.2"},
+      {"engine":"chromium","mode":"seven","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":374,"fps":53.34,"firstSecond":50,"firstDrawMs":65.1,"p95ms":31.1,"maxMs":135.4,"over100":2,"draw95":8,"sim":6.85,"pixels":258987,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"chromium","mode":"tide","file":true,"size":[393,659],"dsf":3,"ms":7000,"frames":333,"fps":47.56,"firstSecond":55,"firstDrawMs":61.6,"p95ms":44.4,"maxMs":74.3,"over100":0,"draw95":3.4,"sim":7.03,"pixels":1035948,"active":true,"minActors":160,"kills":432,"title":"赤月斬魂 · 百人圍城 · V24.1.2"},
+      {"engine":"chromium","mode":"seven","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":409,"fps":58.39,"firstSecond":50,"firstDrawMs":73.8,"p95ms":23.5,"maxMs":74.3,"over100":0,"draw95":4,"sim":6.8,"pixels":258987,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"chromium","mode":"tide","file":true,"size":[393,659],"dsf":3,"ms":7000,"frames":384,"fps":54.62,"firstSecond":56,"firstDrawMs":57.7,"p95ms":30.6,"maxMs":57.7,"over100":0,"draw95":2,"sim":7.03,"pixels":1035948,"active":true,"minActors":160,"kills":432,"title":"赤月斬魂 · 百人圍城 · V24.1.2"}
+    ],
+    "candidate": [
+      {"engine":"webkit","mode":"tide","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":217,"fps":30.99,"firstSecond":27,"firstDrawMs":137,"p95ms":45,"maxMs":137,"over100":1,"draw95":2,"sim":6.97,"pixels":258987,"active":true,"minActors":160,"kills":438,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"webkit","mode":"field","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":132,"fps":18.84,"firstSecond":7,"firstDrawMs":373,"p95ms":100,"maxMs":373,"over100":6,"draw95":25,"sim":6.55,"pixels":165478,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"webkit","mode":"hunt","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":126,"fps":17.98,"firstSecond":2,"firstDrawMs":537,"p95ms":96,"maxMs":537,"over100":6,"draw95":32,"sim":6,"pixels":165478,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"webkit","mode":"war","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":135,"fps":19.28,"firstSecond":2,"firstDrawMs":624,"p95ms":79,"maxMs":624,"over100":6,"draw95":24,"sim":6,"pixels":258987,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"webkit","mode":"seven","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":109,"fps":15.51,"firstSecond":0,"firstDrawMs":1114,"p95ms":103,"maxMs":1114,"over100":6,"draw95":29,"sim":5.5,"pixels":165478,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"webkit","mode":"tide","file":true,"size":[393,659],"dsf":3,"ms":7000,"frames":138,"fps":19.38,"firstSecond":15,"firstDrawMs":291,"p95ms":86,"maxMs":291,"over100":2,"draw95":5,"sim":6.87,"pixels":165478,"active":true,"minActors":160,"kills":438,"title":"赤月斬魂 · 百人圍城 · V24.2.2"},
+      {"engine":"chromium","mode":"tide","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":420,"fps":59.93,"firstSecond":59,"firstDrawMs":18.3,"p95ms":18.7,"maxMs":36.1,"over100":0,"draw95":1.7,"sim":7.13,"pixels":258987,"active":true,"minActors":160,"kills":432,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"chromium","mode":"field","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":390,"fps":55.69,"firstSecond":47,"firstDrawMs":6.7,"p95ms":27.8,"maxMs":104.5,"over100":1,"draw95":10.5,"sim":6.95,"pixels":258987,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"chromium","mode":"hunt","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":386,"fps":55.1,"firstSecond":46,"firstDrawMs":55.9,"p95ms":29.2,"maxMs":109.4,"over100":1,"draw95":10.2,"sim":6.65,"pixels":258987,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"chromium","mode":"war","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":406,"fps":58,"firstSecond":54,"firstDrawMs":11,"p95ms":23.4,"maxMs":90.8,"over100":0,"draw95":4.9,"sim":6.85,"pixels":258987,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"chromium","mode":"seven","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":386,"fps":55.12,"firstSecond":50,"firstDrawMs":82.8,"p95ms":29.8,"maxMs":82.8,"over100":0,"draw95":6.9,"sim":6.85,"pixels":258987,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"chromium","mode":"tide","file":true,"size":[393,659],"dsf":3,"ms":7000,"frames":414,"fps":58.18,"firstSecond":56,"firstDrawMs":89.7,"p95ms":18.8,"maxMs":131.5,"over100":1,"draw95":1.6,"sim":7,"pixels":258987,"active":true,"minActors":160,"kills":432,"title":"赤月斬魂 · 百人圍城 · V24.2.2"},
+      {"engine":"webkit","mode":"seven","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":160,"fps":22.74,"firstSecond":9,"firstDrawMs":424,"p95ms":62,"maxMs":424,"over100":4,"draw95":13,"sim":6.35,"pixels":165478,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"webkit","mode":"tide","file":true,"size":[393,659],"dsf":3,"ms":7000,"frames":216,"fps":30.8,"firstSecond":28,"firstDrawMs":151,"p95ms":46,"maxMs":151,"over100":1,"draw95":3,"sim":6.97,"pixels":258987,"active":true,"minActors":160,"kills":438,"title":"赤月斬魂 · 百人圍城 · V24.2.2"},
+      {"engine":"webkit","mode":"seven","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":155,"fps":22.06,"firstSecond":7,"firstDrawMs":456,"p95ms":64,"maxMs":456,"over100":5,"draw95":18,"sim":6.25,"pixels":258987,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"webkit","mode":"tide","file":true,"size":[393,659],"dsf":3,"ms":7000,"frames":217,"fps":30.93,"firstSecond":26,"firstDrawMs":178,"p95ms":43,"maxMs":178,"over100":1,"draw95":2,"sim":6.97,"pixels":258987,"active":true,"minActors":160,"kills":438,"title":"赤月斬魂 · 百人圍城 · V24.2.2"},
+      {"engine":"chromium","mode":"seven","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":410,"fps":58.46,"firstSecond":51,"firstDrawMs":75.7,"p95ms":22.5,"maxMs":80,"over100":0,"draw95":4.5,"sim":6.85,"pixels":258987,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"chromium","mode":"tide","file":true,"size":[393,659],"dsf":3,"ms":7000,"frames":400,"fps":57.01,"firstSecond":57,"firstDrawMs":54.5,"p95ms":18.9,"maxMs":166,"over100":3,"draw95":1.7,"sim":7,"pixels":258987,"active":true,"minActors":160,"kills":432,"title":"赤月斬魂 · 百人圍城 · V24.2.2"},
+      {"engine":"chromium","mode":"seven","file":false,"size":[393,659],"dsf":3,"ms":7000,"frames":400,"fps":57.07,"firstSecond":50,"firstDrawMs":43.3,"p95ms":23.9,"maxMs":156.2,"over100":2,"draw95":4.7,"sim":6.75,"pixels":258987,"active":true,"title":"赤月斬魂 · V24.2.2"},
+      {"engine":"chromium","mode":"tide","file":true,"size":[393,659],"dsf":3,"ms":7000,"frames":409,"fps":58.38,"firstSecond":58,"firstDrawMs":48.2,"p95ms":21.5,"maxMs":65.1,"over100":0,"draw95":3.6,"sim":7,"pixels":258987,"active":true,"minActors":160,"kills":432,"title":"赤月斬魂 · 百人圍城 · V24.2.2"}
+    ]
+  },
+  "actorCounts": {
+    "before": [
+      {"browser":"webkit","job":0,"fps":20.57,"p95ms":77,"drawMedian":1,"ratio":1.15,"minActors":160,"occupiedOf60":58.03,"fewestOf60":50,"maxEffects":119,"simSeconds":7.3,"bursts":2,"parries":2,"kills":447},
+      {"browser":"chromium","job":0,"fps":52.78,"p95ms":30.1,"drawMedian":0.9,"ratio":2,"minActors":160,"occupiedOf60":58.04,"fewestOf60":44,"maxEffects":113,"simSeconds":7.7,"bursts":2,"parries":2,"kills":447}
+    ],
+    "candidate": [
+      {"browser":"webkit","job":0,"fps":31.15,"p95ms":43,"drawMedian":1,"ratio":1,"minActors":160,"occupiedOf60":57.81,"fewestOf60":45,"maxEffects":119,"simSeconds":8.6,"bursts":2,"parries":2,"kills":489},
+      {"browser":"chromium","job":0,"fps":59.86,"p95ms":17.8,"drawMedian":0.8,"ratio":1,"minActors":160,"occupiedOf60":57.75,"fewestOf60":44,"maxEffects":114,"simSeconds":8.63,"bursts":2,"parries":2,"kills":480}
+    ]
+  },
+  "sevenStarRoster": {
+    "before": [
+      {"vm":"WebKit","dsf":3,"seed":790,"size":1000,"seconds":7,"unchanged":true,"lost":24,"unique":976,"delay":138,"menu":"","faults":[],"stars":7,"scale":1,"frames":159,"fps":22.58,"p95":74,"alive":991.81,"peak":1000,"visible":50.25,"visibleMax":66,"fighting":3.65,"fightingMax":6,"kills":26,"simulated":6.649999999999981,"memory":[null,null,null],"processRSS":[496123904,511287296,528113664]},
+      {"vm":"Chromium","dsf":3,"seed":790,"size":1000,"seconds":7,"unchanged":true,"lost":26,"unique":974,"delay":5.69999999999709,"menu":"","faults":[],"stars":7,"scale":1,"frames":419,"fps":59.87,"p95":22,"alive":992.33,"peak":999,"visible":53.45,"visibleMax":63,"fighting":3.88,"fightingMax":5,"kills":25,"simulated":6.649999999999988,"memory":[7925180,13710712,10723272],"processRSS":[null,null,null]}
+    ],
+    "candidate": [
+      {"vm":"WebKit","dsf":3,"seed":790,"size":1000,"seconds":10,"unchanged":true,"lost":54,"unique":946,"delay":37,"menu":"","faults":[],"stars":7,"scale":1,"frames":244,"fps":24.28,"p95":56,"alive":981.52,"peak":1000,"visible":53.01,"visibleMax":67,"fighting":2.99,"fightingMax":5,"kills":56,"simulated":9.500000000000016,"memory":[null,null,null],"processRSS":[495185920,521539584,530583552]},
+      {"vm":"Chromium","dsf":3,"seed":790,"size":1000,"seconds":10,"unchanged":true,"lost":64,"unique":936,"delay":17.300000000046566,"menu":"","faults":[],"stars":7,"scale":1,"frames":587,"fps":58.72,"p95":21.800000000046566,"alive":974.08,"peak":998,"visible":55,"visibleMax":69,"fighting":2.25,"fightingMax":5,"kills":62,"simulated":9.550000000000027,"memory":[8282952,14039164,11404724],"processRSS":[null,null,null]}
+    ]
+  },
+  "standaloneSha256": "41751d72a8e85a5ae89b78c8f33acb7df06e93ad069bce3babca028715192cc9"
+}
