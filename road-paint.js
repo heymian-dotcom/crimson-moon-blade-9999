@@ -142,6 +142,32 @@ const RoadPaint={
   if(tile.source)c.drawImage(tile.source,x,y,tile.width,tile.height)
   else c.drawImage(tile,x,y)
  },
+ // Repainting a street does not require two backing store resizes.
+ surface(canvas,width,height,options){
+  if(canvas.width===width&&canvas.height===height){
+   const c=canvas.getContext('2d',options)
+   if(c?.reset)c.reset()
+   else canvas.width=width
+   return c
+  }
+  if(canvas.width!==width)canvas.width=width
+  if(canvas.height!==height)canvas.height=height
+  return canvas.getContext('2d',options)
+ },
+ // A crossing exchanges the centre and the neighbouring windows. On a
+ // fifth neighbour reuse the oldest canvas, without retaining its zone.
+ borderSlot(p,L){
+  const cache=p.adjacent??=new Map()
+  if(cache.has(L))return cache.get(L)
+  const slot={}
+  if(cache.size>=4){
+   const oldest=cache.keys().next().value
+   slot.stamp={canvas:cache.get(oldest).stamp?.canvas}
+   cache.delete(oldest)
+  }
+  cache.set(L,slot)
+  return slot
+ },
  // Cache floors in backing pixels. Only undo the canvas's device
  // scale here. Cinematic zoom, clips and shake stay in effect.
  floor(c,stamp,x,y){
@@ -170,14 +196,11 @@ const RoadPaint={
    if(bounds[2]<=0||bounds[3]<=0)continue
    c.save()
    c.beginPath();c.rect(...bounds);c.clip()
-   const cache=p.adjacent??=new Map()
-   if(!cache.has(L)&&cache.size>=4)cache.delete(cache.keys().next().value)
-   const view=Object.create(p)
-   const prev=cache.get(L)
+   const view=Object.create(p),slot=this.borderSlot(p,L)
    const X=x+a.x*u,Y=y+a.y*v
-   Object.assign(view,{x:X,y:Y,g:{land:L,region:e.out!=null?g.region:Math.floor(e.n/6),social:g.social},tileStamp:prev?.u===u&&prev.w===w&&prev.h===h?prev.stamp:null})
+   Object.assign(view,{x:X,y:Y,g:{land:L,region:e.out!=null?g.region:Math.floor(e.n/6),social:g.social},tileStamp:slot.stamp,terrainTile:slot.terrainTile})
    view.landscapeWindow()
-   cache.set(L,{u,w,h,stamp:view.tileStamp})
+   slot.stamp=view.tileStamp;slot.terrainTile=view.terrainTile
    for(const o of L.props){
     const px=X+o.x*u,py=Y+o.y*v
     if(px>-3*u&&px<w+3*u&&py>0&&py<h+5*u)p.img('a'+o.kind,px,py,p.sceneryWidth(o),o.flip)
@@ -389,8 +412,7 @@ const RoadPaint={
    if(!b||low!==b.low||b.key!==key||b.roads!==R||Math.abs(b.x-x)>pad-1||Math.abs(b.y-y)>pad-1){
     const canvas=b?.canvas||document.createElement('canvas')
     const W=w+pad*2,H=h+pad*2
-    canvas.width=Math.ceil(W*low);canvas.height=Math.ceil(H*low)
-    const ctx=canvas.getContext('2d',{willReadFrequently:true})
+    const ctx=this.surface(canvas,Math.ceil(W*low),Math.ceil(H*low),{willReadFrequently:true})
     if(low<1)ctx.scale(low,low)
     const view=Object.assign(Object.create(p),{x:x+pad,y:y+pad,c:ctx,w:W,h:H,pavingScale:low})
     this.scenery(view)

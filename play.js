@@ -198,7 +198,7 @@ function push(k,z){
   if(Number.isFinite(a.sx)){a.sx+=z.dx;a.sy+=z.dy}
  }
  break
- case 'cross':P.tileStamp=null;P.townStamp=null;preload();toast(z);break
+ case 'cross':P.crossGround();preload();toast(z);break
  case 'awakenRoad':
  monsterSound(['rush','ice','thunder'][z],z,.9)
  sound(['earth','hail','spirit'][z]);break
@@ -273,41 +273,72 @@ function loadAsset(n,urgent=false){
   if(cache.get(n)===p)art[n]=a
   resolve(true)
  }
- a.onerror=()=>{cache.delete(n);resolve(false)}
+ a.onerror=()=>{if(cache.get(n)===p)cache.delete(n);resolve(false)}
  if(urgent===true)a.fetchPriority='high'
  a.src=assetURL(n)
  })
  cache.set(n,p);return p
 }
+const fieldArt=m=>m.player?'hero'+m.icon:m.sprite||(m.wild?'w':m.boss?'b':'m')+m.id
 function loadList(){
  stockRoamer(G)
  let skin=S.skin<0?(S.equipped[0]?.set||0)%3:S.skin
  const sheet=prefix=>Array.from({length:9},(_,i)=>prefix+i)
  const jobArts=S.job===2?sheet('beast').slice(0,6):[]
- const wildlife=G.mobs.filter(m=>!m.boss&&!m.player&&!m.structure).map(m=>m.sprite||'m'+m.id)
+ const wildlife=G.mobs.filter(m=>!m.player&&!m.structure).map(fieldArt)
  if(!G.expedition)for(let i=0;i<3;i++)wildlife.push('m'+(63+i),'rare'+i+'wind','rare'+i+'hit','guard'+(G.region*3+i))
  return Array.from(new Set([...wildlife,'companions','imperial','streetstone','landmarks','guildhouse','townsfolk','cavalry','stride','sprint','swing',...lookAssets(),...huntAssets(G.wild),...huntAssets(G.leader),...sheet('hero'),...(G.social.war||G.social.duel?.round?sheet('fort'):[]),...jobArts,'p00','mage0','dao0','beast0',...relicSlots.map(slot=>gearImg({slot,job:S.job,set:G.region})),'a23','m5',...(G.wild?['w'+G.wild.id]:[]),'t'+G.land.theme,'p'+skin+'0','p'+skin+'1','p'+skin+'2','p'+skin+'3','n'+S.pet,'n'+G.r.guide,'n4','n5','n0','a12','a23','a25','a0','ui3',...G.r.dec.map(i=>'a'+i),...G.r.mobs.map(i=>'m'+i),...(G.leader?['b'+G.leader.id]:[]),...Array.from({length:12},(_,i)=>'r'+i),'wi7','wi12','wui7']))
 }
 let terrainLoad=0
+// Fetch images as the player heads for a road. Generating the zone and
+// assigning its inhabitants still happen at the normal simulation boundary.
+const approaching=new WeakMap()
+function approachArt(roads){
+ if(!roads?.enabled||G.auto||!G.moving||S.raid||G.expedition||G.hero.x<0)return
+ const h=G.hero
+ for(const e of roads.exits){
+  if(e.locked||e.side==='D'||e.n==null||roads.pendingTiles.has(e)||approaching.get(e)===terrainLoad)continue
+  const dx=e.x-h.x,dy=e.y-h.y
+  if(dx*dx+dy*dy>22*22)continue
+  if(!G.goTo&&(e.side==='N'||e.side==='S'?dy*G.joy.y:dx*G.joy.x)<=0)continue
+  approaching.set(e,terrainLoad)
+  const region=Math.floor(e.n/6),r=Realms[region],i=e.n%6
+  loadAsset('t'+r.terrain[i])
+  if(region!==G.region){
+   for(let j=0;j<6;j++)loadAsset('m'+(27+region*6+j))
+   for(let j=0;j<3;j++)loadAsset('guard'+(region*3+j))
+   for(const id of r.mobs)loadAsset('m'+id)
+   for(const id of r.dec)loadAsset('a'+id)
+  }
+  loadAsset('w'+wildIndex(e.n))
+  loadAsset('b'+(i===5?KingIds[region]:r.boss[i]))
+ }
+}
 function preload(initial=false){
  DivineFX.warm(G)
  const generation=++terrainLoad
  let keys=loadList(),count=0
  const first=firstLook()
- const pinned=new Set([...first,...keys])
- for(const L of G.roads?.pendingTiles?.values()||[])for(const m of L.population?.mobs||[])pinned.add(m.sprite||'m'+m.id)
- for(const name of cache.keys()){
-  if(!pinned.has(name)&&/^(m\d|b\d|guard|beast|fort|arm|rare|sprint|stride|swing)/.test(name)&&!name.startsWith('fort')){
-   delete art[name];cache.delete(name)
-  }
- }
  if(G.expedition&&G.contest)keys.push(...huntAssets(G.contest.boss),'b'+G.contest.boss.id)
  if(G.roamer)keys.push('b'+G.roamer.id,...huntAssets(G.roamer))
  if(!G.social.war)keys.push(...Array.from({length:9},(_,i)=>'fort'+i),'a1','a2','a3','a4','a17','a22','crest0','crest1','crest2','crest4','crest6')
  // WebKit will otherwise release scores of decoded surfaces at once.
  // Keep the hero, current ground and closest enemies ahead of background
  // scenery. Walking to a new map retires work still in the previous queue.
- const queue=Array.from(new Set([...first,...keys]))
+ const pinned=new Set([...first,...keys])
+ const queue=Array.from(pinned)
+ // The map behind us has handed its population to the live world. Look
+ // it up through the same path as the painter, including parked zones.
+ const roads=G.roads
+ for(const [e,L] of roads?.pendingTiles||[]){
+  pinned.add('t'+L.theme)
+  for(const m of roads.adjacent(e,L)?.mobs||[])pinned.add(fieldArt(m))
+ }
+ for(const name of cache.keys()){
+  if(!pinned.has(name)&&/^(?:[mbwt]\d|guard|beast|arm|rare|sprint|stride|swing|hunt\d|strike\d)/.test(name)){
+   delete art[name];cache.delete(name)
+  }
+ }
  let next=0
  const fill=async()=>{
   while(next<queue.length&&terrainLoad===generation){
@@ -387,6 +418,7 @@ function fit(){
 }
 function hud(dt){
  const R=G.roads,street=R?.visible&&!G.contest
+ approachArt(R)
  const setText=(node,text)=>{if(node.textContent!==text)node.textContent=text}
  $('play').classList.toggle('streetFight',!!(street&&R.active))
  if(!street){el('area',G.title);el('streetStats','')}
@@ -560,7 +592,7 @@ function jobHUD(){
 }
 // 入場第一眼要見到的圖：主角外觀、地磚、最近三隻怪。選角畫面一出現就在背後先載。
 function firstLook(){
- const near=G.mobs.filter(m=>!m.dead).sort((a,b)=>dist(a,G.hero)-dist(b,G.hero)).slice(0,3).map(m=>m.sprite||'m'+m.id)
+ const near=G.mobs.filter(m=>!m.dead).sort((a,b)=>dist(a,G.hero)-dist(b,G.hero)).slice(0,3).map(fieldArt)
  return [...new Set(['form'+atlasFor(G.costume),'t'+G.land.theme,...near])]
 }
 let entering=false

@@ -243,3 +243,12 @@ WEBKIT=1 node --test --test-name-pattern="forging and tempering from|the single 
 ```
 
 兩個瀏覽器各自開五次，沿用舊版升級測試角色同 7 秒限制。每次開總覽同連續鍛造四次。每撳一次要收到瀏覽器實際發出嘅觸控事件。鍛造要同時有畫面提示、扣錢、提升戰力、保留武器編號同增加一次鍛造。用 `transport` 計驗收程式等候同點按來回，`done` 由瀏覽器收到按下開始計到更新資料，`next` 量到下一個動畫回呼。全部用毫秒。呢組需要獨立執行，太多程序同時搶處理器會令瀏覽器等唔到穩定畫面。
+
+## 同一個角色行勻全部 36 張野外地圖
+
+```sh
+node tools/bench/round-trip.cjs > "$out/round-chromium.json"
+WEBKIT=1 node tools/bench/round-trip.cjs > "$out/round-webkit.json"
+```
+
+同一份 790 級測試進度，從第 36 圖行到赤沙，再出城。六境每境橫過五個東西路口，再向北跨境。行完一圈，沿同一條路倒方向返嚟，再入市集。途中一直按住搖桿，只發出一個模擬觸控指標。每次過界都要用事先準備好嘅地區同已經載入嘅地面圖，過一次只計一次。全程核對世界、角色、存檔、繪圖、搖桿同時鐘。每次離開地圖都記低相鄰地圖快取數量、圖片像素面積同記憶體。WebKit 用 Linux 內容程序 RSS，Chromium 用 JS heap。環境 393 × 659，DPR 3，輸入同畫面時鐘固定 20 Hz，唔用呢組報即時幀率。

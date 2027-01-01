@@ -566,3 +566,53 @@ test('the phone caches both halves of the frontier at the active scale without m
   assert.deepEqual(r.state,data[0].state)
  }
 })
+
+test('turning at the frontier retains the loaded characters behind the hero, even when their map has been parked',async t=>{
+ const p=await session(t)
+ await p.locator('#settings').tap()
+ const a=await p.evaluate(async()=>{
+  G.cancel()
+  const w=G.roads,old=G.land,h=G.hero,e=w.exits.find(v=>v.side==='N')
+  const key=m=>m.sprite||(m.wild?'w':m.boss?'b':'m')+m.id
+  Object.assign(h,{x:e.x,y:e.y+.5})
+  w.grade();w.warm(e)
+  const ready=w.pendingTiles.get(e),names=Array.from(new Set(G.mobs.filter(m=>!m.dead).map(key)))
+  await Promise.all(names.map(n=>loadAsset(n)))
+  const before=new Map(names.map(k=>[k,art[k]]))
+  P.draw(0)
+  const home=P.tileStamp.canvas,arrival=P.adjacent.get(ready).stamp.canvas
+  const crossed=w.cross(e)
+  P.draw(0)
+  const swapped=home!==arrival&&P.tileStamp.canvas===arrival&&P.adjacent.get(old).stamp.canvas===home
+  const back=w.exits.find(a=>a.side==='S'),behind=w.pendingTiles.get(back)
+  const units=w.adjacent(back,behind).mobs.filter(m=>!m.dead)
+  const carried=names.filter(k=>units.some(m=>key(m)===k))
+  const visited=h===G.hero&&G.land===ready&&behind===old&&P.adjacent.has(old)
+  const missing=carried.filter(k=>!art[k]?.width||art[k]!==before.get(k)||!cache.has(k))
+  const next=w.exits.find(v=>v.side==='N')
+  Object.assign(h,{x:next.x,y:next.y+.5})
+  const deep=w.cross(next)
+  return {crossed,visited,swapped,deep,count:carried.length,missing,retired:carried.filter(k=>!cache.has(k)).length}
+ })
+ assert(a.crossed&&a.visited&&a.swapped&&a.count>2&&a.deep,JSON.stringify(a))
+ assert.deepEqual(a.missing,[])
+ assert(a.retired>0)
+})
+
+test('walking toward a road requests the next landscape and actors without creating enemies, moving time or issuing rewards',async t=>{
+ const p=await session(t)
+ await p.locator('#settings').tap()
+ const result=await p.evaluate(()=>{
+  G.cancel()
+  const r=G.roads,e=r.exits.find(v=>v.side==='N'),h=G.hero
+  Object.assign(h,{x:e.x,y:e.y+18})
+  r.grade()
+  G.moving=true;G.joy.y=-1
+  const signature=()=>JSON.stringify([G.clock,G.hp,S.n,G.serial,r.d.id,r.d.paid,r.d.total,G.mobs.map(o=>o.uid)])
+  const before=signature(),unloaded=!cache.has('guard0')
+  hud(.15)
+  const assets=['guard0','guard1','guard2','m27','m32','m7','t'+Realms[0].terrain[5]]
+  return [unloaded,assets.every(k=>cache.has(k)),!r.pendingTiles.has(e),before===signature()]
+ })
+ assert.deepEqual(result,[true,true,true,true])
+})

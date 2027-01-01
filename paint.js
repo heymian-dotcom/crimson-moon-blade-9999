@@ -394,6 +394,16 @@ class Painter{
  }
  Scenery.floor(this)
  }
+ crossGround(){
+  const next=this.adjacent?.get(this.g.land)
+  if(next)this.adjacent.delete(this.g.land)
+  if(this.tileStamp&&this.tileStamp.land!==this.g.land){
+   const slot=RoadPaint.borderSlot(this,this.tileStamp.land)
+   slot.stamp=this.tileStamp;slot.terrainTile=this.terrainTile
+  }
+  this.tileStamp=next?.stamp;this.terrainTile=next?.terrainTile
+  this.townStamp=null
+ }
  // The map does not change as the camera follows combat. Stamp a viewport
  // with a little overscan, bounded independently of the size of the world.
  // Dynamic props still participate in normal depth sorting and fading.
@@ -405,11 +415,12 @@ class Painter{
   const mx=Math.ceil(4.4*u),my=Math.ceil(4.4*v)
   let stamp=this.tileStamp
   const low=this.busy&&this.detail<1?this.detail:1
-  if(!stamp||low!==stamp.low||tile!==stamp.tile||g.land!==stamp.land||Math.abs(x-stamp.x)>mx-2||Math.abs(y-stamp.y)>my-2){
+  if(!stamp||low!==stamp.low||tile!==stamp.tile||g.land!==stamp.land||w!==stamp.w||h!==stamp.h||u!==stamp.u||
+     g.land.graded!==stamp.graded||g.land.approach!==stamp.approach||
+     Math.abs(x-stamp.x)>mx-2||Math.abs(y-stamp.y)>my-2){
    const canvas=stamp?.canvas||document.createElement('canvas'),width=w+2*mx,height=h+2*my
    const ratio=Math.min(devicePixelRatio||1,this.busy?low:2,Math.sqrt(2200000/(width*height)))
-   canvas.width=Math.ceil(width*ratio);canvas.height=Math.ceil(height*ratio)
-   const back=canvas.getContext('2d',{alpha:false,willReadFrequently:!!this.busy})
+   const back=RoadPaint.surface(canvas,Math.ceil(width*ratio),Math.ceil(height*ratio),{alpha:false,willReadFrequently:!!this.busy})
    if(!back)return this.landscape()
    const direct=this.busy&&ratio===low
    if(direct)back.setTransform(low,0,0,low,0,0)
@@ -418,7 +429,7 @@ class Painter{
    copy.landscape()
    this.terrainTile=copy.terrainTile
    if(copy.glows)this.glows=copy.glows
-   this.tileStamp=stamp={canvas,tile,land:g.land,x,y,width,height,low,direct}
+   this.tileStamp=stamp={canvas,tile,land:g.land,x,y,w,h,u,width,height,low,direct,graded:g.land.graded,approach:g.land.approach}
   }
   if(stamp.direct)return RoadPaint.floor(c,stamp,x-stamp.x-mx,y-stamp.y-my)
   c.drawImage(stamp.canvas,x-stamp.x-mx,y-stamp.y-my,stamp.width,stamp.height)
