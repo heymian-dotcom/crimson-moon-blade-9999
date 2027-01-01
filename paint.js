@@ -404,20 +404,23 @@ class Painter{
   if(typeof document==='undefined'||!document.createElement)return this.landscape()
   const mx=Math.ceil(4.4*u),my=Math.ceil(4.4*v)
   let stamp=this.tileStamp
-  if(!stamp||tile!==stamp.tile||g.land!==stamp.land||Math.abs(x-stamp.x)>mx-2||Math.abs(y-stamp.y)>my-2){
+  const low=this.busy&&this.detail<1?this.detail:1
+  if(!stamp||low!==stamp.low||tile!==stamp.tile||g.land!==stamp.land||Math.abs(x-stamp.x)>mx-2||Math.abs(y-stamp.y)>my-2){
    const canvas=stamp?.canvas||document.createElement('canvas'),width=w+2*mx,height=h+2*my
-   const ratio=Math.min(devicePixelRatio||1,this.busy?1:2,Math.sqrt(2200000/(width*height)))
+   const ratio=Math.min(devicePixelRatio||1,this.busy?low:2,Math.sqrt(2200000/(width*height)))
    canvas.width=Math.ceil(width*ratio);canvas.height=Math.ceil(height*ratio)
    const back=canvas.getContext('2d',{alpha:false,willReadFrequently:!!this.busy})
    if(!back)return this.landscape()
-   back.setTransform(canvas.width/width,0,0,canvas.height/height,0,0)
+   const direct=this.busy&&ratio===low
+   if(direct)back.setTransform(low,0,0,low,0,0)
+   else back.setTransform(canvas.width/width,0,0,canvas.height/height,0,0)
    const copy=Object.assign(Object.create(this),{c:back,x:x+mx,y:y+my,w:width,h:height})
    copy.landscape()
    this.terrainTile=copy.terrainTile
    if(copy.glows)this.glows=copy.glows
-   this.tileStamp=stamp={canvas,tile,land:g.land,x,y,width,height}
+   this.tileStamp=stamp={canvas,tile,land:g.land,x,y,width,height,low,direct}
   }
-  if(this.busy&&stamp.width===stamp.canvas.width)return c.drawImage(stamp.canvas,Math.round(x-stamp.x-mx),Math.round(y-stamp.y-my))
+  if(stamp.direct)return RoadPaint.floor(c,stamp,x-stamp.x-mx,y-stamp.y-my)
   c.drawImage(stamp.canvas,x-stamp.x-mx,y-stamp.y-my,stamp.width,stamp.height)
  }
  ground(){

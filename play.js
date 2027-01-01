@@ -40,6 +40,7 @@ function loadHero(){
  return saved
 }
 const rasterCanvas=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome/.test(navigator.userAgent)
+$('play').classList.toggle('raster',rasterCanvas)
 let S=drill?TouchTrial.hero():loadHero(),G=new Adventure(S),art={},C=$('game').getContext('2d',{alpha:false,willReadFrequently:rasterCanvas,desynchronized:true}),P=new Painter(G,C,art)
 // Keep claims separate from the restorable slot. Loading an earlier export
 // must not reset today's allowances or issue the same one-off victory twice.
@@ -355,7 +356,7 @@ function crowdResolution(dt){
  const crowd=!!(G.roads?.d.stars||formation||G.social.war||G.social.duel||G.social.street?.red)
  if(!P.budget||P.dense!==crowd||P.formation!==formation||P.fast!==BattleDisplay.fast){
   P.dense=crowd;P.formation=formation;P.fast=BattleDisplay.fast
-  P.budget=formation?new FormationBudget():!crowd&&BattleDisplay.mobile?new TravelBudget():new FrameBudget(crowd)
+  P.budget=formation?new FormationBudget():!crowd&&BattleDisplay.mobile?new TravelBudget():new FrameBudget(crowd,rasterCanvas&&!!G.roads?.visible)
  }else if(!P.budget.sample(dt))return
  const cached=P.budget.level>0
  if(P.busy!==cached){

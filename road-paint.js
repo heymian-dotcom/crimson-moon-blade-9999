@@ -142,6 +142,16 @@ const RoadPaint={
   if(tile.source)c.drawImage(tile.source,x,y,tile.width,tile.height)
   else c.drawImage(tile,x,y)
  },
+ // Cache floors in backing pixels. Only undo the canvas's device
+ // scale here. Cinematic zoom, clips and shake stay in effect.
+ floor(c,stamp,x,y){
+  const {low,canvas}=stamp
+  if(low===1)return c.drawImage(canvas,Math.round(x),Math.round(y))
+  c.save()
+  c.scale(1/low,1/low)
+  c.drawImage(canvas,Math.round(x*low),Math.round(y*low))
+  c.restore()
+ },
  // Render the neighbouring terrain from its own seed on the same ground plane.
  // Both sides of an exit use the same offset, including a reversal on the next step.
  borders(p){
@@ -228,7 +238,8 @@ const RoadPaint={
   if(tile?.width&&typeof document!=='undefined'){
    // A single prefiltered texture per zoom. Its source is much larger than
    // the phone's street, so do not downsample it again when crossing a tile.
-   const W=Math.ceil(u*8.5),H=Math.ceil(v*9)
+   const k=p.pavingScale||1,W=Math.ceil(u*8.5*k),H=Math.ceil(v*9*k)
+   const X=Math.round(x*k),Y=Math.round(y*k)
    let stone=p.pavingTile
    if(!stone||stone.width!==W||stone.height!==H||stone.source!==tile){
     stone=document.createElement('canvas');stone.width=W;stone.height=H;stone.source=tile
@@ -236,9 +247,9 @@ const RoadPaint={
     b.imageSmoothingQuality='high';b.drawImage(tile,0,0,W,H)
     p.pavingTile=stone
    }
-   c.save();c.setTransform(1,0,0,1,Math.round(x),Math.round(y))
-   for(let i=Math.floor(-x/W);i<0&&i*W<w-x;i++)for(let j=Math.floor(-y/H);j*H<h-y;j++)
-    if((i+1)*W>=-x&&i*W<w-x)c.drawImage(stone,i*W,j*H)
+   c.save();c.setTransform(1,0,0,1,X,Y)
+   for(let i=Math.floor(-X/W);i<0&&i*W<w*k-X;i++)for(let j=Math.floor(-Y/H);j*H<h*k-Y;j++)
+    c.drawImage(stone,i*W,j*H)
    c.restore()
   }
   const strip=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
@@ -374,16 +385,19 @@ const RoadPaint={
    const near=R.landmarks.find(a=>a.shop&&dist(g.hero,a)<=3.3)
    const key=[w,h,u,near?.name,d.crowned,d.war?.flag,d.stars>=5,R.masonry,p.assets.streetstone?.width,p.assets.townsfolk?.width,p.assets.guildhouse?.width,p.assets.fort0?.width,p.assets.fort1?.width,p.assets.fort2?.width,p.assets.fort5?.width,p.assets.a1?.width].join('|')
    let b=p.townStamp
-   const pad=Math.ceil(3*u)
-   if(!b||b.key!==key||b.roads!==R||Math.abs(b.x-x)>pad-1||Math.abs(b.y-y)>pad-1){
+   const pad=Math.ceil(3*u),low=p.busy&&p.detail<1?p.detail:1
+   if(!b||low!==b.low||b.key!==key||b.roads!==R||Math.abs(b.x-x)>pad-1||Math.abs(b.y-y)>pad-1){
     const canvas=b?.canvas||document.createElement('canvas')
-    canvas.width=w+pad*2;canvas.height=h+pad*2
-    const view=Object.assign(Object.create(p),{x:x+pad,y:y+pad,c:canvas.getContext('2d',{willReadFrequently:true}),w:canvas.width,h:canvas.height})
+    const W=w+pad*2,H=h+pad*2
+    canvas.width=Math.ceil(W*low);canvas.height=Math.ceil(H*low)
+    const ctx=canvas.getContext('2d',{willReadFrequently:true})
+    if(low<1)ctx.scale(low,low)
+    const view=Object.assign(Object.create(p),{x:x+pad,y:y+pad,c:ctx,w:W,h:H,pavingScale:low})
     this.scenery(view)
     for(const k of ['pavingTile','armyArt','bootShadows'])if(view[k])p[k]=view[k]
-    p.townStamp=b={canvas,key,x,y,roads:R}
+    p.townStamp=b={canvas,key,x,y,roads:R,low}
    }
-   c.drawImage(b.canvas,Math.round(x-b.x)-pad,Math.round(y-b.y)-pad)
+   this.floor(c,b,x-b.x-pad,y-b.y-pad)
   }else this.scenery(p)
   // A sign used to merge with the hero's name while approaching the
   // drum from the north. Keep nearby signs above the name and clan.

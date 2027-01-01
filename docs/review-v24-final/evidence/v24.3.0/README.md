@@ -222,3 +222,24 @@ unset WEBKIT
 ```
 
 測試幀率時逐個執行，唔同時轉片或跑其他重負載。將 `MOON_ROOT` 指向用 Git worktree 開嘅 `9401145` 同 `eb0435c` 可以重跑舊版對照。主世界壓測只喺開始時指定等級、配裝、位置、星級同熱度上限，唔代表普通玩家第一刀已經七星。城市人口有限，連砍會殺清追兵。為咗量持續負載，`patrol` 用手指事件不停繞街，四檔每 115／79／57／41 秒出一刀，無回血或加兵指令。`ASSAULT=1` 會一邊移動一邊按斬，睇準時機格擋、放無雙，最後一個兵倒下就停止計幀，1,200 秒係限時。另看 `streets` 全程按斬、三職自然戰役同 `roads` 每檔 24,000 步。唔好將引擎時間、拍片格數、平均同場、畫面可見、交戰、累計擊殺當成同一個數。
+## 即時群戰同錄影負擔
+
+```sh
+MOON_OUT="$out" WEBKIT=1 node tools/bench/real-time.cjs
+MOON_OUT="$out" WEBKIT=1 CAPTURE=1 node tools/bench/real-time.cjs
+MOON_OUT="$out" node tools/bench/real-time.cjs
+```
+
+用原倉庫自然成長兩小時嘅戰士，總覽組滿隊同開實時幀率之後，由同一個存檔進城。呢組保留瀏覽器原本嘅計時器同動畫時鐘，唔覆寫時間，邊打邊讀畫面位置決定方向。遊戲唔會等輸入。相同決策同種子亦可能有唔同走位、擊殺同時間。兩個引擎都用兩個模擬觸控指標操作。每個落點都會核對有冇俾其他按掣遮住。另見上面用 Chromium 觸控通道錄製嘅固定時步版本。
+
+每次留低 `$out/realtime/<引擎>/trace.json`。加 `CAPTURE=1` 就用 `<引擎>-film`，另錄 `combat.webm`。從離開選單到登基後行返市集，每次動畫回呼記低主角位置、血量、星級、城旗、存活、可見、交戰、手指數、時間間距同遊戲顯示嘅幀率。按四至七星另計一次。兩次實戰嘅場面未必相同，錄影前後差距只可作參考。
+
+## 總覽同鍛造反應
+
+```sh
+node tools/bench/hall-timing.cjs 5
+WEBKIT=1 node tools/bench/hall-timing.cjs 5
+WEBKIT=1 node --test --test-name-pattern="forging and tempering from|the single entry switches" tests/accept/browser-24.3.cjs
+```
+
+兩個瀏覽器各自開五次，沿用舊版升級測試角色同 7 秒限制。每次開總覽同連續鍛造四次。每撳一次要收到瀏覽器實際發出嘅觸控事件。鍛造要同時有畫面提示、扣錢、提升戰力、保留武器編號同增加一次鍛造。用 `transport` 計驗收程式等候同點按來回，`done` 由瀏覽器收到按下開始計到更新資料，`next` 量到下一個動畫回呼。全部用毫秒。呢組需要獨立執行，太多程序同時搶處理器會令瀏覽器等唔到穩定畫面。

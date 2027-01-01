@@ -532,3 +532,26 @@ test('the player still incurs the normal charges when invading the palace and br
  w.hit(m,1e8)
  assert(m.dead&&d.heat>2)
 })
+
+test('native WebKit street blits survive moderate dips and still fall back for sustained heavy load',()=>{
+ const source=require('node:fs').readFileSync(require.resolve('../../display.js'),'utf8')
+ const {FrameBudget,BattleDisplay}=require('node:vm').runInNewContext(source+'\n;({FrameBudget,BattleDisplay})',{navigator:{maxTouchPoints:5,userAgent:'AppleWebKit'},devicePixelRatio:3})
+ const budget=new FrameBudget(true,true),normal=new FrameBudget(true)
+ const series=(b,fps,n)=>{
+  let changes=0
+  for(let i=0;i<n;i++)if(b.sample(1/fps))changes++
+  return changes
+ }
+ const scale=b=>b.scale(393,659,3100000)
+ assert.equal(series(normal,24,100),1)
+ assert.equal(series(budget,24,100),0)
+ assert.equal(scale(budget),1)
+ const borderline=new FrameBudget(true,true)
+ assert.equal(series(borderline,19,45),0)
+ assert.equal(series(borderline,19,30),1)
+ assert.equal(series(budget,15,40),1)
+ assert.equal(scale(budget),.8)
+ assert.equal(series(budget,60,300),0)
+ BattleDisplay.fast=true
+ assert.equal(scale(new FrameBudget(true,true)),.8)
+})

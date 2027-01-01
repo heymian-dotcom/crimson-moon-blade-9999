@@ -7,7 +7,10 @@ const BattleDisplay={
  label(){return '畫面 · '+(this.fast?'極速':'自動')}
 }
 class FrameBudget{
- constructor(crowd=false){
+ constructor(crowd=false,preferNative=false){
+  // Scaling every sprite on a software canvas can cost more than the
+  // smaller framebuffer saves. Keep 1:1 blits through moderate dips.
+  this.preferNative=preferNative
   this.level=BattleDisplay.fast?2:BattleDisplay.mobile||crowd?1:0
   this.frames=this.time=this.slowSamples=0
  }
@@ -22,10 +25,14 @@ class FrameBudget{
   this.frames++
   this.time+=Math.min(.12,dt)
   if(this.time<.55)return false
-  const slow=this.frames/this.time<(this.level?27:36)
+  const fps=this.frames/this.time,native=this.level===1&&this.preferNative
+  const slow=fps<(native?21:this.level?27:36)
   this.frames=this.time=0
-  this.slowSamples=slow?this.slowSamples+1:0
-  if(this.slowSamples<(this.level?2:1))return false
+  // The one-way fallback should outlast a single expensive wave. A
+  // sustained rate below 16 fps earns the downshift in half the time.
+  const weight=native&&fps<16?2:1
+  this.slowSamples=slow?this.slowSamples+weight:0
+  if(this.slowSamples<(native?6:this.level?2:1))return false
   this.slowSamples=0
   this.level++
   return true

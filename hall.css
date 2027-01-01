@@ -168,6 +168,11 @@
 }
 /* Keep the frequently changing canvas from repainting the four HUD corners. */
 #play.roadBusy>:is(#top,#right,#controls,#joystick,#auto,#redDoor){will-change:transform;contain:layout style}
+/* Leave the moving canvas on its own layer. WebKit can composite
+   stationary touch controls together, including during a held attack. */
+#play.roadBusy.raster>:is(#top,#right,#controls,#joystick,#auto,#redDoor,#shortcuts,#feed,#toast){
+ will-change:auto;transform-style:flat
+}
 .hParty{display:flex;align-items:center;gap:7px;justify-content:space-between;color:#f9d991;border-radius:7px;padding:5px 10px;margin:0 0 8px;background:#292327;border:1px solid #785c43;font-size:15px}
 .hParty span{display:flex;gap:3px;align-items:center;justify-content:center;flex:1}
 .hParty :is(i,img){display:block;width:clamp(22px,7.54vw,38px);aspect-ratio:1;border-radius:50%;object-fit:cover;background:#110e11;border:1px solid #9a7859}

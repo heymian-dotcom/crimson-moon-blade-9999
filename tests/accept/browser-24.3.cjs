@@ -527,3 +527,42 @@ test('walking through the southern outland gate keeps both thumbs and the charge
   assert.deepEqual(issues,[],width+'x'+height)
  }
 })
+
+test('the phone caches both halves of the frontier at the active scale without moving the hero, controls or army',async t=>{
+ const p=await session(t)
+ await p.locator('#settings').tap()
+ await p.waitForFunction(()=>P.assets.streetstone?.width&&P.assets.imperial?.width)
+ const data=await p.evaluate(()=>{
+  G.cancel()
+  Object.assign(G.hero,{x:-1,y:41})
+  const r=G.roads
+  r.draw(r.civilians[0]);r.star(4);r.fill()
+  const results=[]
+  for(const fast of [false,true,false]){
+   BattleDisplay.fast=fast
+   crowdResolution(0);P.draw(0)
+   const {townStamp:town,tileStamp:field,w,h,u,v,detail}=P
+   const controls=['hit','joystick'].flatMap(id=>{
+    const a=$(id).getBoundingClientRect()
+    return [a.left,a.top,a.width,a.height]
+   })
+   P.draw(0)
+   results.push({
+    state:[P.x,P.y,w,h,u,v,G.hero.x,G.hero.y,G.hp,G.clock,controls,JSON.stringify(S),r.army.map(a=>[a.uid,a.x,a.y,a.life])],
+    scale:[detail,town.low,field.low],
+    cached:town===P.townStamp&&field===P.tileStamp&&field.direct,
+    controls:$('play').classList.contains('raster')===rasterCanvas,
+    correct:town.canvas.width===Math.ceil((w+2*Math.ceil(3*u))*detail)&&
+     field.canvas.width===Math.ceil(field.width*detail)&&field.canvas.height===Math.ceil(field.height*detail)&&
+     P.pavingTile.width===Math.ceil(8.5*u*detail)&&Math.abs(P.c.getTransform().a-detail)<1e-6
+   })
+  }
+  return results
+ })
+ assert.equal(data[0].state.at(-1).length,160)
+ for(const [i,r] of data.entries()){
+  assert.deepEqual(r.scale,Array(3).fill(i===1?.8:1))
+  assert.ok(r.cached&&r.controls&&r.correct)
+  assert.deepEqual(r.state,data[0].state)
+ }
+})
