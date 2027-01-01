@@ -19,7 +19,7 @@ npm run conservation
 node tools/bench/saves-v24.cjs
 node docs/review-v17/evidence/save-compat.cjs
 node docs/review-v24-final/evidence/14-saves.cjs
-node docs/review-v24-final/evidence/verify-24.1.mjs --jobs=3
+node docs/review-v24-final/evidence/verify-24.1.mjs --jobs=2
 for id in 79a155f 9401145 eb0435c
 do
   node tools/bench/upgrade-24.2.cjs "$id"
@@ -55,9 +55,28 @@ export MOON_OUT="$out"
 鍵盤組唔設 `TOUCH`，用 WASD、Z、空白、Q、E、R 同 T。法師同道士用 `WAIT_PARRY=1`，戰士唔設。每條片按自己嘅 `config.json` 同 `inputs.json` 重播，組隊組先跑畫面內嘅四下操作。錄影加 `CAPTURE=1`，全部 JPG 依照檔名順序以每秒 30 格封裝。清城片每秒 10 格。重播驗收包括同一個主角、世界、鏡頭、七個星級、八將實數、單一皇帝、門、旗、龍璽、戰利品及返到市集。兩次和平進城同兩次登基後返市集以外，過界逐次核對血量、冷卻、掉落物、同一批追兵、按住移動同出刀。用下面指令接住王座後存檔清城，再由同一存檔喺野外挑戰萬斬。
 
 ```sh
-POST_SAVE="$out/team/king.json" CLEARED_SAVE="$out/empty.json" node tools/bench/empty-city.cjs
+POST_SAVE="$out/job-0/king.json" CLEARED_SAVE="$out/empty.json" node tools/bench/empty-city.cjs
 TITLE_SAVE="$out/title.json" node tools/bench/crown-streak.cjs "$out/empty.json"
 ```
+
+清城錄影用鍵鼠操作戰士嘅登基存檔，以每秒十格連續錄到最後一人倒下。重新載入後再驗 240 秒。要重現鍵鼠錄影嘅存檔，請用相同職業嘅鍵鼠 `inputs.json` 同設定。以上指令由雙指組登基檔繼續，兩個角色打完仗嘅民眾傷亡可以唔一樣。
+
+### 同步音效
+
+四段雙指片各自重播同一份輸入一次，第二輪先開遊戲原有嘅 Web Audio 音效。呢一步只喺本機伺服器執行，唔包括音樂。下面以組隊片示範。錄影同音訊重播五份 JSON 全部相同，先將原有畫面按順序同音訊合併。
+
+```sh
+mix="$out/team-sound"
+mkdir -p "$mix"
+MOON_OUT="$mix" PHONE=1 TOUCH=1 PARTY=1 RATE=30 REPLAY="$out/team/campaign-0/inputs.json" FX_TRACK="$mix/effects.f32" node tools/bench/campaign.cjs 0
+MOON_OUT="$mix" node tools/bench/check-campaign.cjs 0
+for name in inputs log events config touches
+do
+  cmp "$out/team/campaign-0/$name.json" "$mix/campaign-0/$name.json" || exit 1
+done
+```
+
+輸出係 48 kHz 單聲道 f32le。錄影嗰輪用 `CAPTURE=1`，`ffmpeg` 用 `-framerate 30 -i "$out/team/campaign-0/%05d.jpg" -f f32le -ar 48000 -ac 1 -i "$mix/effects.f32"`。將畫面轉成 H.264 yuv420p，聲音用 AAC，唔改畫面次序、總幀數或速度。
 
 ## 裝備、存檔、戰線
 
@@ -66,6 +85,7 @@ for t in world-chain junctions world-rules loadout economy seals temper vault-li
 do
   node "tools/bench/$t.cjs"
 done
+node tools/bench/first-hour.cjs
 node tools/bench/idle-loot.cjs 7200
 node tools/bench/hall-touch.cjs
 WEBKIT=1 MOON_OUT="$out/wk" node tools/bench/hall-touch.cjs
@@ -77,6 +97,8 @@ do
   node tools/bench/roads.cjs maps "$seed"
 done
 ```
+
+`first-hour` 由 Lv.1 空裝新檔開始，只揀武器優先同啟動一次掛機。種子 790、791、792。驗三職推圖同留圖，檢查每十分鐘嘅收穫，再由最後一次備份讀返每個實物編號。
 
 `idle-loot` 由兩個舊提交各開三職，行囊裝滿四十件鎖定物品，每十分鐘存讀一次。每件神裝都要有實物 UID。相同數值同圖鑑紀錄唔會頂替實物。瀏覽器測試將離開時間推前一小時，實際由 Worker 逐步計算戰鬥。另有主執行緒回退測試。資源上限測試只用人造資料，唔代表正常一小時會打出咁多件。
 

@@ -4,6 +4,7 @@
 const {chromium,webkit}=require('playwright'),fs=require('fs'),assert=require('node:assert/strict')
 const job=Number(process.argv[2]||0),out=process.env.MOON_OUT||'../evidence',seed=Number(process.env.SEED||790)
 const dir=out+'/campaign-'+job,rate=Number(process.env.RATE||10)
+const effects=process.env.FX_TRACK,url=process.env.URL||'http://127.0.0.1:3121/'
 const party=process.env.PARTY==='1',phone=process.env.PHONE==='1'
 const touch=process.env.TOUCH==='1',touches=[]
 if(touch)assert(phone&&!process.env.WEBKIT,'TOUCH=1 uses Chromium with PHONE=1')
@@ -16,17 +17,18 @@ fs.mkdirSync(dir,{recursive:true})
  try{
  const p=await b.newPage({viewport:phone?{width:393,height:659}:{width:490,height:800},deviceScaleFactor:phone?2:1,isMobile:phone,hasTouch:phone})
  p.on('pageerror',e=>console.log('error',e.message))
- await p.addInitScript(({hero,seed})=>{
+ if(effects)await require('./effects-track.cjs').install(p,rate,url)
+ await p.addInitScript(({hero,seed,muted})=>{
   Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
-  localStorage.setItem('crimson-six-v2',JSON.stringify({...hero,hasSeenForms:true,muted:true}))
+  localStorage.setItem('crimson-six-v2',JSON.stringify({...hero,hasSeenForms:true,muted}))
   const real=window.requestAnimationFrame.bind(window)
   let frame,ms=0
   window.requestAnimationFrame=cb=>{if(cb.name==='frame'){frame=cb;return 0}return real(cb)}
   window.advanceMovie=dt=>{ms+=dt;frame(ms)}
   performance.now=()=>ms
   Date.now=()=>1798430400000+ms
- },{hero,seed})
- await p.goto(process.env.URL||'http://127.0.0.1:3121/')
+ },{hero,seed,muted:!effects})
+ await p.goto(url)
  await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!menu,null,{timeout:15000})
  await p.evaluate(()=>document.fonts.ready)
  const world=await p.evaluateHandle(()=>[G,G.hero,P])
@@ -137,6 +139,7 @@ fs.mkdirSync(dir,{recursive:true})
  assert.ok(events.some(e=>e.type==='loot'&&e.id==='first-crown'))
  // Optional handoff for the city permanence test. Only the isolated fixture is stored.
  if(process.env.POST_SAVE)fs.writeFileSync(process.env.POST_SAVE,await p.evaluate(()=>snapshot()))
+ if(effects)await require('./effects-track.cjs').write(p,log.length,effects)
  console.log('PASS',f,end.time,end.kills)
  }finally{
   for(const [name,data] of Object.entries({inputs,log,events,...(touch?{touches}:{})}))fs.writeFileSync(dir+'/'+name+'.json',JSON.stringify(data))
