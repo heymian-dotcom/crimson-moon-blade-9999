@@ -53,7 +53,13 @@ async function open({save=null,standalone=false,wait=true,job=0,init=null,cloud=
  await page.goto(url,{waitUntil:'load'})
  if(wait){
   await booted(page)
-  if(!save&&job!==null)await page.evaluate(j=>{action('select:'+j);action('enterRole')},job)
+  if(!save&&job!==null){
+   await page.evaluate(j=>{action('select:'+j);action('enterRole')},job)
+   // ready marks the role picker. Newer builds still decode the first
+   // sprites after selection and deliberately ignore actions until done.
+   // Do not submit a vault command behind the picker or retry a write.
+   await page.waitForFunction(()=>S.chosen&&menu!=='classes'&&(typeof entering==='undefined'||!entering),null,{timeout:10000})
+  }
  }
  return page
 }
