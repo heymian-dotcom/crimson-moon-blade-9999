@@ -26,6 +26,30 @@ do
 done
 ```
 
+## 過門、雙指指令同爭王掣位
+
+沿用上面嘅 `MOON_OUT`。第一組用搖桿行過南面入口，另一隻手外拉蓄力、追王同連撳兩個破印符。另一次喺行軍時落令、擂鼓同投石。Chromium 用兩個同步觸點，WebKit 呢組用指標事件。
+
+```sh
+for engine in chromium webkit
+do
+  if [ "$engine" = webkit ]; then export WEBKIT=1; else unset WEBKIT; fi
+  node --test --test-name-pattern='second thumb|southern outland' tests/accept/browser-24.3.cjs
+  for scale in 1 3
+  do
+    MOON_OUT="$MOON_OUT/$scale" DSF=$scale node tools/bench/field-layout.cjs
+  done
+  node docs/review-v24-final/evidence/browser/b6-touch.cjs i15 1 0 20
+done
+unset WEBKIT
+```
+
+`field-layout` 只做掣位驗收，開始前已放好角色。逐個量度 58 組視窗同安全區，分開 Lv.40 手動爭王、Lv.790 達標掛機同異境四鍵破印。安全區用 CSS 變數模擬。開打前後量度搖桿同六個出招掣，並檢查 44 像素觸控範圍、中心有冇被遮住、爭王指令同戰況有冇疊住技能。按像素比例、引擎及情境記錄座標到 `$MOON_OUT/1/field-layout` 同 `$MOON_OUT/3/field-layout`，出錯會影相。加 `SHOTS=1` 可以留低每張畫面。
+
+野外王有自己嘅時鐘。逐個轉屏要一段時間，其他行會會趁呢段時間爭王。所以量掣位時連埋日曆一齊暫停，並用同一區同一個王另算 86 秒後被擊敗嘅狀態。實戰、重播同即時跑分冇用呢個掣位設定。
+
+最後一組保留原版蓄力測試。三組手勢各 20 次，輕滑同退回要 0 次誤發，向外拉 50 像素要 20 次蓄力。另查放手後搖桿歸零、普攻停止同技能唔會卡住。
+
 ## 由赤沙市集行入皇宮
 
 另一個終端機執行 `python3 -m http.server 3121 --bind 127.0.0.1`。或者先用 `node tools/pack-world.cjs "$MOON_OUT/game"` 打包，執行 `node "$MOON_OUT/game/local.cjs"`，將下面 URL 改做 `http://127.0.0.1:24202/`。裝置模擬尺寸為 393 × 659，DPR 2。呢組用倉庫三份自然成長兩小時 Lv.60 角色。測試喺開局前固定時間、亂數同取樣幀，第一幀起只靠輸入。隊伍組用總覽撳「一鍵組滿」。雙指組只用 Chromium 嘅觸控輸入，左手搖桿、右手長按敵人拔刀，出招時放開普攻再接返。每幀取樣世界同鏡頭，另存意圖同實際接觸點。影片長度同實時 FPS 分開計。
