@@ -5,12 +5,13 @@ const {chromium,webkit}=require('playwright'),fs=require('fs'),assert=require('n
 const job=Number(process.argv[2]||0),out=process.env.MOON_OUT||'../evidence',seed=Number(process.env.SEED||790)
 const dir=out+'/campaign-'+job,rate=Number(process.env.RATE||10)
 const effects=process.env.FX_TRACK,url=process.env.URL||'http://127.0.0.1:3121/'
+const march=process.env.FRONT_MARCH==='1'
 const party=process.env.PARTY==='1',phone=process.env.PHONE==='1'
 const touch=process.env.TOUCH==='1',touches=[]
 if(touch)assert(phone&&!process.env.WEBKIT,'TOUCH=1 uses Chromium with PHONE=1')
 const keys=new Set(),log=[],inputs=[],events=[]
 const inputFile=process.env.REPLAY&&JSON.parse(fs.readFileSync(process.env.REPLAY))
-const hero=process.env.SAVE?JSON.parse(JSON.parse(fs.readFileSync(process.env.SAVE)).state):require('../../docs/review-v24-final/evidence/data/natural/'+job+'-2h.json')
+const hero=process.env.SAVE?JSON.parse(JSON.parse(fs.readFileSync(process.env.SAVE)).state):require('../../docs/review-v24-final/evidence/data/natural/'+job+(march?'-4.5h.json':'-2h.json'))
 fs.mkdirSync(dir,{recursive:true})
 ;(async()=>{
  const b=await (process.env.WEBKIT?webkit:chromium).launch()
@@ -31,8 +32,22 @@ fs.mkdirSync(dir,{recursive:true})
  await p.goto(url)
  await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!menu,null,{timeout:15000})
  await p.evaluate(()=>document.fonts.ready)
- const world=await p.evaluateHandle(()=>[G,G.hero,P])
  const setup=[]
+ // The natural 4.5-hour save is in a dungeon. Use the actual map UI to
+ // return to the same region's field before the first recorded step.
+ if(march){
+  assert(hero.raid)
+  const n=hero.n
+  for(const selector of ['#settings','#hallRail [data-op="hall:4"]','#panel [data-op="atlas"]',
+      '#panel [data-op="preview:'+n+'"]','#panel [data-op="travel"]']){
+   const b=p.locator(selector)
+   await (phone?b.tap():b.click())
+   setup.push(selector)
+  }
+  const prepared=await p.evaluate(()=>[S.n,S.raid,S.job,S.level,S.equipped.map(g=>g.power),!!menu])
+  assert.deepEqual(prepared,[n,false,job,hero.level,hero.equipped.map(g=>g.power),false])
+ }
+ const world=await p.evaluateHandle(()=>[G,G.hero,P])
  if(party){
   // Form the party before frame zero, using the same buttons as a player.
   for(const selector of ['#settings','#hallRail [data-op="hall:3"]','#panel [data-op=hFill]','#panel [data-op=close]']){
@@ -42,7 +57,7 @@ fs.mkdirSync(dir,{recursive:true})
   }
   assert.equal(await p.evaluate(()=>G.social.data.team.length),4)
  }
- fs.writeFileSync(dir+'/config.json',JSON.stringify({rate,seed,job,party,phone,...(touch?{touch:true}:{}),setup,engine:process.env.WEBKIT?'webkit':'chromium'}))
+ fs.writeFileSync(dir+'/config.json',JSON.stringify({rate,seed,job,party,phone,...(march?{march:true,save:"4.5h"}:{}),...(touch?{touch:true}:{}),setup,engine:process.env.WEBKIT?'webkit':'chromium'}))
  const finger=touch&&await require('./touch-input.cjs')(p,touches)
  let phase=0,f=0,paused=0,pressedAt=0
  const key=async(k,on)=>{
@@ -56,9 +71,9 @@ fs.mkdirSync(dir,{recursive:true})
  const move=async(x,y)=>{
   for(const [k,on] of [['a',x<0],['d',x>0],['w',y<0],['s',y>0]])await key(k,on)
  }
- let last=0,catapult=false
- for(;f<110*rate;f++){
-  const a=await p.evaluate(({dt,last,world})=>{
+ let last=0,catapult=false,drumAt=null
+ for(;f<(march?140:110)*rate;f++){
+  const a=await p.evaluate(({dt,last,world,march})=>{
    advanceMovie(dt)
    const w=G.roads,d=w.d,h=G.hero,m=w.king,army=w.army.filter(v=>!v.dead&&v.life>0)
    let visible=0,fighting=0
@@ -71,12 +86,17 @@ fs.mkdirSync(dir,{recursive:true})
     party:G.social.data.team.map(id=>{const v=G.social.list[id];return [id,v.x,v.y,v.face,v.attacking,v.moving,v.life]}),
     player:'job'+S.job,position:{...h},area:w.place(),seed:G.land.seed,menu,fail:faults,
     camera:[P.x,P.y,P.u,P.v],size:[P.w,P.h],input:[G.joy.x,G.joy.y,G.press],hp:G.hp,max:G.max,cds:G.cds,rage:G.rage,
+    ...(march?{canDrum:w.serviceName()?.includes('六境出征'),fronts:w.theatres.map(t=>({
+     n:t.n,region:t.region,order:t.order,remaining:t.remaining,morale:t.morale,age:t.age,
+     column:t.column.map(u=>[u.uid,u.life,u.x,u.y]),
+     guards:w.civilians.filter(u=>u.province===t.region&&!u.dead).map(u=>[u.uid,u.life])
+    }))}:{}),
     stars:d.stars,alive:army.length,visible,fighting,roster:{posted:w.roll.posted,lost:w.roll.lost,off:w.roll.off||0,rest:w.roll.rest.length},
     generals:army.filter(v=>v.rank>=0).map(v=>[v.uid,v.rank,v.name]),level:S.level,power:G.rating,atk:G.atk,invul:G.invul,gear:S.equipped.map(v=>v?.uid),pursuers:army.map(v=>v.uid),kills:d.total,best:d.best,
     palace:w.civilians.filter(v=>v.battle).map(v=>[v.uid,v.captain,v.life,w.targetable(v),w.here(v),v.x,v.y,v.max,v.engaged]),
     flag:d.war?.flag,king:[m.x,m.y,m.life],seal:d.seal,crowned:d.crowned,cuffs:d.cuffs,held:d.war?.hold,
     counters:d.counters,tell:w.tell?.left,loot:G.pickups.map(o=>[o.event,o.x,o.y]),tide:!!tideGame,events:w.events.filter(e=>e.seq>last)}
-  },{dt:1000/rate,last,world})
+  },{dt:1000/rate,last,world,march})
   if(a.events.length)last=a.events.at(-1).seq
   for(let e of a.events){if(!['damage','drop','loot','break','burst'].includes(e.type))console.log(f,e.type,e.stars??e.to??'');events.push(e)}
   log.push(a)
@@ -110,6 +130,13 @@ fs.mkdirSync(dir,{recursive:true})
    await key('Space',false)
    const prize=a.loot.find(o=>o[0]==='first-crown')
    if(prize){await move(steer(prize[1]-x,.4),steer(prize[2]-y,.4));continue}
+   if(march&&y>26&&(!drumAt||f-drumAt<18*rate)){
+    if(!drumAt){
+     if(!a.canDrum||Math.hypot(x+18,y-32)>.8)await move(steer(-18-x),steer(32-y))
+     else{await move(0,0);await tap('h');drumAt=f}
+    }else if([4*rate,8*rate,13*rate].includes(f-drumAt))await tap('c')
+    continue
+   }
    await move(steer(-15-x),1)
   }else if(a.stars===7){
    if(!a.flag&&!catapult&&y<=32){await tap('t');catapult=true}
@@ -137,6 +164,24 @@ fs.mkdirSync(dir,{recursive:true})
  assert.ok(events.some(e=>e.type==='burst'))
  assert.deepEqual(await p.evaluate(()=>Rescue.log),[])
  assert.ok(events.some(e=>e.type==='loot'&&e.id==='first-crown'))
+ if(march){
+  const first=log.findIndex(row=>row.fronts.length>0)
+  assert(first>0&&log[first-1].crowned)
+  const opening=log[first].fronts
+  assert.equal(opening.length,6)
+  assert.equal(new Set(opening.flatMap(line=>line.column.map(a=>a[0]))).size,30)
+  assert.equal(new Set(opening.flatMap(line=>line.guards.map(a=>a[0]))).size,66)
+  const orders=log.slice(first).map(a=>a.fronts[0].order).filter((v,i,z)=>!i||z[i-1]!==v)
+  assert.deepEqual(orders,[0,1,2,0])
+  for(const line of opening){
+   const front=log.slice(first).map(a=>a.fronts.find(b=>b.region===line.region))
+   assert(front.every(v=>v&&v.n===line.n&&v.guards.length===v.remaining))
+   assert.deepEqual(front.map(b=>b.order).filter((v,i,z)=>!i||z[i-1]!==v),orders)
+   assert(front.at(-1).age>line.age+15)
+   assert(front.at(-1).remaining<line.remaining||front.at(-1).guards.some(([id,life])=>life<line.guards.find(a=>a[0]===id)[1]))
+  }
+  console.log('SIX',first,JSON.stringify(end.fronts.map(q=>[q.region,q.order,q.column.length,q.remaining,q.age])))
+ }
  // Optional handoff for the city permanence test. Only the isolated fixture is stored.
  if(process.env.POST_SAVE)fs.writeFileSync(process.env.POST_SAVE,await p.evaluate(()=>snapshot()))
  if(effects)await require('./effects-track.cjs').write(p,log.length,effects)

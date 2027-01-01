@@ -61,9 +61,37 @@ TITLE_SAVE="$out/title.json" node tools/bench/crown-streak.cjs "$out/empty.json"
 
 清城錄影用鍵鼠操作戰士嘅登基存檔，以每秒十格連續錄到最後一人倒下。重新載入後再驗 240 秒。要重現鍵鼠錄影嘅存檔，請用相同職業嘅鍵鼠 `inputs.json` 同設定。以上指令由雙指組登基檔繼續，兩個角色打完仗嘅民眾傷亡可以唔一樣。
 
+### 由街戰一直打到六境出征
+
+`FRONT_MARCH=1` 用另一份自然遊玩四個半小時、已打通六境野外嘅角色。開局前透過總覽由副本返回同區野外，核對等級、職業、地圖同原裝數值。隊伍同進城操作同上。錄影由第一步起保持連續，登基、領獎之後行到鼓旁，撳左上角出兵，再撳軍令三次。逐幀檢查六條獨立戰線，最後行返赤沙市集。
+
+```sh
+export MOON_OUT="$out/six"
+mkdir -p "$MOON_OUT"
+FRONT_MARCH=1 PHONE=1 TOUCH=1 PARTY=1 WAIT_PARRY=1 RATE=30 POST_SAVE="$MOON_OUT/king-0.json" node tools/bench/campaign.cjs 0
+node tools/bench/check-campaign.cjs 0
+node tools/bench/resume-fronts.cjs "$MOON_OUT/king-0.json"
+WEBKIT=1 node tools/bench/resume-fronts.cjs "$MOON_OUT/king-0.json"
+MOON_OUT="$out/six-replay" FRONT_MARCH=1 PHONE=1 TOUCH=1 PARTY=1 RATE=30 REPLAY="$out/six/campaign-0/inputs.json" node tools/bench/campaign.cjs 0
+for name in inputs log events config touches
+do
+  cmp "$out/six/campaign-0/$name.json" "$out/six-replay/campaign-0/$name.json" || exit 1
+done
+export MOON_OUT="$out"
+```
+
+`resume-fronts` 使用上面嘅原始快照。重開前模擬已離開一小時，停喺第一幀對照戰果、人物同六境每個士兵。撳一次軍令，等世界推進，再重讀一次。期間冇攻擊、加兵或離線結算指令。
+
+LAYOUT=1 嘅六境測試會喺 13 個視窗尺寸量度主角、搖桿、攻擊同軍令。常規瀏覽器驗收另試出兵嗰刻立即連續轉屏，覆核軍報唔會提早佔用軍令嘅空位。
+
+```sh
+LAYOUT=1 MOON_OUT="$out/lines" node tools/bench/fronts.cjs
+WEBKIT=1 LAYOUT=1 MOON_OUT="$out/lines-wk" node tools/bench/fronts.cjs
+```
+
 ### 同步音效
 
-四段雙指片各自重播同一份輸入一次，第二輪先開遊戲原有嘅 Web Audio 音效。呢一步只喺本機伺服器執行，唔包括音樂。下面以組隊片示範。錄影同音訊重播五份 JSON 全部相同，先將原有畫面按順序同音訊合併。
+五段雙指片各自重播同一份輸入。三職同組隊用第二輪錄遊戲 Web Audio 音效，六境出征用核對過嘅輸入同時輸出畫面同音效。呢一步只喺本機伺服器執行，唔包括音樂。下面以組隊片示範。錄影同音訊重播五份 JSON 全部相同，先將原有畫面按順序同音訊合併。
 
 ```sh
 mix="$out/team-sound"

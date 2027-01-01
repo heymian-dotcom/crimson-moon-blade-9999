@@ -8,6 +8,15 @@ module.exports=async function touchInput(page,trace){
  // timeout queue on the same timeline as rAF so long presses, cancellations
  // and the pressed-button animation stay in sync through every frame.
  await page.evaluate(()=>{
+  // Chromium can acknowledge touchMove while pointermove is still queued
+  // for the compositor. Observe the real trusted event before stepping the
+  // capture clock. The listener never edits the joystick or the game.
+  const stick=document.getElementById('joystick')
+  const seen=e=>{
+   if(e.isTrusted&&e.pointerType==='touch')window.replayStickPoint=[e.clientX,e.clientY]
+  }
+  stick.addEventListener('pointerdown',seen)
+  stick.addEventListener('pointermove',seen)
   const pending=new Map(),advance=window.advanceMovie,clear=window.clearTimeout.bind(window)
   let id=0
   window.setTimeout=(fn,delay,...args)=>{
@@ -25,11 +34,18 @@ module.exports=async function touchInput(page,trace){
  })
  const cdp=await page.context().newCDPSession(page)
  const contacts=new Map(),held=new Set()
- const hot={q:'#shield',e:'#light',r:'#ult',t:'#fieldDoor',Space:'#hit'}
+ const hot={q:'#shield',e:'#light',r:'#ult',t:'#fieldDoor',c:'#dailyDoor',h:'#mission',Space:'#hit'}
  let f=0
  async function dispatch(type,points,label){
   assert.ok(points.length>=1&&points.length<=2)
   await cdp.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:points})
+  if(label==='#joystick'&&type==='Move'){
+   const expected=points.find(v=>v.id===1)
+   await page.waitForFunction(({x,y})=>{
+    const last=window.replayStickPoint
+    return last&&Math.abs(last[0]-x)<1&&Math.abs(last[1]-y)<1
+   },expected,{timeout:3000})
+  }
   trace.push({f,type,label,points})
  }
  async function up(id){
