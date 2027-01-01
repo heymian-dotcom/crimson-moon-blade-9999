@@ -485,7 +485,9 @@ function skillHUD(g){
  for(let b of document.querySelectorAll('[data-s]')){
  let i=+b.dataset.s,v=g.cds[i]
  b.style.setProperty('--cd',i===3?100-g.rage+'%':i===0?'0%':Math.min(100,100*v/span[i])+'%')
- let left=i===3&&g.rage<100?g.rage+'%':v>0&&i!==0?Math.ceil(v):''
+ // Fractional rage is part of the save. Avoid long decimals on the phone,
+ // and never imply that an ultimate is ready before the meter fills.
+ let left=i===3&&g.rage<100?Math.floor(g.rage)+'%':v>0&&i!==0?Math.ceil(v):''
  if(b.dataset.left!==String(left))b.dataset.left=left
  }
  $('ult').classList.toggle('ready',g.rage>=100)

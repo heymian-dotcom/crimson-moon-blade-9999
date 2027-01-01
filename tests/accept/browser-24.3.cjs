@@ -325,3 +325,14 @@ test('the six-front report leaves the hero and phone controls clear after rotati
   assert.deepEqual(report,{rail:width<height,over:[],order:true,inside:true})
  }
 })
+
+test('fractional rage fits the phone ultimate without rounding up a premature cast',async t=>{
+ const p=await session(t,{size:[320,568]})
+ const rows=await p.evaluate(()=>[0,56.800000000000004,99.99999999999999,100].map(rage=>{
+  const player=Object.assign(Object.create(G),{rage,cds:G.cds.map(()=>0)})
+  const el=$('ult')
+  skillHUD(player)
+  return [el.dataset.left,el.classList.contains('ready'),player.rage===rage]
+ }))
+ assert.deepEqual(rows,[['0%',false,true],['56%',false,true],['99%',false,true],['',true,true]])
+})
