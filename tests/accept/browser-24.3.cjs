@@ -616,3 +616,44 @@ test('walking toward a road requests the next landscape and actors without creat
  })
  assert.deepEqual(result,[true,true,true,true])
 })
+
+test('a late outland seal cannot open the six kings, change a trial loadout or replace the equipment tab',async t=>{
+ const p=await session(t,{dsf:1})
+ const state=await p.evaluate(()=>{
+  G.cancel()
+  if(!enterOutland(G,0,1))throw Error('outland not ready')
+  const f=G.contest
+  raiseSeal(f);fieldHud(0)
+  const hud=$('sealHud')
+  const before=hud.querySelectorAll('button').length
+  const old=hud.querySelector('button').dataset.op
+  const initial=f.expedition.seal.done
+  action('hall')
+  action(old)
+  const modal=[!!menu,hud.hidden,hud.childElementCount,f.expedition.seal.done===initial]
+  close()
+  const restored=!hud.hidden&&hud.querySelectorAll('button').length===before
+  f.end('withdraw')
+  action('hall:1')
+  const saved=[$('panel').innerHTML,G.hero,G,kingSeal,S.gold,S.jade]
+  // The last finger can lift after the outland is already gone, even
+  // before a player has ever visited a trial. Puzzle key 3 has no trial.
+  for(const op of [old,'seal:3','seal:1','kingSeal:2'])action(op)
+  const safe=[menu,hud.hidden,hud.childElementCount,!G.contest,kingPick,
+   saved.every((v,i)=>v===[$('panel').innerHTML,G.hero,G,kingSeal,S.gold,S.jade][i])]
+  kingLobby(0)
+  const keys=[...document.querySelectorAll('#panel .kingSeals [data-op]')].map(b=>b.dataset.op)
+  action('seal:2');action('kingSeal:3')
+  return {before,modal,restored,safe,keys,unchanged:kingSeal===saved[3]}
+ })
+ assert(state.before>0)
+ assert.deepEqual(state.modal,[true,true,0,true])
+ assert(state.restored)
+ assert.deepEqual(state.safe,['hall',true,0,true,null,true])
+ assert.deepEqual(state.keys,['kingSeal:0','kingSeal:1','kingSeal:2'])
+ assert(state.unchanged)
+ for(const i of [2,0,1]){
+  await click(p,'kingSeal:'+i)
+  assert.deepEqual(await p.evaluate(()=>[menu,kingPick,kingSeal]),['kingBoard',0,i])
+ }
+})

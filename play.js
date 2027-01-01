@@ -543,6 +543,7 @@ function resetInputs(){
 }
 function open(title,body,id='info',canClose=true){
  if(FrameMeter.active)FrameMeter.reset()
+ if(!$('sealHud').hidden)sealHud(null)
  Hall.mount(id,canClose)
  if(id!=='arts')showcase=null
  if(id!=='fitting')stage=null

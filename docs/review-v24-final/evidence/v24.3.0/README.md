@@ -252,3 +252,16 @@ WEBKIT=1 node tools/bench/round-trip.cjs > "$out/round-webkit.json"
 ```
 
 同一份 790 級測試進度，從第 36 圖行到赤沙，再出城。六境每境橫過五個東西路口，再向北跨境。行完一圈，沿同一條路倒方向返嚟，再入市集。途中一直按住搖桿，只發出一個模擬觸控指標。每次過界都要用事先準備好嘅地區同已經載入嘅地面圖，過一次只計一次。全程核對世界、角色、存檔、繪圖、搖桿同時鐘。每次離開地圖都記低相鄰地圖快取數量、圖片像素面積同記憶體。WebKit 用 Linux 內容程序 RSS，Chromium 用 JS heap。環境 393 × 659，DPR 3，輸入同畫面時鐘固定 20 Hz，唔用呢組報即時幀率。
+
+## 離開異境時嘅破印符
+
+```sh
+node --test --test-name-pattern="a late outland seal|walking through the southern outland" tests/accept/browser-24.3.cjs
+WEBKIT=1 node --test --test-name-pattern="a late outland seal|walking through the southern outland" tests/accept/browser-24.3.cjs
+for seed in 1 2 3; do
+  node docs/review-v24-final/evidence/browser/b2-monkey.cjs "$seed" 60 || exit 1
+  WEBKIT=1 node docs/review-v24-final/evidence/browser/b2-monkey.cjs "$seed" 60 || exit 1
+done
+```
+
+異境按住破印符時打開戰況，關閉後要保留進度。退出再開裝備頁，即使收到原本符鍵嘅遲到指令，都唔可以轉走頁面、選錯戰印或影響角色。再入六王試煉逐個揀三款戰印。舊版隨機操作腳本記低例外後會正常結束，今次同時檢查遊戲例外、攔截、異常數值、存檔校驗、頁面例外同欠檔，任何一項出錯都要回傳失敗。

@@ -48,7 +48,7 @@ function kingBoard(){
   return '<button data-op="kingRank:'+i+'" aria-pressed="'+(rank===i)+'" '+(available?'':'disabled')+'>'+v+
    (available?kingStars(crownStars(crownRecord(S,region,i))):'<small>先過'+CrownRanks[i-1]+'</small>')+'</button>'
  }).join('')
- const seals=CrownSeals.map((s,i)=>'<button data-op="seal:'+i+'" aria-pressed="'+(kingSeal===i)+'">'+s.name+' <b>'+s.lives+'♥</b><small>'+s.text+'</small></button>').join('')
+ const seals=CrownSeals.map((s,i)=>'<button data-op="kingSeal:'+i+'" aria-pressed="'+(kingSeal===i)+'">'+s.name+' <b>'+s.lives+'♥</b><small>'+s.text+'</small></button>').join('')
  const need=bossNeed(kingMap(region),rank>0,rank===2)
  const sealed=gate&&sealedGate(S,{n:kingMap(region),d:rank>0})
  const desc=gate?throneNames[rank]+' · '+areaName(kingMap(region),rank>0):lord.art+' · '+(lord.chains.length+rank)+' 段血'
@@ -304,7 +304,11 @@ function kingAction(k,i,z){
   }
   case 'lord':kingLobby(i);break
   case 'kingRank':if(crownUnlocked(S,kingPick,i)){kingRank=i;kingBoard()}break
-  case 'seal':kingSeal=i;kingBoard();break
+  // The four outland puzzle keys may still be releasing as the hunt ends.
+  // Never route those inputs to the independent three-seal challenge.
+  case 'kingSeal':
+   if(menu==='kingBoard'&&CrownLords[kingPick]&&CrownSeals[i]){kingSeal=i;kingBoard()}
+   break
   case 'kingBook':kingBook();break
   case 'kingBack':kingLobby(kingPick===null?0:undefined);break
   case 'kingStart':startKing({region:kingPick,rank:kingRank,seal:kingSeal,mode:kingMode});break

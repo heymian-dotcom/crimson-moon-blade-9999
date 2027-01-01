@@ -154,8 +154,11 @@ function bookAction(k,i,z){
 }
 function sealHud(f){
  const p=f?.expedition?.seal,e=$('sealHud')
- e.hidden=!p||!!G.stun
- if(e.hidden){sealMarkup='';return}
+ e.hidden=!p||!!G.stun||!!menu||!!f.retired
+ if(e.hidden){
+  if(sealMarkup){sealMarkup='';e.replaceChildren()}
+  return
+ }
  const t=p.type,peek=t===5&&p.limit-p.time<1.28,hot=t===2&&windowOpen(p)
  const key=[t,p.order,p.target,p.done,peek,hot].join('/')
  if(key!==sealMarkup){
