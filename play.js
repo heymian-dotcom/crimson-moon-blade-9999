@@ -931,24 +931,31 @@ function action(op){
 // only if it still points to the same order and hasn't slid off the button.
 function fieldCommand(b){
  const r=G.roads
- if(!r||menu||G.contest||SaveDesk.locked||!ready||b.hidden||b.disabled)return
+ if(menu||SaveDesk.locked||!ready||b.hidden||b.disabled)return
+ if(G.contest){
+  if(b.closest('#sealHud'))return G.contest.expedition?.seal
+  if(b.closest('#fightBelt')||['fieldBoss','guildCall','auto'].includes(b.id))return G.contest
+  return
+ }
+ if(!r)return
  if(b.id==='mission')return (r.city||r.d.crowned&&dist(G.hero,G.land.gate)<3)&&r.serviceName()
  if(b.id==='fieldDoor')return r.siege
  if(b.id==='dailyDoor')return r.siege||r.d.stars===6||r.d.crowned&&r.d.city.front
 }
-for(const id of ['mission','dailyDoor','fieldDoor']){
- const b=$(id)
- b.addEventListener('pointerdown',e=>{
-  orderClicks.delete(b)
-  if(e.pointerType!=='touch'||e.button!==0||e.isPrimary&&joyId===null&&downId===null)return
-  const order=fieldCommand(b)
-  if(!order)return
-  e.preventDefault()
-  orderClicks.add(b)
-  orderTouches.set(e.pointerId,{b,order})
-  capture(b,e.pointerId)
- })
-}
+// Seal keys are rebuilt as the puzzle progresses. Delegate so a new key
+// receives touch input but a release cannot trigger a replacement key.
+$('play').addEventListener('pointerdown',e=>{
+ const b=e.target.closest('[data-op]')
+ if(!b)return
+ orderClicks.delete(b)
+ if(e.pointerType!=='touch'||e.button!==0||e.isPrimary&&joyId===null&&downId===null)return
+ const order=fieldCommand(b)
+ if(!order)return
+ e.preventDefault()
+ orderClicks.add(b)
+ orderTouches.set(e.pointerId,{b,order})
+ capture(b,e.pointerId)
+})
 $('play').addEventListener('click',e=>{
  let b=e.target.closest('[data-op]')
  // Ignore only the compatibility click. A fresh press clears the marker,

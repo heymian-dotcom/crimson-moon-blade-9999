@@ -411,3 +411,119 @@ test('a second thumb can strike the drum, change orders and fire once without le
  })
  assert.deepEqual(orders,[1,1,1,1,2])
 })
+
+test('walking through the southern outland gate keeps both thumbs and the charge gesture on the same buttons',async t=>{
+ const save=character({job:0,level:40,n:8,grade:4,power:200,k:1500,journey:true},(s,E,g)=>{
+  s.hasSeenForms=true;s.company.visited=true
+  const r=g.roads
+  r.grade()
+  const e=r.exits.find(v=>v.out!=null)
+  Object.assign(g.hero,{x:e.x,y:e.y-1.24})
+  r.d.walked=true
+  s.roads=r.save()
+ })
+ // Hold the same amount of game time across viewport changes and in CI.
+ const p=await session(t,{save,dsf:1,record:p=>p.addInitScript(()=>{
+  const real=requestAnimationFrame.bind(window)
+  window.requestAnimationFrame=fn=>fn.name==='frame'?(window.nextBattleFrame=fn,0):real(fn)
+ })})
+ await p.waitForFunction(()=>typeof nextBattleFrame==='function'&&ready&&!menu)
+ const measure=()=>p.evaluate(()=>{
+  const points={}
+  for(const id of ['joystick','hit','shield','light','ult','dash','awaken']){
+   const r=$(id).getBoundingClientRect()
+   points[id]=[r.x+r.width/2,r.y+r.height/2,r.width,r.height]
+  }
+  return points
+ })
+ const screens=[[320,460],[360,540],[320,568],[568,320],[844,390],[800,366,59],[852,393,59],[393,659]],boxes=[]
+ const resize=async(width,height,inset)=>{
+  await p.setViewportSize({width,height})
+  await p.evaluate(n=>{
+   const style=document.documentElement.style
+   if(n){style.setProperty('--side',n+'px');style.setProperty('--bottom','21px')}
+   else{style.removeProperty('--side');style.removeProperty('--bottom')}
+  },inset)
+ }
+ for(const screen of screens){
+  await resize(...screen)
+  boxes.push(await measure())
+ }
+ const cdp=process.env.WEBKIT?null:await p.context().newCDPSession(p)
+ const send=async(kind,points)=>{
+  if(cdp)return cdp.send('Input.dispatchTouchEvent',{type:'touch'+kind,touchPoints:points})
+  await p.evaluate(({kind,points})=>{
+   const {id,x,y}=points.at(-1)
+   const type={Start:'pointerdown',Move:'pointermove',End:'pointerup'}[kind]
+   const target=document.elementFromPoint(x,y)
+   target.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,button:kind==='Move'?-1:0,
+    buttons:kind==='End'?0:1,pointerType:'touch',isPrimary:id===1,pointerId:id,clientX:x,clientY:y}))
+  },{kind,points})
+ }
+ const {joystick:[jx,jy,w],hit:[x,y,r]}=boxes.at(-1)
+ const left={id:1,x:jx,y:jy+w*.32},right={id:2,x,y}
+ await send('Start',[left])
+ const state=await p.evaluate(()=>{
+  const h=G.hero,g=G,id=joyId
+  for(let i=0;i<14;i++)nextBattleFrame(last+50)
+  const charge=G.charge.bind(G)
+  window.pulls=0
+  G.charge=(...args)=>{window.pulls++;return charge(...args)}
+  return [!!G.expedition,!!G.contest,G===g,h===G.hero,id!==null&&id===joyId,G.joy.y>.8,menu]
+ })
+ assert.deepEqual(state,[true,true,true,true,true,true,''])
+ assert.deepEqual(await measure(),boxes.at(-1))
+ await send('Start',[left,right])
+ const top={id:2,x,y:y-r/2-50}
+ for(const d of [.25,.5,.75,1])await send('Move',[left,{...top,y:y-(r/2+50)*d}])
+ await p.waitForFunction(()=>$('hit').classList.contains('charging'))
+ await send('End',[top])
+ const touch=async selector=>{
+  const box=await p.locator(selector).boundingBox()
+  assert(box,selector)
+  const pt={id:2,x:box.x+box.width/2,y:box.y+box.height/2}
+  await send('Start',[left,pt])
+  await send('End',[pt])
+ }
+ await p.evaluate(()=>{
+  const f=G.contest,track=f.attackBoss.bind(f)
+  window.trackCalls=0
+  f.attackBoss=()=>{trackCalls++;track()}
+ })
+ await touch('#trackKing')
+ assert.deepEqual(await p.evaluate(()=>[trackCalls,G.contest.order,joyId!==null]),[1,'boss',true])
+ // This outland's first seal is a sequence. Each press replaces its keys.
+ await p.evaluate(()=>{raiseSeal(G.contest);sealHud(G.contest)})
+ for(const key of [2,1]){
+  await touch('#sealHud [data-op="seal:'+key+'"]')
+  assert.equal(await p.evaluate(()=>G.expedition.seal.done),3-key)
+ }
+ await send('End',[left])
+ assert.deepEqual(await p.evaluate(()=>[pulls,joyId,downId,menu]),[1,null,null,''])
+ for(const [i,[width,height,inset]] of screens.entries()){
+  await resize(width,height,inset)
+  assert.deepEqual(await measure(),boxes[i])
+  const issues=await p.evaluate(()=>{
+   const bad=[],btn=[...document.querySelectorAll('#fightBelt button,#sealHud button,#guildCall:not([hidden]),#settings')]
+   const seal=$('sealHud').getBoundingClientRect()
+   const field=$('fieldHud').getBoundingClientRect()
+   const overlaps=(a,b)=>a.width&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top
+   for(const id of ['top','settings','guildCall']){
+    const r=$(id).getBoundingClientRect()
+    if(overlaps(r,seal))bad.push('seal/'+id)
+    if(overlaps(r,field))bad.push('field/'+id)
+   }
+   if(overlaps(field,seal))bad.push('field/seal')
+   for(const b of btn){
+    const a=b.getBoundingClientRect()
+    if(a.width<44||a.height<44||!b.contains(document.elementFromPoint(a.x+a.width/2,a.y+a.height/2)))bad.push(b.id)
+    for(const key of ['joystick','hit','shield','light','ult','dash','awaken']){
+     const c=$(key).getBoundingClientRect()
+     if(overlaps(c,a))bad.push(b.id+'/'+key)
+    }
+   }
+   return bad
+  })
+  assert.deepEqual(issues,[],width+'x'+height)
+ }
+})
