@@ -777,7 +777,7 @@ class Roads{
    for(let m of men){
     if(dist(h,m)<3)continue
     const gate=this.block(-15,26)
-    if(gate&&dist(m,gate)<4)this.smash(gate,dt*120000)
+    if(gate&&dist(m,gate)<4)this.smash(gate,dt*120000,m)
     const aim=gate||p
     g.move(m,aim.x-m.x,aim.y-m.y,dt*3)
    }
@@ -1474,16 +1474,17 @@ class Roads{
   this.d.red=false;this.mark=null;this.g.cancel()
   this.say('已收刀 · 追兵未散，離開視線')
  }
- smash(o,damage){
+ smash(o,damage,attacker){
   if(!o||!o.max||o.dead||o.name==='東城門'&&this.d.stars<5)return
   o.life=Math.max(0,o.life-damage)
   this.d.broken[o.key]={life:o.life,until:this.d.seconds+120}
   if(!o.life){
    o.dead=true;this.changes++;this.masonry++;this.flow=null
    this.fxAt(o,'wood',1)
-   this.log('break',{name:o.name})
-   // A delayed collision after sheathing cannot reveal the player's new location.
-   if(this.d.red)this.crime(2,'撞破'+o.name)
+   this.log('break',attacker?{name:o.name,attacker:attacker.uid}:{name:o.name})
+   // Attackers can batter a rebuilt gate while the defender is half a
+   // city away. Only the player's own unsheathed actions raise heat.
+   if(!attacker&&this.d.red)this.crime(2,'撞破'+o.name)
   }
  }
  fxAt(p,kind,r=.6){
@@ -1528,7 +1529,10 @@ class Roads{
   if(ally||m.role==='provinceGuard'||m.subFor)return
   g.trainBlade()
   d.total++;d.lifeKills++;this.advanceStreak(8)
-  this.crime(m.rank>=0?5:m.home?3:1,m.rank>=0?'斬將':'斬殺')
+  // Defeating this raid's invaders is legal. This is deliberately bound
+  // to their battle ID, not a blanket exemption for a crowned character.
+  if(!m.defending||!d.war?.defend||m.battle!==d.war.id)
+   this.crime(m.rank>=0?5:m.home?3:1,m.rank>=0?'斬將':'斬殺')
   g.rage=Math.min(100,g.rage+2);g.divine.kill()
   this.reward(m)
  }

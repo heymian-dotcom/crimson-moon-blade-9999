@@ -497,3 +497,38 @@ test('after the market front goes down, the last files outside 26 tiles still ha
  assert.equal(r.army.length,0)
  assert.equal(d.cuffs,0)
 })
+
+test('counterattackers breaking the gate and being defeated do not incriminate its defender',()=>{
+ const g=start(),w=g.roads,d=w.d
+ Object.assign(g.hero,{x:-7,y:41})
+ d.crowned=true;d.owner='赤月義軍';d.walked=true
+ const gate=w.block(-15,26)
+ w.startWar(true)
+ const attackers=w.civilians.filter(v=>v.battle===d.war.id)
+ assert.equal(attackers.length,24)
+ const initial=[d.heat,d.stars,d.last,d.total]
+ for(let i=0;i<200&&!gate.dead;i++)w.battle(.05)
+ assert(gate.dead)
+ const destroyed=w.events.find(v=>v.type==='break'&&v.name===gate.name)
+ assert(attackers.some(v=>v.uid===destroyed.attacker))
+ assert.deepEqual([d.heat,d.stars,d.last,d.total],initial)
+ w.hit(attackers[0],1e8)
+ assert(attackers[0].dead)
+ assert.deepEqual([d.heat,d.stars,d.last,d.total],[...initial.slice(0,3),initial[3]+1])
+ // A real civilian is not protected by the exception for incoming troops.
+ const resident=w.civilians.find(v=>v.role==='crowd'&&!v.dead)
+ w.hit(resident,1e8)
+ assert(resident.dead&&d.stars===1&&d.heat>initial[0])
+})
+test('the player still incurs the normal charges when invading the palace and breaking its gate',()=>{
+ const g=start(),w=g.roads,d=w.d
+ Object.assign(g.hero,{x:-15,y:29})
+ d.red=true;w.startWar()
+ const m=w.civilians.find(v=>v.battle===d.war.id)
+ w.smash(w.block(-15,26),1e8)
+ assert.equal(d.stars,1)
+ assert.equal(d.heat,2)
+ assert.equal(d.why,'撞破皇城門')
+ w.hit(m,1e8)
+ assert(m.dead&&d.heat>2)
+})
