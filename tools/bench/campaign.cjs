@@ -5,10 +5,12 @@ const {chromium,webkit}=require('playwright'),fs=require('fs'),assert=require('n
 const job=Number(process.argv[2]||0),out=process.env.MOON_OUT||'../evidence',seed=Number(process.env.SEED||790)
 const dir=out+'/campaign-'+job,rate=Number(process.env.RATE||10)
 const effects=process.env.FX_TRACK,url=process.env.URL||'http://127.0.0.1:3121/'
-const march=process.env.FRONT_MARCH==='1'
+const march=process.env.FRONT_MARCH==='1',whole=process.env.CROWN_ALL==='1'
 const party=process.env.PARTY==='1',phone=process.env.PHONE==='1'
 const touch=process.env.TOUCH==='1',touches=[]
 if(touch)assert(phone&&!process.env.WEBKIT,'TOUCH=1 uses Chromium with PHONE=1')
+if(whole)assert(march&&touch&&party&&process.env.DEFEND==='1'&&!process.env.POST_SAVE,
+ 'CROWN_ALL requires uninterrupted FRONT_MARCH touch input, squad, DEFEND and no save handoff')
 const keys=new Set(),log=[],inputs=[],events=[]
 const inputFile=process.env.REPLAY&&JSON.parse(fs.readFileSync(process.env.REPLAY))
 const hero=process.env.SAVE?JSON.parse(JSON.parse(fs.readFileSync(process.env.SAVE)).state):require('../../docs/review-v24-final/evidence/data/natural/'+job+(march?'-4.5h.json':'-2h.json'))
@@ -73,7 +75,7 @@ fs.mkdirSync(dir,{recursive:true})
  }
  let last=0,catapult=false,drumAt=null
  for(;f<(march?140:110)*rate;f++){
-  const a=await p.evaluate(({dt,last,world,march})=>{
+  const a=await p.evaluate(({dt,last,world,march,touch})=>{
    advanceMovie(dt)
    const w=G.roads,d=w.d,h=G.hero,m=w.king,army=w.army.filter(v=>!v.dead&&v.life>0)
    let visible=0,fighting=0
@@ -94,9 +96,10 @@ fs.mkdirSync(dir,{recursive:true})
     stars:d.stars,alive:army.length,visible,fighting,roster:{posted:w.roll.posted,lost:w.roll.lost,off:w.roll.off||0,rest:w.roll.rest.length},
     generals:army.filter(v=>v.rank>=0).map(v=>[v.uid,v.rank,v.name]),level:S.level,power:G.rating,atk:G.atk,invul:G.invul,gear:S.equipped.map(v=>v?.uid),pursuers:army.map(v=>v.uid),kills:d.total,best:d.best,
     palace:w.civilians.filter(v=>v.battle).map(v=>[v.uid,v.captain,v.life,w.targetable(v),w.here(v),v.x,v.y,v.max,v.engaged]),
+    ...(touch&&d.war?{cannon:d.war.cannon}:{}),
     flag:d.war?.flag,king:[m.x,m.y,m.life],seal:d.seal,crowned:d.crowned,cuffs:d.cuffs,held:d.war?.hold,
     counters:d.counters,tell:w.tell?.left,loot:G.pickups.map(o=>[o.event,o.x,o.y]),tide:!!tideGame,events:w.events.filter(e=>e.seq>last)}
-  },{dt:1000/rate,last,world,march})
+  },{dt:1000/rate,last,world,march,touch})
   if(a.events.length)last=a.events.at(-1).seq
   for(let e of a.events){if(!['damage','drop','loot','break','burst'].includes(e.type))console.log(f,e.type,e.stars??e.to??'');events.push(e)}
   log.push(a)
@@ -150,6 +153,11 @@ fs.mkdirSync(dir,{recursive:true})
   if(++paused%100===0)console.log(f,x.toFixed(1),y.toFixed(1),a.stars,a.kills,a.hp,a.counters)
  }
  const end=log.at(-1)
+ if(touch){
+  const shots=inputs.filter(v=>v.k==='t'&&v.on)
+  assert.equal(shots.length,1)
+  assert(log[shots[0].f].cannon<=0&&log[shots[0].f+1].cannon>=7.9,'Catapult did not fire on contact')
+ }
  if(party){
   assert.ok(events.some(e=>e.type==='pincer'))
   assert.ok(log.every(v=>v.party.length===4))
@@ -184,7 +192,15 @@ fs.mkdirSync(dir,{recursive:true})
  }
  // Optional handoff for the city permanence test. Only the isolated fixture is stored.
  if(process.env.POST_SAVE)fs.writeFileSync(process.env.POST_SAVE,await p.evaluate(()=>snapshot()))
- if(effects)await require('./effects-track.cjs').write(p,log.length,effects)
+ let frames=log.length
+ if(whole){
+  const result=await require('./conquest.cjs')({p,world,finger,keys,touches,dir,end,frame:frames-1})
+  frames=result.total
+  assert.equal(result.base,log.length-1)
+  assert(result.continuous&&!result.reopened&&result.defence?.end)
+  assert.deepEqual(await p.evaluate(()=>Rescue.log),[])
+ }
+ if(effects)await require('./effects-track.cjs').write(p,frames,effects,rate)
  console.log('PASS',f,end.time,end.kills)
  }finally{
   for(const [name,data] of Object.entries({inputs,log,events,...(touch?{touches}:{})}))fs.writeFileSync(dir+'/'+name+'.json',JSON.stringify(data))

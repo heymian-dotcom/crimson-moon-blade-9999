@@ -89,6 +89,41 @@ LAYOUT=1 MOON_OUT="$out/lines" node tools/bench/fronts.cjs
 WEBKIT=1 LAYOUT=1 MOON_OUT="$out/lines-wk" node tools/bench/fronts.cjs
 ```
 
+### 六境受降同王城反攻
+
+`CROWN_ALL=1` 會由市集直接接住用原來嘅畫面、鏡頭、觸點、亂數同角色，向西再向北行出實際路口。軍隊遠征期間，主角去到每境已打通嘅城門，出手、增援、受降，再行返王城。測試每次受降立即收到 80 靈玉，獎勵按入帳時核對，避免自動鍛造隨後扣玉影響判斷。24 個反攻兵同 19 個援軍要有真實角色。攻方撞門唔可以令守方升星。使用投石車之後亦要見到裝填時間，漏按會即時令測試失敗。
+
+第一輪用同一份市集輸入，之後讀畫面同路況決定下個移動方向，經雙指操作。第二輪用第一輪實際指令重播。第一份 log 最後一格同第二份 trace 第零格係同一格。第二份資料嘅觸點同指令幀號已經係全片幀號。其餘本地幀號要加 result.json 入面嘅 base。出征、收服同回防果段唔會儲存或匯入中途角色。
+
+```sh
+(
+  export CROWN_ALL=1 FRONT_MARCH=1 DEFEND=1 TOUCH=1 PHONE=1 PARTY=1 RATE=30
+  export REPLAY="$out/six/campaign-0/inputs.json"
+  unset POST_SAVE
+  MOON_OUT="$out/through" node tools/bench/campaign.cjs 0
+  MOON_OUT="$out/through" node tools/bench/check-campaign.cjs 0
+  export CONQUEST_REPLAY="$out/through/conquest/chromium/commands.json"
+  MOON_OUT="$out/repeat" node tools/bench/campaign.cjs 0
+  for name in inputs log events config touches
+  do
+    cmp "$out/through/campaign-0/$name.json" "$out/repeat/campaign-0/$name.json" || exit 1
+  done
+  for name in commands trace result touches
+  do
+    cmp "$out/through/conquest/chromium/$name.json" "$out/repeat/conquest/chromium/$name.json" || exit 1
+  done
+)
+```
+
+要輸出完整影片素材，可以喺第二輪命令加入 `CAPTURE=1 FX_TRACK="$out/war.f32"`，由第 00000 張 JPEG 開始，按每秒 30 張連續編碼。另用市集嗰刻嘅測試快照重跑兩款瀏覽器，同一輪去齊九張圖，守住王城先重開。再查六境歸屬、各境駐軍、效忠、鍛造支出、靈玉、反攻同獎勵紀錄。
+
+```sh
+MOON_OUT="$out/reopen" DEFEND=1 node tools/bench/conquest.cjs "$out/six/king-0.json"
+MOON_OUT="$out/reopen" WEBKIT=1 DEFEND=1 node tools/bench/conquest.cjs "$out/six/king-0.json"
+```
+
+`tests/accept/browser-24.3.cjs` 亦會喺左手按住搖桿之下試右手擂鼓、軍令、投石、滑出按鈕、中斷、失焦、相容點擊同鍵盤。Chromium 用同步觸點，WebKit 呢項用合成指標事件。WebKit 單指操作另外有 Playwright 觸控實測。
+
 ### 同步音效
 
 五段雙指片各自重播同一份輸入。三職同組隊用第二輪錄遊戲 Web Audio 音效，六境出征用核對過嘅輸入同時輸出畫面同音效。呢一步只喺本機伺服器執行，唔包括音樂。下面以組隊片示範。錄影同音訊重播五份 JSON 全部相同，先將原有畫面按順序同音訊合併。

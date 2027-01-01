@@ -8,7 +8,7 @@ const sampleRate=48000
 async function install(page,rate,url){
  assert(['localhost','127.0.0.1','[::1]'].includes(new URL(url).hostname))
  await page.route('**/battle.mp3*',r=>r.abort())
- await page.addInitScript(({rate,hz})=>{
+ await page.addInitScript(({rate,hz,seconds})=>{
   // HTML audio is separate from the Web Audio graph and is never captured.
   const play=HTMLMediaElement.prototype.play
   HTMLMediaElement.prototype.play=function(...args){
@@ -17,7 +17,7 @@ async function install(page,rate,url){
   }
   window.AudioContext=class {
    constructor(){
-    const target=new OfflineAudioContext(1,Math.ceil(111*hz),hz)
+    const target=new OfflineAudioContext(1,Math.ceil(seconds*hz),hz)
     window.renderEffects=async frames=>{
      const audio=await target.startRendering()
      const n=Math.round(frames*hz/rate)
@@ -37,13 +37,14 @@ async function install(page,rate,url){
     }})
    }
   }
- },{rate,hz:sampleRate})
+ },{rate,hz:sampleRate,seconds:process.env.CROWN_ALL==='1'?420:111})
 }
-async function write(page,frames,dest){
+async function write(page,frames,dest,rate){
  const stats=await page.evaluate(n=>{
   if(!window.renderEffects||!hitReel)throw Error('Missing effect sources')
   return window.renderEffects(n)
  },frames)
+ assert.equal(stats.samples,Math.round(frames*sampleRate/rate))
  assert.ok(stats.peak>0&&stats.rms>0)
  const fd=fs.openSync(dest,'w'),length=stats.samples*4,step=512*1024
  try{
