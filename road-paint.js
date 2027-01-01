@@ -795,32 +795,42 @@ const RoadPaint={
    const green=t.left<=.3
    p.label((green?'擋！':t.name)+' '+t.left.toFixed(1),w/2,h*(w<h?.279:.14),green?'#63ffd1':'#ffb768',font*1.08,true)
   }
-  if(d.crowned&&d.city.front&&!d.stars&&!R.siege&&R.city&&dist(g.hero,R.drum)<3.4){
-   // The daily/field buttons move into a second column on short screens.
-   // Measure the usable width just once per visit and resize.
+  if(d.crowned&&d.city.front&&!d.stars&&!R.siege&&R.city&&dist(g.hero,R.drum)<3.4&&
+     // The command enters the HUD after the first paint of a new front.
+     // Never cache the landscape gap while its button is still hidden.
+     !document.getElementById('dailyDoor').hidden){
+   // Keep the face and the sword readable. Wide layouts have room above
+   // the action, next to the HUD. Phones get a narrow six-row ledger to
+   // the left of the hero. Measure only on entry or resize.
    if(!p.reportBox||p.reportBox.w!==w||p.reportBox.h!==h){
     const box=id=>document.getElementById(id).getBoundingClientRect()
-    const base=box('game'),mission=box('mission'),sx=w/base.width,sy=h/base.height
+    const base=box('game'),mission=box('mission'),title=box('identity'),sx=w/base.width,sy=h/base.height
     const right=Math.min(...['dailyDoor','kingDoor','fieldDoor','right'].map(box).filter(b=>b.width).map(b=>(b.left-base.left)*sx),w)-7
-    const mid=(mission.right-base.left)*sx+8
-    const beside=w>h&&right-mid>=177
-    const left=beside?mid:8
-    const width=Math.min(right-left,360)
-    const x=clamp(w*.5,left+width*.5,right-width*.5)
-    const size=Math.min(font,width/16.8),height=size*1.72
-    const y=beside?Math.max((box('identity').bottom-base.top)*sy+4,h*.12):Math.max((mission.bottom-base.top)*sy+6,h*.286)
-    p.reportBox={w,h,x,y,width,size,height}
+    const first=(Math.max(title.right,mission.right)-base.left)*sx+6
+    const rail=right-first<174
+    const left=rail?Math.max(6,(mission.left-base.left)*sx):first
+    const width=rail?Math.min(10.3*font,w*.5-u*1.28-left-2):Math.min(right-left,360)
+    const x=rail?left+width*.5:clamp(w*.5,left+width*.5,right-width*.5)
+    const size=Math.min(font,width/(rail?7.86:16.8)),height=size*(rail?1.52:1.60)
+    const y=rail?(mission.bottom-base.top)*sy+6:Math.max(6,(title.top-base.top)*sy)
+    const boxHeight=height*(rail?7.35:4.35)
+    p.reportBox={w,h,x,y,width,size,height,boxHeight,rail}
    }
-   const {x,y,width,size,height}=p.reportBox
-   p.c.save()
-   p.c.fillStyle='#170e0df5';p.c.fillRect(x-width/2,y,width,height*4.35)
-   p.c.fillStyle='#c69256';p.c.fillRect(x-width/2,y,width,1)
-   p.label('六境軍報 · 我軍 / 守軍',x,y+height*.62,'#ffd08c',size)
+   const {x,y,width,size,height,boxHeight,rail}=p.reportBox,c=p.c
+   c.save()
+   c.fillStyle='#170e0dec';c.fillRect(x-width/2,y,width,boxHeight)
+   c.fillStyle='#c69256';c.fillRect(x-width/2,y,width,1)
+   c.fillStyle='#edbf6724';c.fillRect(x-width/2,y+1,width,height*1.17)
+   p.label(rail?'我軍 / 守軍':'六境軍報 · 我軍 / 守軍',x,y+height*.62,'#ffd08c',size)
    for(let i=0;i<6;i++){
     const f=d.city.fronts[i],pact=d.city.regions.includes(i)
-    const col=x+width*(i%2?.25:-.25)
     const text=f?f.remaining?f.column.length+' / '+f.remaining:'待降':pact?'已降':'休兵'
-    p.label(d.city.provinces[i].name+' '+text,col,y+height*(1.66+Math.floor(i/2)),pact||f&&!f.remaining?'#89facc':f&&!f.column.length?'#ff8973':'#ffe5ab',size)
+    const ink=pact||f&&!f.remaining?'#89facc':f&&!f.column.length?'#ff8973':'#ffe5ab'
+    const row=y+height*(1.67+(rail?i:Math.floor(i/2)))
+    if(rail){
+     p.label(d.city.provinces[i].name,x-width*.217,row,ink,size*.96)
+     p.label(text,x+width*.252,row,ink,size)
+    }else p.label(d.city.provinces[i].name+' '+text,x+width*(i%2?.25:-.25),row,ink,size)
    }
    p.c.restore()
   }else p.reportBox=null

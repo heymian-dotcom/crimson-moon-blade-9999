@@ -285,3 +285,33 @@ test('the same overview button keeps phone performance controls usable even duri
  await p.locator('#panel .close').tap()
  await p.waitForFunction(t=>G.clock>t&&!!G.social.war,before[0])
 })
+
+test('the six-front report leaves the hero and phone controls clear after rotating at the drum',async t=>{
+ const save=character({...opts,n:0},(s,E,g)=>{
+  s.hasSeenForms=true
+  Object.assign(g.hero,g.roads.drum)
+  Object.assign(g.roads.d,{walked:true,crowned:true,owner:'赤月義軍',nextRaid:180})
+  s.roads=g.roads.save()
+ })
+ const p=await session(t,{size:[667,375],save})
+ await p.waitForFunction(()=>ready&&!menu)
+ await p.locator('#mission').tap()
+ for(const [width,height] of [[667,375],[393,659],[568,320],[320,568]]){
+  await p.setViewportSize({width,height})
+  await p.waitForFunction(([w,h])=>P.reportBox?.w===w&&P.reportBox.h===h&&G.roads.theatres.length===6,[width,height])
+  const report=await p.evaluate(()=>{
+   const {x,y,width,boxHeight,rail}=P.reportBox
+   const a=P.screen(G.hero),u=P.u
+   const left=x-width*.5,right=x+width*.5,bottom=y+boxHeight
+   const covers=(l,t,r,b)=>left<r&&right>l&&y<b&&bottom>t
+   const b=$('game').getBoundingClientRect(),dx=P.w/b.width,dy=P.h/b.height
+   const over=['identity','mission','dailyDoor','fieldDoor','settings','auto','joystick','hit'].filter(id=>{
+    const r=$(id).getBoundingClientRect()
+    return r.width&&covers((r.left-b.left)*dx,(r.top-b.top)*dy,(r.right-b.left)*dx,(r.bottom-b.top)*dy)
+   })
+   if(covers(a.x-1.2*u,a.y-1.85*u,a.x+1.2*u,a.y+.25*u))over.push('hero')
+   return {rail,over,order:!$('dailyDoor').hidden,inside:left>=0&&right<=P.w&&y>=0&&bottom<=P.h&&width>0&&boxHeight>0}
+  })
+  assert.deepEqual(report,{rail:width<height,over:[],order:true,inside:true})
+ }
+})

@@ -51,21 +51,23 @@ async function run(){
    assert(end.remaining<lines[i].remaining||end.soldiers.length<lines[i].soldiers.length)
    assert(end.age>17)
   }
-  if(process.env.LAYOUT)for(const [width,height] of [[375,667],[393,659],[852,393],[667,375],[490,800],[320,568],[1024,768]]){
+  if(process.env.LAYOUT)for(const [width,height] of [[375,667],[393,659],[852,393],[667,375],[490,800],[320,568],[1024,768],[320,480],[568,320],[390,844],[844,390],[360,640],[768,1024]]){
    await p.setViewportSize({width,height});await p.waitForTimeout(300)
    const measured=await p.evaluate(()=>{
     stepMovie()
-    const {w,h,x,y,width,height,size}=P.reportBox
+    const {w,h,x,y,width,height,size,boxHeight=4.35*height,rail}=P.reportBox
     const box=id=>document.getElementById(id).getBoundingClientRect()
     const base=box('game'),dx=base.width/w,dy=base.height/h
-    const overlap=['identity','mission','kingDoor','dailyDoor','fieldDoor','auto','redDoor','joystick','hit'].filter(id=>{
+    const overlap=['identity','mission','kingDoor','dailyDoor','fieldDoor','auto','redDoor','joystick','hit','settings','mini','ult','shield','light'].filter(id=>{
      const b=box(id)
-     return b.width&&b.left<base.left+(x+width/2)*dx&&b.right>base.left+(x-width/2)*dx&&b.top<base.top+(y+4.35*height)*dy&&b.bottom>base.top+y*dy
+     return b.width&&b.left<base.left+(x+width/2)*dx&&b.right>base.left+(x-width/2)*dx&&b.top<base.top+(y+boxHeight)*dy&&b.bottom>base.top+y*dy
     })
-    return {w,h,x,y,width,size,overlap}
+    const a=P.screen(G.hero),u=P.u
+    if(x-width/2<a.x+1.2*u&&x+width/2>a.x-1.2*u&&y<a.y+.25*u&&y+boxHeight>a.y-1.85*u)overlap.push('hero')
+    return {w,h,x,y,width,size,boxHeight,rail,overlap}
    })
    console.log(JSON.stringify(measured))
-   await p.screenshot({path:dir+'/layout-'+width+'.jpg'})
+   await p.screenshot({path:dir+'/layout-'+width+'x'+height+'.jpg'})
    assert.deepEqual(measured.overlap,[])
   }
   assert.deepEqual(r.errors,[])
