@@ -476,14 +476,19 @@ class Fellowship{
  if(v.goal&&v.goal.life===undefined)this.walk(v,v.goal,.8,dt,1.4)
  return
  }
- if(team&&d>10){
- Object.assign(v,g.land.closest(point(h.x-1,h.y+1)));v.path=[];v.goal=null
+ // The party follows the same terrain as the hero. Catch up behind a
+ // flank if separated. Only recover an invalid position, not a long path.
+ if(team&&d>10&&!g.land.pass(v.x,v.y)){
+  Object.assign(v,g.land.closest(v));v.path=[];v.goal=null
+ }
+ if(team&&g.roads?.d.red&&!g.auto&&g.roads.active){
+  this.escort(v,dt,d);return
  }
  if(v.think<=0||v.goal?.dead||v.goal?.remove){
  v.think=.85+rnd()*.6
  if(team){
  let target=g.target
- let leader=target&&!target.dead&&!target.player&&dist(target,h)<7?target:null
+ let leader=target&&!target.dead&&!target.player&&!target.world&&dist(target,h)<7?target:null
  v.goal=leader||BotBrain.foe(g,g.mobs,h,m=>!m.dead&&!m.player&&dist(m,h)<(this.data.order===1?2:4.5)&&(!m.wild||m.alert>0))
  }else{
  let wild=g.wild
@@ -499,10 +504,7 @@ class Fellowship{
  }
  let enemy=v.goal
  if(team&&(!enemy||enemy.dead||d>6.5)){
- let i=this.data.team.indexOf(v.id),a=i*1.52+1
- let end=g.land.closest(point(h.x+Math.cos(a)*1.7,h.y+Math.sin(a)*1.6))
- if(dist(v,end)>.85)this.walk(v,end,.8,dt,4.6)
- else v.moving=false
+ this.followCaptain(v,dt,d)
  return
  }
  if(!enemy||enemy.dead)return
@@ -514,6 +516,78 @@ class Fellowship{
  this.rivalHit(v,enemy,damage)
  }
  if(team&&v.job===2&&v.cast<=0&&g.hp<g.max*.8){g.hp=Math.min(g.max,g.hp+g.max*.12);v.cast=9;g.emit('heal')}
+ }
+ followCaptain(v,dt,d){
+  const g=this.g,h=g.hero,slot=this.data.team.indexOf(v.id)
+  v.support=false
+  // A pair to either side and a second pair staggered behind. The empty
+  // lane in the middle is always available for a dodge or a charge.
+  const side=slot%2?1:-1,back=slot>1,guard=this.data.order===1
+  const dx=side*(back?1.55:guard?1.99:2.37),dy=back?2.66:-.72
+  const x=h.x+dx,y=h.y+dy
+  let end=v.rallyAt
+  if(!end||Math.abs(x-end.x)+Math.abs(y-end.y)>.68||!g.land.pass(end.x,end.y))
+   end=v.rallyAt=g.land.pass(x,y)?point(x,y):g.land.closest(point(x,y))
+  const gap=dist(v,end)
+  if(gap>.66){
+   const speed=Math.min(9,Math.max(2.2,Math.min(4.9,gap*3),d>5?d*.9:0))
+   this.walk(v,end,.55,dt,speed)
+  }else{v.moving=false;v.face=g.face}
+ }
+ escort(v,dt,d){
+  const g=this.g,r=g.roads,h=g.hero
+  // An open stance never gives companions permission to start a fight
+  // with a bystander. They support attacks against the active troops.
+  if(d>6.5||g.stun||!r.d.stars&&!r.siege){this.followCaptain(v,dt,d);return}
+  const mark=r.mark,range=this.data.order===1?3.7:5.8
+  const valid=m=>m&&m.hostile&&!m.dead&&!m.friend&&!m.structure&&!m.challenge&&dist(m,h)<range
+  let target=valid(mark)&&!mark.home?mark:null
+  if(!target)target=g.nearest(r.vanguard||[],v,valid)
+  if(!target){v.support=false;this.followCaptain(v,dt,d);return}
+  v.support=true
+  const reach=v.job===0?1.65:3.65
+  if(d<1.25||dist(v,target)<reach*.42){
+   const slot=this.data.team.indexOf(v.id),side=slot%2?1:-1
+   const x=target.x+side*reach*.72,y=target.y+(slot>1?.38:-.38)*reach
+   if(g.land.pass(x,y)&&g.land.clear(v,{x,y})){
+    const gap=Math.hypot(x-v.x,y-v.y)
+    if(gap>.32)v.moving=g.move(v,x-v.x,y-v.y,Math.min(gap,dt*3.6))
+   }
+  }
+  if(!this.walk(v,target,reach,dt,4.35))return
+  v.face=target.x>=v.x?1:-1
+  if(v.attack<=0){
+   this.swing(v,target)
+   r.hit(target,Math.round(g.atk*(v.job?2600:3550)*this.bonus),true)
+  }
+  if(v.job===2&&v.cast<=0&&g.hp<g.max*.65){
+   v.cast=9;g.hp=Math.min(g.max,g.hp+.08*g.max);g.emit('heal')
+  }
+ }
+ // A cross-strike is an assist on a resolved sweep. It never applies a
+ // second hit or grants the team a second drop. The positions have to form
+ // an actual triangle and both companions must see the same enemy.
+ flanks(target){
+  const g=this.g,h=g.hero,r=g.roads,d=r.d
+  if(g.auto||!d.red||!d.stars||d.flankReady>d.seconds||this.data.team.length<2||
+     !target.hostile||target.dead||target.friend||target.structure||target.home&&!target.battle||!r.here(target))return
+  const x=target.x-h.x,y=target.y-h.y,length=Math.hypot(x,y)
+  if(length<.4)return
+  let left,right,bestL=0,bestR=0
+  for(const id of this.data.team){
+   const a=this.list[id]
+   if(!a||a.side!==1||a.dead||a.life<=0||a.stopped>0||dist(a,h)>6||dist(a,target)>5.8||!g.land.clear(a,target))continue
+   const side=((a.y-h.y)*x-(a.x-h.x)*y)/length
+   if(side>.54&&side>bestL){left=a;bestL=side}
+   if(side<-.54&&-side>bestR){right=a;bestR=-side}
+  }
+  if(!left||!right)return
+  for(const a of [left,right]){
+   a.face=target.x<a.x?-1:1;a.attacking=.34;a.attack=Math.max(.56,a.attack);a.support=true
+  }
+  d.flankReady=d.seconds+2.4
+  r.log('pincer',{uid:target.uid,left:left.id,right:right.id})
+  return {points:[posePoint(left),posePoint(right),posePoint(target)],uid:target.uid}
  }
  swing(v,target){
  v.attack=.99+rnd()*.43;v.attacking=.34;v.face=target.x>=v.x?1:-1

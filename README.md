@@ -1,8 +1,18 @@
-# 赤月斬魂 · V24.2.2
+# 赤月斬魂 · V24.3.0
 
-**[即玩 V24.2.2 六境戰線](https://heymian-dotcom.github.io/crimson-moon-blade-9999/index.html?v=24.2.2&ui=2)**
+**[即玩 V24.3.0 六境戰線](https://heymian-dotcom.github.io/crimson-moon-blade-9999/index.html?v=24.3.0&ui=2)**
 
-選角畫面同右上角齒輪會列出實際版本。由野外起點向左行過東城門，或者撳右上角小地圖，揀「步行到赤沙市集」。任何等級都可以行入城。到 Lv.40 後行近敵人，長按約半秒開紅，戰敗有機會跌裝。七星後沿朱雀大街北上攻宮。全程用返自己角色。
+選角畫面同右上角「總覽」會列出實際版本。由野外起點向左行過東城門，或者撳右上角小地圖，揀「步行到赤沙市集」。任何等級都可以行入城。到 Lv.40 後行近敵人，長按約半秒開紅，戰敗有機會跌裝。七星後沿朱雀大街北上攻宮。全程用返自己角色。
+
+## 手機版操作
+
+- 右上角 **總覽** 集中管理角色、裝備、掛機、隊伍、世界同設定。打緊嗰陣，左右手操作、普攻拖曳、開紅同戰場指揮保留喺場上。要睇自己部手機嘅幀率，去「總覽 → 設定 → 實時幀率」。
+- 喺「總覽」撳 **一鍵組滿**，或者去「隊伍」按人名旁邊嘅邀請。隊友會喺身旁分兩翼跟進。兩人夾住一個追兵，第三刀橫掃就有機會出「三角煞」。嗰個敵人會多受 28% 傷害，合擊冷卻 2.4 秒。
+- 「裝備」保留鍛造同洗練，另加 **淬刃**。現職裝住武器累積 30、100、260、600、1,200 斬就可以逐階淬刃。換同職武器會保留進度。
+- 喺「掛機」揀優先收集部位，再開始推圖或者留圖。每隔最多 150 次掛機擊殺會出神裝或以上，每五件至少一件至尊。和平離線結算同樣計。「神裝寶庫」可以核對實物、穿戴、鎖定同手動回收。滿袋會另存，額外保管額滿會停掛。開紅戰敗仍有機會失裝。
+- 要打包本機版，執行 `node tools/pack-world.cjs ../V24.3.0`，進入輸出資料夾執行 `node local.cjs`，開 [本機單機版](http://127.0.0.1:24202/)。[完整操作](tools/local/README.txt)　·　[測試及已知限制](docs/review-v24-final/WORLD-24.3.0.md)
+
+**萬人斬**　首次登基後，手動擊殺六境野外敵人都可以續連斬。街戰限 8 秒，野外限 18 秒。掛機、召喚物同被動傷害唔會代打。萬斬可得永久稱號「天下無敵」。連斬紀錄喺「總覽 → 世界」。
 
 **赤沙城會永久記住邊個死咗。** 城民同守軍唔會補位，店主死咗就停業。敵軍由外圍分批接戰，每級通緝只調新兵一次。開紅後點人物，或者喺普攻掣上向目標滑動。小地圖可以睇剩餘城民，點名行去搵佢。想保留屠城前嘅進度，請先由右上角「存檔」匯出檔案。
 
@@ -10,7 +20,7 @@
 
 要由原始碼試本機版，請先用 Node 22.16 或以上執行 `npm ci`。
 
-- 單機執行 `node docs/review-v17/evidence/browser/server.cjs`，開 [本機單機版](http://127.0.0.1:8123/)。選角後由「神裝 → 江湖誌」試每日一刀、神器與野外首領。
+- 單機執行 `node docs/review-v17/evidence/browser/server.cjs`，開 [本機單機版](http://127.0.0.1:8123/)。選角後由「總覽 → 江湖誌」試每日一刀、神器與野外首領。
 - 多人原型另開終端執行 `npm run world`，再開 [本機多人版](http://127.0.0.1:8310/)。用終端顯示的臨時測試碼，兩個獨立瀏覽器設定檔各自建立角色。單機進度與訪客角色分開。
 - [V24.1.2 百人圍城試玩同驗收](docs/review-v24-final/V24.1.2_REPORT.md)　·　[V24.1.1 試玩同驗收](docs/review-v24-final/V24.1.1_REPORT.md)　·　[V24.1 驗收報告](docs/review-v24-final/V24.1_REPORT.md)　·　[上線紀錄](docs/RELEASE_LOG.md)　·　[V24 覆核](docs/review-v24-final/FINAL_REVIEW_V24.md)　·　[逐版清單](docs/review-v24/changes.json)
 
@@ -50,19 +60,15 @@
 - **赤月深入**　打贏之後喺金圈企穩五秒先可以帶走戰利品。受傷或者離開就重新計。護鏢同宣戰每日各三次。
 - **舊角色**　換版本時，瀏覽器會先試將舊檔原文另存，保留最近三份升級前備份。救援頁可以揀返舊檔。空間不足未必存到備份，重要進度記得另行匯出。
 
-## 現有正式版連結
+## 遊戲連結
 
-2026-12-30 核對，GitHub Pages 係 V24.1，Netlify 仍係 V18.0。[詳情見上線紀錄](docs/RELEASE_LOG.md)。如有舊角色，請沿用原本網址同瀏覽器。
+**GitHub Pages**　[進入遊戲](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0)　·　[跨裝置存檔](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#save)　·　[怪獸圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#bestiary)　·　[裝備圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#codex)　·　[自動升級](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#growth)　·　[今日三王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#daily)　·　[60 秒 Boss 試刀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0&drill=1)　·　[連斬擂台](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#pk)
 
-**GitHub Pages · V24.1**　[進入遊戲](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2)　·　[跨裝置存檔](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#save)　·　[怪獸圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#bestiary)　·　[裝備圖鑑](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#codex)　·　[自動升級](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#growth)　·　[今日三王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#daily)
-
-**Netlify · V18.0**　[進入遊戲](https://crimson-moon-blade-9999.netlify.app/?v=24.2.2)　·　[跨裝置存檔](https://crimson-moon-blade-9999.netlify.app/?v=24.2.2#save)　·　[怪獸圖鑑](https://crimson-moon-blade-9999.netlify.app/?v=24.2.2#bestiary)　·　[裝備圖鑑](https://crimson-moon-blade-9999.netlify.app/?v=24.2.2#codex)　·　[自動升級](https://crimson-moon-blade-9999.netlify.app/?v=24.2.2#growth)　·　[今日三王](https://crimson-moon-blade-9999.netlify.app/?v=24.2.2#daily)
-
-[60 秒 Boss 試刀](https://crimson-moon-blade-9999.netlify.app/?v=24.2.2&drill=1)　·　[連斬擂台](https://crimson-moon-blade-9999.netlify.app/?v=24.2.2#pk)
+**[Netlify 原站](https://crimson-moon-blade-9999.netlify.app/)**　[匯出舊角色](https://crimson-moon-blade-9999.netlify.app/#save)。網址同瀏覽器各有自己嘅存檔。實際同步狀態同兩邊檔案核對日期見[上線紀錄](docs/RELEASE_LOG.md)。
 
 ## V18 存檔救援、掛機收益同裝備上鎖
 
-[Netlify 存檔中心](https://crimson-moon-blade-9999.netlify.app/?v=24.2.2#save)　·　[GitHub Pages 存檔中心](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#save)
+[Netlify 存檔中心](https://crimson-moon-blade-9999.netlify.app/?v=24.3.0#save)　·　[GitHub Pages 存檔中心](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#save)
 
 - **保住角色**　Safari 可能會清走好耐冇開嘅遊戲進度。首次通關或者領掛機收穫時，見到提示就可以建立雲端存檔。由主畫面圖示開遊戲見到揀職業畫面，撳上面「由 Safari 搬進度過來」，用讀檔碼接返角色。
 - **鎖機照計**　開咗掛機，睇緊神裝、圖鑑或者升級都可以鎖機。離開一分鐘或以上，返嚟撳「結算戰利品」。如果仲喺存檔、切換職業或者神壇祝福畫面，揀完先結算。開紅同手動戰鬥期間唔計。
@@ -74,7 +80,7 @@
 
 ## V17 野外自由 PK 同神裝戰技
 
-[野外開紅](https://crimson-moon-blade-9999.netlify.app/?v=24.2.2#red)　·　[神裝試招](https://crimson-moon-blade-9999.netlify.app/?v=24.2.2#arts)　·　[GitHub Pages 開紅](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#red)　·　[GitHub Pages 試招](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#arts)
+[野外開紅](https://crimson-moon-blade-9999.netlify.app/?v=24.3.0#red)　·　[神裝試招](https://crimson-moon-blade-9999.netlify.app/?v=24.3.0#arts)　·　[GitHub Pages 開紅](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#red)　·　[GitHub Pages 試招](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#arts)
 
 - **開紅**　升到 40 級，返到野外，撳搖桿上方「開紅」，可以直接追擊畫面上嘅電腦玩家，或者自己點人。開紅會停掛機。同門同隊友受保護。開紅連結只會顯示確認頁。
 - **行會混戰**　敵人會叫同會追兵分批殺到。撳「召援」叫最多四個同門，未入會可以叫兩名散人。撳「集火」圍攻你鎖定嘅人，或者撳「護駕」叫兄弟跟身。撳「戰況」可以睇掉落同轉目標。
@@ -94,7 +100,7 @@
 
 第一次搬角色，請喺原本有存檔嗰部機、嗰個瀏覽器同網址開遊戲，撳右上角「存檔」。兩個網址嘅本機進度分開保存，可以用同一組私人讀檔碼喺兩邊接住玩。
 
-[即刻截擊敵會](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#rally)　·　[揀地圖守王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#field)　·　[睇行會搶王實戰](https://heymian-dotcom.github.io/crimson-moon-blade-9999/guild-war.mp4)　·　[由主線開始](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2)
+[即刻截擊敵會](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#rally)　·　[揀地圖守王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#field)　·　[睇行會搶王實戰](https://heymian-dotcom.github.io/crimson-moon-blade-9999/guild-war.mp4)　·　[由主線開始](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0)
 
 手機同電腦瀏覽器都玩到嘅單人動作 RPG。由六境野外打到九層副本，再同電腦玩家組隊攻城。
 
@@ -142,12 +148,12 @@
 
 | 直接去搶王 | 點拆招 |
 | --- | --- |
-| [赤月城外 · 赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#field-dragon) | 等佢起跳先閃開爪印，再穿過龍息之間嘅空隙。 |
-| [霜河驛 · 霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#field-wolf) | 打橫閃第一撲，留力避第二撲。 |
-| [忘川古渡 · 冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#field-serpent) | 大浪到之前，行入寫住「生」嘅位置。 |
-| [沙海綠洲 · 浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#field-phoenix) | 點熄三粒鳳卵，反震破防。 |
-| [桃花塢 · 九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#field-fox) | 睇實真身同兩個分身，避開交叉射嚟嘅狐火。 |
-| [南天門 · 滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#field-emperor) | 等天劍鎖定位置先走，或者撳亮金光嘅防技擋劍。 |
+| [赤月城外 · 赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#field-dragon) | 等佢起跳先閃開爪印，再穿過龍息之間嘅空隙。 |
+| [霜河驛 · 霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#field-wolf) | 打橫閃第一撲，留力避第二撲。 |
+| [忘川古渡 · 冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#field-serpent) | 大浪到之前，行入寫住「生」嘅位置。 |
+| [沙海綠洲 · 浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#field-phoenix) | 點熄三粒鳳卵，反震破防。 |
+| [桃花塢 · 九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#field-fox) | 睇實真身同兩個分身，避開交叉射嚟嘅狐火。 |
+| [南天門 · 滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#field-emperor) | 等天劍鎖定位置先走，或者撳亮金光嘅防技擋劍。 |
 
 以上係各境起點。已經喺同一境野外嘅話，會就地開戰。想指定另一張已解鎖嘅野外地圖，撳「各圖戰報」再揀地圖。
 
@@ -166,7 +172,7 @@
 | 法師 | 拖放火牆封路，召喚冰風暴 | 直列火牆變成十字火海 |
 | 道士 | 召喚神獸、施毒、治癒 | 神獸由幼獅進化成每擊噴火嘅龍獸 |
 
-[試穿天帝裝備](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#trial)　·　[三職技能對比片](https://heymian-dotcom.github.io/crimson-moon-blade-9999/evolution.html)
+[試穿天帝裝備](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#trial)　·　[三職技能對比片](https://heymian-dotcom.github.io/crimson-moon-blade-9999/evolution.html)
 
 ## 開始玩
 
@@ -182,7 +188,7 @@
 
 自動推圖會跳過未夠裝嘅尾王，同埋未親手突破嘅野外尾王，繼續打其他關或者刷怪。突破咗又夠裝就可以掛機打。想指定一隻王，喺決戰頁揀「掛機打王」。普通地區首領同越境首領亦有掛機門檻，未達標要隔幾秒親手點攻擊或技能破盾。
 
-- 喺「設定 → 掛機設定 → 查看打王裝備要求」睇裝力、神裝值同最需要換嘅部位。
+- 喺「總覽 → 掛機 → 打王門檻」睇裝力、神裝值同最需要換嘅部位。
 - 章節尾王要穿齊六件裝。裝力計身上裝備力量，鍛造每級加 18 點，每件最多加自身力量嘅 35%。神裝值仲會計埋裝備魂同鍛造。換裝或轉職會重新計算。
 - 噩夢尾王掛機要額外檢查身上六件裝未計鍛造嘅原裝戰力，六境由 5,340 至 5,940。手動挑戰冇呢個限制。
 - 舊存檔已通關嘅地區會保留。掛機打王有正常掉落同通關獎勵，試煉星數、連戰同無傷獎勵要親手打。
@@ -202,12 +208,12 @@
 
 | 挑戰首領 | 留意佢點出招 |
 | --- | --- |
-| [赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#dragon) | 先伏低儲力再飛撲，閃開落點，再避散射龍息 |
-| [霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#wolf) | 繞側撲咬，打橫走出冰爪路徑，十字斬就斜走 |
-| [冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#serpent) | 行入青色「生」字陣，等海嘯過去 |
-| [浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#phoenix) | 直接點熄每一粒鳳卵，留意佢展翅射火羽 |
-| [九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#fox) | 三個分身之中，只點腳下寫住金色「真」字嗰個 |
-| [滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.2.2#emperor) | 天劍會追住你，等防技掣亮金光，撳護體、魔法盾或者治癒術擋劍 |
+| [赤焰龍王](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#dragon) | 先伏低儲力再飛撲，閃開落點，再避散射龍息 |
+| [霜牙狼神](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#wolf) | 繞側撲咬，打橫走出冰爪路徑，十字斬就斜走 |
+| [冥海骨蛟](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#serpent) | 行入青色「生」字陣，等海嘯過去 |
+| [浴火朱雀](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#phoenix) | 直接點熄每一粒鳳卵，留意佢展翅射火羽 |
+| [九尾狐后](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#fox) | 三個分身之中，只點腳下寫住金色「真」字嗰個 |
+| [滅世天帝](https://heymian-dotcom.github.io/crimson-moon-blade-9999/?v=24.3.0#emperor) | 天劍會追住你，等防技掣亮金光，撳護體、魔法盾或者治癒術擋劍 |
 
 試煉、修羅、煉獄各有過關、無傷、速勝三粒星，可以分開幾次攞，合共 54 星。首勝開通「六王連戰」，每勝一場即袋裝備。下一場之前可以補命、加碼，或者即刻開匣收手。輸咗只會失去未開嘅連戰寶匣。
 

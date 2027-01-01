@@ -110,11 +110,16 @@ const HeroArchive=(()=>{
   }
   function gear(g){
    return record(g)&&int(g.slot,5)&&int(g.set,setCount-1)&&int(g.grade,5)&&int(g.job??0,2)&&int(g.mod,5)&&int(g.power)&&int(g.rank)&&(g.sigil===undefined||int(g.sigil,5))&&
-    (g.lock===undefined||typeof g.lock==='boolean')
+    (g.lock===undefined||typeof g.lock==='boolean')&&(g.kept===undefined||typeof g.kept==='boolean'&&g.grade>=4)
   }
   function kit(v,job){
    need(record(v)&&list(v.equipped,6,g=>g===null||gear(g))&&list(v.forge,6,int)&&list(v.practice,5,int))
    need(Array.isArray(v.bag)&&v.bag.every(gear)&&mapOf(v.library,gear))
+   if(v.vaultGear!==undefined){
+    need(Array.isArray(v.vaultGear)&&v.vaultGear.every(g=>gear(g)&&g.grade>=4&&g.job===job&&int(g.uid)&&g.uid>0))
+    const ids=new Set([...v.equipped,...v.bag,...Object.values(v.library)].map(g=>g?.uid))
+    for(const g of v.vaultGear){need(!ids.has(g.uid));ids.add(g.uid)}
+   }
    if(v.recycled!==undefined){
     const r=v.recycled
     need(record(r)&&r.job===job&&int(r.time)&&int(r.gold)&&Array.isArray(r.items)&&r.items.every(gear))
@@ -143,7 +148,11 @@ const HeroArchive=(()=>{
      int(q.count)&&int(q.sub,128)&&list(q.bless,3,int)&&int(q.wins)&&Array.isArray(q.found))
    }
    if(s.studies)need(mapOf(s.studies,p=>list(p,5,int)))
-   if(s.growth)need(mapOf(s.growth,p=>list(p.soul,6,int)))
+   if(s.growth)need(mapOf(s.growth,p=>list(p.soul,6,int)&&
+    ['bladeKills','divine','supreme','idleDivine','idleSupreme','idleDry'].every(k=>p[k]===undefined||int(p[k]))&&
+    (p.temper===undefined||int(p.temper,TemperKills.length))&&(p.idleStreak===undefined||int(p.idleStreak,4))&&
+    (p.huntSlot===undefined||p.huntSlot===-1||int(p.huntSlot,5))&&
+    (p.found===undefined||Array.isArray(p.found)&&p.found.length<=12&&p.found.every(v=>int(v.uid)&&typeof v.idle==='boolean'))))
    if(s.autoGrow)need(['reserve','spent','jade','forged','trained'].every(k=>int(s.autoGrow[k]))&&
     ['forge','study'].every(k=>typeof s.autoGrow[k]==='boolean'))
    if(s.codex)need(list(s.codex,3,c=>mapOf(c,v=>int(v.power)&&int(v.grade,5)&&int(v.rank))))

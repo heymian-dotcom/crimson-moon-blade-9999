@@ -17,7 +17,7 @@ const DivineFX=(()=>{
   for(const dir of [-1,1]){
    c.save();c.translate(x,y+size*(.02+.025*beat));c.rotate(dir*(.105*beat+(run?.17:.12)))
    c.drawImage(img,dir<0?0:img.width/2,0,img.width/2,img.height,dir<0?-w:0,-h*.65,w,h)
-   if(v.level>=4){
+   if(v.level>=4&&!p.busy){
     c.globalCompositeOperation='lighter'
     for(let i=0;i<v.level-2;i++){
      const f=(t*.56+i*.29)%1,dx=dir*w*(.68+.27*Math.sin(i*3))
@@ -37,9 +37,9 @@ const DivineFX=(()=>{
   if(plate){
    const r=(.57+plate.level*.073)*u
    c.save();c.translate(0,-.88*u)
-   p.light(0,0,r*1.15,plate.tint)
+   if(!p.busy)p.light(0,0,r*1.15,plate.tint)
    c.rotate(t*.39)
-   const sides=4+plate.a%3
+   const sides=p.busy?4:4+plate.a%3
    for(let j=0;j<sides;j++){
     c.rotate(tau/sides);c.beginPath()
     c.moveTo(-r*.28,-r*.91);c.lineTo(0,-r*1.12);c.lineTo(r*.28,-r*.91)
@@ -48,13 +48,13 @@ const DivineFX=(()=>{
    }
    c.restore()
   }
-  if(power>=4){
+  if(power>=4&&!p.busy){
    c.save();c.globalAlpha*=.75
    p.seal(0,0,u*(.62+power*.088),.37,t*.44,tone,5+d.active.a,power>=6?2:1)
    c.restore()
   }
   if(amulet){
-   const count=amulet.level*2
+   const count=p.busy?Math.min(3,amulet.level):amulet.level*2
    for(let j=0;j<count;j++){
     const a=t*1.45+j*2.4,phase=(j*.347+.68*t)%1
     p.flare(Math.cos(a)*u*(.81+.43*phase),-u*(.35*Math.sin(a)+1.94*phase),u*.044*Math.sin(phase*Math.PI),amulet.tint)
@@ -64,7 +64,7 @@ const DivineFX=(()=>{
    const h=-u*(1.61+g.form*.02+Math.cos(t*2)*.04)
    c.lineWidth=u*.027
    p.ellipse(0,h,u*.32,u*.082,'',helm.tint+'cd',u*.026)
-   for(let i=-1;i<=1;i++)p.flare(i*u*.23,h-u*.048*(1-Math.abs(i)),u*(.02+.009*helm.level),helm.art.shine)
+   if(!p.busy)for(let i=-1;i<=1;i++)p.flare(i*u*.23,h-u*.048*(1-Math.abs(i)),u*(.02+.009*helm.level),helm.art.shine)
   }
   if(d.surge>g.clock&&wings){
    for(let j=1;j<=4;j++)p.flare(-g.face*(.2+j*.36)*u,-u*(.29+.25*Math.cos(t*17+j)),u*.095,wings.tint)
@@ -76,8 +76,8 @@ const DivineFX=(()=>{
   if(!d?.active)return
   const [blade,,,band]=d.pieces
   c.save();c.translate(x,y)
-  if(band){
-   for(let j=0;j<1+Math.floor(band.level/2);j++){
+  if(band&&(!p.busy||!p.dense)){
+   for(let j=0;j<(p.busy?1:1+Math.floor(band.level/2));j++){
     const a=t*2.75+j*tau/(1+Math.floor(band.level/2)),px=u*1.02*Math.cos(a),py=u*(.37*Math.sin(a)-.41)
     p.light(px,py,.21*u,band.tint)
     p.flare(px,py,.086*u,band.art.shine)
@@ -99,7 +99,7 @@ const DivineFX=(()=>{
    p.img(gearImg(blade.o),dir*.305*size,-dir*.305*size,size,false,1,true)
    c.globalCompositeOperation='lighter'
    p.flare(dir*r,-dir*r,u*.106,blade.art.shine)
-   if(blade.level>=4)for(let j=0;j<blade.level;j++){
+   if(blade.level>=4)for(let j=0;j<(p.busy?2:blade.level);j++){
     const z=(t*1.05+j*.31)%1
     p.flare(dir*(r*z+u*.1*Math.cos(z*14+j)),-dir*r*z,u*.045,blade.tint)
    }

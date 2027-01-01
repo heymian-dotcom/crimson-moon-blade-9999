@@ -44,7 +44,7 @@ const tier=(n,d,h)=>1+(n%6)*8+Math.floor(n/6)*2+(d?5:0)+(h?30:0)
 function bossKit(s,resolve=gearState(s).resolve){
  let power=0,base=0,slots=0,weakest=0,low=Infinity
  s.equipped.forEach((item,i)=>{
-  const strength=item?item.power+Math.min(s.forge[i]*18,Math.floor(item.power*.35)):0
+  const strength=item?item.power+(i===0?bladeGain(initGrowth(s),item):0)+Math.min(s.forge[i]*18,Math.floor(item.power*.35)):0
   if(strength<low){low=strength;weakest=i}
   if(strength>0)slots++
   base+=item?.power||0
@@ -89,7 +89,7 @@ function upgradeSave(s){
  for(const kit of [s,...Object.values(s.loadouts||{})]){
   if(!kit)continue
   const known=new Map()
-  for(const g of [...kit.equipped,...Object.values(kit.library),...kit.bag]){
+  for(const g of [...kit.equipped,...Object.values(kit.library),...kit.bag,...(kit.vaultGear||[])]){
    if(!g)continue
    const signature=[g.job,g.set,g.slot,g.power,g.rank,g.grade,g.mod,g.sigil].join('/')
    if(!g.uid&&known.has(signature))g.uid=known.get(signature)
@@ -102,25 +102,61 @@ function upgradeSave(s){
 }
 const sameEquipment=(a,b)=>!!a&&!!b&&(a.uid&&b.uid?a.uid===b.uid:['set','slot','power','rank','grade','mod','sigil'].every(k=>a[k]===b[k]))
 // An item leaves the save only by being sold for gold, and a locked item never does.
-const owns=(s,g)=>[...s.equipped,...s.bag,...Object.values(s.library)].some(v=>sameEquipment(v,g))
+const inWardrobe=(s,g)=>sameEquipment(s.equipped[g.slot],g)||sameEquipment(s.library[itemId(g)],g)
+const owns=(s,g)=>inWardrobe(s,g)||s.bag.some(v=>sameEquipment(v,g))||
+ !!(g.grade>=4&&s.vaultGear?.some(v=>sameEquipment(v,g)))
+// A library item can also be in a bag or worn. It represents one physical
+// item. The codex and the loot receipt never grant an item back.
+function divineStock(s){
+ const byId=new Map()
+ for(const g of [...s.equipped,...Object.values(s.library),...s.bag,...(s.vaultGear||[])])
+  if(g?.grade>=4&&!byId.has(g.uid))byId.set(g.uid,g)
+ return [...byId.values()].sort((a,b)=>b.uid-a.uid)
+}
+// A legacy save has a 1.5 MB import envelope, including at peak siege.
+// Leave room for thousands of live units, quest history and all three jobs.
+// Stop automation with the current loot intact before it can exhaust that
+// space. The player can always keep fighting, wear, lock or recover an item.
+const spareReserve=5200
+function storedSpares(s){
+ let n=0
+ for(const k of [s,...Object.values(s.loadouts||{})])if(k)n+=(k.vaultGear?.length||0)+Math.max(0,k.bag.length-40)
+ return n
+}
+function receipt(p,g,idle){
+ const id=g.grade===5?'supreme':'divine'
+ p[id]=(p[id]||0)+1
+ if(idle){
+  const key=g.grade===5?'idleSupreme':'idleDivine'
+  p[key]=(p[key]||0)+1
+ }
+ const recent=p.found??=[]
+ recent.unshift({uid:g.uid,idle:!!idle})
+ if(recent.length>12)recent.pop()
+}
 const cheaper=(a,b)=>a.grade-b.grade||(a.sigil!=null)-(b.sigil!=null)||a.power-b.power
 // Loot. The bag holds 40: above that the lowest grade is sold first, on a tie a piece
 // without an art, then the weakest. Two at most, so a bag above 40 shrinks slowly.
 // Every open-PK drop carries an art, so arts cannot be exempt: the save would never stop growing.
+// Keep follows the item, including when a later manual PK prize displaces
+// a piece originally earned offline. Other full-bag sales retain their price.
 function stash(s,g,protectArts=false){
- if(s.bag.some(v=>sameEquipment(v,g))){s.gold+=g.power;return}
+ if(s.bag.some(v=>sameEquipment(v,g))){if(!g.kept)s.gold+=g.power;return}
  s.bag.unshift(g)
  for(let n=0;n<2&&s.bag.length>40;n++){
   const spare=s.bag.filter(v=>!v.lock&&(!protectArts||v.sigil==null))
   if(!spare.length)return
   const worst=spare.reduce((a,b)=>cheaper(b,a)<=0?b:a)
-  s.bag.splice(s.bag.indexOf(worst),1);s.gold+=worst.power
+  s.bag.splice(s.bag.indexOf(worst),1)
+  if(worst.kept&&worst.grade>=4){
+   if(!inWardrobe(s,worst))(s.vaultGear??=[]).push(worst)
+  }else s.gold+=worst.power
  }
 }
 // Replaced by the game itself: a locked piece or an art goes to the bag as loot, the rest become gold.
 function letGo(s,g,protectArts=false){
  if(!g||owns(s,g))return
- if(g.lock||g.sigil!=null)stash(s,g,protectArts);else s.gold+=g.power
+ if(g.lock||g.sigil!=null||g.kept&&g.grade>=4)stash(s,g,protectArts);else s.gold+=g.power
 }
 // Replaced by the player: the old piece always goes back to the bag, even a full one.
 function swapIn(s,g){
@@ -128,6 +164,8 @@ function swapIn(s,g){
  if(sameEquipment(g,old))return
  const i=s.bag.findIndex(v=>sameEquipment(v,g))
  if(i>=0)s.bag.splice(i,1)
+ const at=s.vaultGear?.findIndex(v=>sameEquipment(v,g))??-1
+ if(at>=0){s.vaultGear.splice(at,1);g.kept=true}
  s.equipped[g.slot]=g
  if(old&&!owns(s,old))s.bag.unshift(old)
 }
@@ -507,6 +545,17 @@ class BattleClock{
    at.x=o.x;at.y=o.y
   }
   keep(game.hero);keep(game.beast)
+  const R=game.roads
+  if(R?.visible){
+   // Interpolate the people who share the player's camera. Never put the
+   // previous display positions or paths in the save.
+   const h=game.hero,near=v=>!v.dead&&Math.abs(v.x-h.x)<15&&Math.abs(v.y-h.y)<15
+   for(const v of R.civilians)if(near(v))keep(v)
+   for(const v of R.army)if(near(v))keep(v)
+   for(const v of R.friends)if(near(v))keep(v)
+   for(const v of R.shots)keep(v)
+   for(const v of R.fx)if(v.kind==='body')keep(v)
+  }
   for(const m of game.mobs)keep(m)
   for(const v of game.social.list)keep(v)
   if(game.social.street)for(const v of game.social.street.visiblePatrol)keep(v)
@@ -581,6 +630,24 @@ class Adventure{
  get sweepWild(){return canSweep(this.kit,this.wildRule)}
  get waitingBoss(){return this.type===8&&!this.q.done&&!this.sweepBoss}
  get idleMode(){return this.auto===2&&this.waitForGear?1:this.auto}
+ get vaultFull(){return storedSpares(this.s)>=spareReserve}
+ pauseIfFull(){
+  if(!this.vaultFull)return false
+  if(this.auto){
+   this.cancel()
+   this.emit('message','保管空間已滿 · 已停掛機，請去神裝寶庫整理散件')
+  }
+  return true
+ }
+ checkpoint(){
+  // The worker, the main thread fallback and the live hero have exactly
+  // one owner of unclaimed loot. The city scene has its own drop ledger.
+  const s=this.s
+  if(this.roads)s.roads=this.roads.save()
+  s.pendingDrops=s.roads?.state?[]:this.pickups.map(o=>({...o}))
+  s.pos=this.social.war?.returnPos||this.social.duel?.returnPos||{seed:this.land.seed,x:this.hero.x,y:this.hero.y}
+  return s
+ }
  farmTarget(m){return m.legend==null&&!m.dead&&(m.overlord?!!this.contest?.canAuto:!m.boss||(m.wild?this.sweepWild:this.sweepBoss))}
  open(n,d=false,h=false){
  if(n<0||n>=36)return false
@@ -686,6 +753,7 @@ class Adventure{
  s.equipped.forEach(g=>{if(g){power+=g.power;mods[g.mod]++;sets[g.set]++}})
  let forge=s.forge.reduce((a,b)=>a+b,0),level=Math.min(180,s.level)
  this.growth=initGrowth(s)
+ power+=bladeGain(this.growth,s.equipped[0])
  let gear=gearState(s)
  this.kit=bossKit(s,gear.resolve)
  this.stars=gear.stars;this.starCount=gear.total;this.resolve=gear.resolve;this.form=gear.form;this.currentJob=s.job
@@ -695,7 +763,7 @@ class Adventure{
  let mix=1+(power+gear.total*1.5)/650+Math.sqrt(forge)*.038+Math.sqrt(level-1)*.085+Math.min(s.legacy,9)*.01
  let bonus=Math.max(...sets),extra=this.traits=wornTraits(sets)
  this.power=power;this.mods=mods;this.setBonus=bonus
- this.atk=mix*(1+extra.atk)*(1+Math.sqrt(this.growth.turns)*.009)*(1+this.q.bless[0]*.18+mods[5]*.04+(bonus>=4?.1:0))
+ this.atk=mix*(s.equipped[0]?1+(this.growth.temper||0)*.025:1)*(1+extra.atk)*(1+Math.sqrt(this.growth.turns)*.009)*(1+this.q.bless[0]*.18+mods[5]*.04+(bonus>=4?.1:0))
  this.max=Math.round([12500,9650,10500][s.job]*mix*(1+extra.hp)*(1+.08*mods[2]+(bonus>=2?.1:0)))
  this.speed=3.55*(1+extra.move+this.q.bless[2]*.2+mods[0]*.05)
  this.vamp=(.004+extra.drain+this.q.bless[1]*.03+mods[1]*.004)*(this.expedition ? .25 : 1)
@@ -890,6 +958,7 @@ class Adventure{
  s.job=id
  let kit=s.loadouts[id]
  if(!kit)kit={equipped:Array(6).fill(null),library:{},bag:[],forge:Array(6).fill(0),practice:[0,0,0,0,0],autoSkills:[true,true,true,true,false],wear:true,jobKills:0,pity:0,first:true}
+ delete s.vaultGear
  delete s.recycled // New jobs and older saves may have no undo record.
  Object.assign(s,kit)
  delete s.loadouts[id];growthPlan(s);this.growWait=0
@@ -897,6 +966,17 @@ class Adventure{
  if(!this.roads?.active){this.guard=0;this.strike=0;this.rage=50;this.cds=[0,0,0,0,0]}
  this.cancelNav();this.rerate()
  this.emit('profession',id)
+ }
+ trainBlade(){
+ if(this.s.equipped[0])this.growth.bladeKills=Math.min(TemperKills.at(-1),(this.growth.bladeKills||0)+1)
+ }
+ temper(){
+ const offer=temperOffer(this.s)
+ if(!offer.ready)return false
+ this.s.gold-=offer.cost;this.s.jade-=offer.jade
+ this.growth.temper=offer.n+1
+ this.rerate()
+ return true
  }
  resetClass(){
  this.walls=[];this.beast=null;this.castId=0;this.petCd=1.25
@@ -1107,6 +1187,7 @@ class Adventure{
  manualSkill(i,at=null){
  this.manualAttack()
  this.skill(i,at,true)
+ this.roads?.limitHealing()
  }
  edge(target){
  const counter=this.counterUntil>=this.clock
@@ -1147,6 +1228,11 @@ class Adventure{
  if(i!==0||m)this.train(i)
  let mult=this.factor(i),stage=this.artLevel(i)
  if(i===2||i===3)mult*=this.divine.skillBonus
+ const field=manual&&this.roads?.openField,streak=field?this.roads.d.chain:0
+ if(field&&!this.roads.d.red){
+  if(!i&&streak>=50)this.cds[0]*=.75
+  if(i&&streak>=300)this.cds[i]*=.72
+ }
  if(manual&&this.roads?.d.red){
   this.roads.swing(i,mult,at?aimAngle(h,at):null)
   if(m?.world===true)m=null
@@ -1160,6 +1246,18 @@ class Adventure{
  let from=this.departure=point(h.x,h.y)
  let dx=this.joy.x||(!this.joy.y?this.face:0),dy=this.joy.y
  let length=[13,17,12][j]
+ // An untargeted follow-up in a held field combo should not shove its
+ // owner across the town entrance after the last monster falls. Steering,
+ // ordinary traversal, a standalone dash and a wanted pursuit stay free.
+ if(manual&&this.press&&!at&&!this.joy.x&&!this.joy.y&&dx<0&&h.x>=0&&h.x<.24*length&&
+    this.roads?.enabled&&!this.roads.active&&!this.s.raid&&!this.expedition&&!this.contest){
+  const foe=m||this.chasing||this.nearest(this.mobs,h,v=>!v.dead&&v.x>=0&&!v.player&&!v.structure)
+  if(foe&&!foe.dead&&foe.x>=0){
+   const dist=Math.hypot(foe.x-h.x,foe.y-h.y)
+   dx=(foe.x-h.x)/(dist||1);dy=(foe.y-h.y)/(dist||1)
+   length=Math.min(length,Math.floor(dist/.24))
+  }
+ }
  let vaulted=false
  for(let k=0;k<length;k++){
  if(!this.move(h,dx,dy,.24)&&manual&&!vaulted&&this.roads?.vault(dx,dy)){
@@ -1240,6 +1338,14 @@ class Adventure{
  for(let e of list){e.poison=8;e.dot=.5}
  this.emit('poison',center)
  }
+ if(!i&&streak>=100&&list.length){
+  // Extend the actual hit list once. The shockwave cannot go through
+  // a blocked tile or schedule a second drop from the same victim.
+  const center=j&&m?m:h
+  const radius=(j?1.35+stage*.1:2.38+stage*.12)+(streak>=3000?2.8:1)
+  for(const e of around(center,radius))if(!e.player&&!e.structure&&!e.world&&!list.includes(e))list.push(e)
+  if(streak>=3000)this.emit('fieldWave',{x:center.x,y:center.y,radius})
+ }
  if(list.length){
  const front=list.includes(m)?m:list[0]
  const duel=this.social.duel
@@ -1251,6 +1357,9 @@ class Adventure{
  const instant=!j&&i===0&&e===m&&!e.elite
  const execute=this.divine.empowered===0&&e.life<e.max*.4?1.45:1
  let d=Math.round(damage*this.atk*mult*edge*bonus*execute*(i===0&&m&&e!==m?.62:1))
+ if(field&&!e.player&&!e.structure&&!e.world){
+  d=Math.round(d*(streak>=500?1.48:1)*(i===3&&streak>=1000?1.4:1)*(this.roads.d.invincible?1.08:1))
+ }
  if(this.bonuses)d=Relics.strike(this,e,d,crit,i)
  if(ready&&i===0&&!e.elite&&!e.player&&!e.structure&&e===m&&(this.roads?.onFoot||this.s.level>=4*this.tier)){
   if(this.tier*3<this.s.level&&this.s.level>=40)d=Math.max(d,Math.ceil(e.life))
@@ -1275,7 +1384,7 @@ class Adventure{
    this.s.seenFinish=true
   }
  }
- this.hit(e,d,instant||crit||i>0||edge>1,instant)
+ this.hit(e,d,instant||crit||i>0||edge>1,instant,false,field)
  if(ready&&(i===3&&!j||link===0||!i&&edge===1.75)){
   this.impulse(e,this.sweepAngle??aimAngle(h,e),link===2?14:i===3||link===0?10:7,d,undefined,link===2?.7:.35)
   if(!j&&!i&&e===front&&!e.dead)this.move(h,e.x-h.x,e.y-h.y,.5)
@@ -1292,7 +1401,7 @@ class Adventure{
  this.emit('explode',p)
  for(let m of this.mobs.filter(e=>!e.dead&&dist(e,p)<r))this.hit(m,Math.round(d*this.atk),true)
  }
- hit(m,d,crit,instant=false,ally=false){
+ hit(m,d,crit,instant=false,ally=false,hand=false){
  if(m.world===true&&this.roads)return this.roads.hit(m,d,ally)
  if(m.dead)return
  encounter(this.s,m)
@@ -1349,11 +1458,14 @@ class Adventure{
  m.life=0;m.dead=m.elite?45:12+rnd()*6
  if(this.target===m)this.target=null
  if(!ally)this.divine.kill()
- this.kill(m)
+ this.kill(m,hand&&!ally)
  }
- kill(m){
+ kill(m,hand=false){
  let {s,q}=this
  encounter(s,m,true)
+ if(hand&&this.roads?.openField&&m.x>=0&&!m.player&&!m.world&&!m.structure&&!m.summon&&!m.ghost)this.roads.advanceStreak(18)
+ this.trainBlade()
+ if(this.auto)this.growth.idleDry=(this.growth.idleDry||0)+1
  s.k++;s.jobKills++;if(m.boss){s.boss++;if(this.bonuses&&!m.depth)Relics.victory(this,m.artifact)}
  if(this.social.clan>=0){
  if(m.boss||m.elite||s.k%15===0)this.social.data.marks[this.social.clan]+=m.boss?15:m.elite?2:1
@@ -1366,12 +1478,13 @@ class Adventure{
  }
  }
  let amount=m.wild?6:m.boss?4+rand(2):m.elite?2:1
- for(let j=0;j<amount;j++)this.drop(m,m.rare?2:m.ghost?1:m.elite)
+ for(let j=0;j<amount;j++)this.drop(m,m.rare?2:m.ghost?1:m.elite,true)
+ if(this.auto&&this.growth.idleDry>=idleGuarantee)this.huntPrize(m)
  if(this.realm)Realm.won(this,m)
  if(m.legend!=null)return
  if(m.wild){
  s.wild[m.id]=(s.wild[m.id]||0)+1;if(this.hunting)this.cancel()
- this.emit('message','越境首領伏誅 · 六件神裝！');return
+ this.emit('message','越境首領伏誅 · 六份戰利品！');return
  }
  if(m.quest&&q.sub){
  q.sub--
@@ -1383,10 +1496,36 @@ class Adventure{
  }
  }else if(!q.done&&(this.type===0||this.type===7&&m.elite===1||this.type===8&&m===this.leader))this.advance(1)
  }
- drop(m,rarity=0){
+ huntGrade(){
+  const p=this.growth
+  // This ledger advances only for genuine AFK kills. Opening a chest,
+  // earning a trophy or invoking the ordinary drop table cannot redeem it.
+  p.idleDry=0
+  if(p.idleStreak>=4){p.idleStreak=0;return 5}
+  p.idleStreak=(p.idleStreak||0)+1
+  return 4
+ }
+ huntPrize(m){
+  const s=this.s,p=this.growth
+  if(!this.auto||p.idleDry<idleGuarantee)return
+  // An independent equipment roll, with no additional coins, XP, spending
+  // or soul points. Its affix must not consume the field's combat RNG.
+  const next=rng(Math.imul(s.jobKills,2654435761)^this.land.seed^s.job)
+  const grade=this.huntGrade(),slot=p.huntSlot>=0&&p.huntSlot<6?p.huntSlot:Math.floor(next()*6)
+  const rank=this.tier+Math.floor(next()*4)+(s.raid?1:0)
+  const g={job:s.job,slot,set:Math.floor(s.n/6),rank,grade,mod:Math.floor(next()*6),
+   power:Math.round((rank*8+18+Math.floor(next()*12))*(.68+grade*.13))}
+  if(this.bonuses){
+   const roll=next()
+   g.affix={type:Math.floor(next()*24),rank:roll<.34?1:roll<.62?2:roll<.82?3:4}
+  }
+  this.pickups.push({...posePoint(m),age:0,g,gold:0,xp:0,jade:0,autoLoot:true,huntPrize:true,name:itemLabel(g)})
+ }
+ drop(m,rarity=0,fieldReward=false){
  let s=this.s
  let chance=rnd(),g=null
- const idle=!!this.auto;if(rarity||chance<(idle?.09:.14)||s.jobKills===1){
+ const idle=!!this.auto,p=this.growth
+ if(rarity||chance<(idle?.09:.14)||s.jobKills===1){
  let roll=rnd(),grade=idle?(roll<.003?4:roll<.06?3:roll<.29?2:roll<.64?1:0):(roll<.004?5:roll<.034?4:roll<.14?3:roll<.38?2:roll<.70?1:0)
  if(s.jobKills===1)grade=4;else if(rarity===2)grade=Math.max(rnd()<(idle?.03:.30)?4:3,grade)
  else if(rarity===1)grade=Math.max(rnd()<(idle?.008:.10)?4:2,grade)
@@ -1395,24 +1534,34 @@ class Adventure{
  if(grade>=4)s.pity=0
  let set=Math.floor(s.n/6),slot=rand(6)
  if(rarity===2){let unowned=[0,1,2,3,4,5].filter(i=>!s.library[set*6+i]);if(unowned.length)slot=choose(unowned)}
- if(s.jobKills===1&&!s.equipped[4])slot=4
+ if(idle&&grade>=4){
+  if(fieldReward)grade=this.huntGrade()
+  if(p.huntSlot>=0&&p.huntSlot<6)slot=p.huntSlot
+ }
+ if(s.jobKills===1&&!s.equipped[4]&&!(idle&&p.huntSlot>=0&&p.huntSlot<6))slot=4
  let rank=this.tier+rand(4)+(this.s.raid?1:0)
  g={job:s.job,grade,slot,set,rank,mod:rand(6),power:Math.round((rank*8+18+rand(12))*(.68+grade*.13))}
  }
- this.pickups.push({x:m.x+rnd()*.7-.35,y:m.y+rnd()*.7-.35,age:0,g,gold:(rarity+1)*(14+this.tier*2+rand(22)),xp:(rarity+1)*(10+this.tier),jade:rarity*3+(rnd()<.18?1:0),name:g?itemLabel(g):'金幣'})
+ this.pickups.push({x:m.x+rnd()*.7-.35,y:m.y+rnd()*.7-.35,age:0,g,...(g?{autoLoot:idle}:{}),gold:(rarity+1)*(14+this.tier*2+rand(22)),xp:(rarity+1)*(10+this.tier),jade:rarity*3+(rnd()<.18?1:0),name:g?itemLabel(g):'金幣'})
  }
  collect(o){
  if(o.claimed||o.event&&this.roads&&!this.roads.collect(o))return
+ o.claimed=true
  let s=this.s,g=o.g
  s.gold+=o.gold;s.jade+=o.jade;s.xp+=o.xp*this.xpRate
  this.gainLevels()
  if(!g)return
- if(this.bonuses&&!g.affix&&g.grade>=3&&!g.uid)Relics.roll(s,g,!!this.auto)
+ const idle=o.autoLoot??!!this.auto
+ if(this.bonuses&&!g.affix&&g.grade>=3&&!g.uid)Relics.roll(s,g,idle)
  identify(s,g)
  rememberGear(s,g)
+ if(g.grade>=4){
+  if(idle||o.event||o.trophy)g.kept=true
+  receipt(this.growth,g,idle)
+ }
  s.drops++;let id=itemId(g),old=s.equipped[g.slot]
  let soul=this.growth.soul,prev=this.stars[g.slot],before=this.resolve
- soul[g.slot]+=[1,1,2,4,9,20][g.grade]
+ if(!o.huntPrize)soul[g.slot]+=[1,1,2,4,9,20][g.grade]
  const next=soulRank(soul[g.slot]),up=next>prev
  const previous=s.library[id]
  const better=!previous||previous.power<g.power,wear=s.wear&&(!old||old.power<g.power)
@@ -1425,13 +1574,14 @@ class Adventure{
  this.rerate();this.emit('loot',{g,wear:true,increase:this.resolve-before})
  }else{
  this.rerate()
- if(!s.wear||o.pk||o.trophy||g.grade===5||g.sigil!=null)stash(s,g,hadRoom)
+ if(!s.wear||o.pk||o.trophy||g.kept||g.grade===5||g.sigil!=null)stash(s,g,hadRoom)
  else{s.gold+=g.power;s.jade+=g.grade>=3?2:0
   if(s.journey)s.journey.dust+=[1,1,2,4,9,20][g.grade]
  }
- if(g.grade>=4)this.emit('loot',{g,wear:false,stored:!s.wear||o.pk||o.trophy})
+ if(g.grade>=4)this.emit('loot',{g,wear:false,stored:owns(s,g)})
  }
  if(up)this.emit('star',{slot:g.slot,n:next})
+ if(this.auto&&g.grade>=4)this.pauseIfFull()
  }
  advance(num){
  let q=this.q;if(this.wait||q.done)return
@@ -1513,14 +1663,22 @@ class Adventure{
  for(let j=0;j<2;j++){let m=this.spawn({...a});m.id=21;m.name='守寶妖狐';m.alert=10;m.summon=true;m.ghost=true}
  this.emit('message','假寶箱 · 小心守寶妖狐！')
  }else{
- this.drop(a,2);if(this.s.raid&&this.region===4)this.drop(a,2);this.emit('message','發現秘寶 · 必出神裝')
+ // A real chest can contribute to the same streak as combat. Never
+ // label a legendary item as a divine or consume a roll for the notice.
+ this.drop(a,2,true)
+ let grade=this.pickups.at(-1).g.grade
+ if(this.s.raid&&this.region===4){
+  this.drop(a,2,true)
+  grade=Math.max(grade,this.pickups.at(-1).g.grade)
+ }
+ this.emit('message','發現秘寶 · 獲得'+Qual[grade]+'裝備')
  }
  continue
  }
  if(q.sub||this.wait)continue
  if(this.type===4&&dist(this.escort,a)>2.1)continue
  this.nodes.splice(i,1)
- if(this.type===2){this.drop(a,1);this.advance(1)}
+ if(this.type===2){this.drop(a,1,true);this.advance(1)}
  if(this.type===4){this.wave(a,4);this.emit('message','鏢隊遇襲 · 清除伏兵')}
  if(this.type===1||this.type===3||this.type===5||this.type===6){
  let number=this.type===1?8:this.type===5?7:this.type===3?3:4
@@ -1938,6 +2096,11 @@ class Adventure{
  if(!this.rest&&!this.roads?.active&&!this.social.duel&&!this.social.street?.battle)this.hp=Math.min(this.max,this.hp+dt*this.max*(this.expedition ? .009 : .06))
  for(let i=this.pickups.length-1;i>=0;i--){
  let o=this.pickups[i];o.age+=dt
+ if(o.autoLoot&&!o.event&&o.g?.grade>=4&&o.age>.82){
+  // A rare earned on auto remains reserved if the player takes over.
+  // Physical street trophies and artifacts always require proximity.
+  this.collect(o);this.pickups.splice(i,1);continue
+ }
  if(o.event||this.roads?.active||this.roads?.d.walked&&!this.auto){
   if(o.g&&o.g.job!=null&&o.g.job!==s.job)continue
   if(o.age>.35&&dist(h,o)<(o.artifact?3.8:1.45)){this.collect(o);this.pickups.splice(i,1)}
@@ -1985,6 +2148,7 @@ class Adventure{
  this.roads?.tick(dt)
  if(contest&&contest===this.contest)contest.tick(enemyDt,prev,dt)
  else if(this.lordWatch)tickLords(this,dt)
+ this.roads?.limitHealing()
  }
 }
 // Historical boss ledgers overlap for chapter gates. Only import counts

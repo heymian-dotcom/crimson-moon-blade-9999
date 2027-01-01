@@ -1,0 +1,287 @@
+'use strict'
+const test=require('node:test'),assert=require('node:assert/strict')
+const {open,character}=require('../../docs/review-v24-final/evidence/browser/web.cjs')
+const {load,hero}=require('../../docs/review-v24-final/evidence/lib.cjs')
+
+const opts={level:790,n:35,job:0,rank:64,power:810,grade:5,seed:790}
+function veteran(away=false,job=0){
+ const s=character({...opts,job},(s,E,g)=>{
+  s.build='24.2.2';s.hasSeenForms=true;s.company.visited=true;s.gold=10000;s.jade=700
+  s.mode=2;s.wear=true
+  g.growth.huntSlot=0
+  if(away){
+   s.bag=Array.from({length:40},(_,i)=>E.identify(s,{slot:i%6,set:1,grade:3,rank:25,power:200+i,mod:1,job,lock:true}))
+  }
+ })
+ if(away)s.away={mode:2,time:Date.now()-950000}
+ return s
+}
+async function session(t,extra={}){
+ const run=await open({size:'i15',dsf:3,save:veteran(),...extra})
+ t.after(async()=>{
+  const faults=await run.page.evaluate(()=>Rescue.log)
+  await run.close()
+  assert.deepEqual(faults,[])
+  assert.deepEqual(run.errors,[])
+  assert.deepEqual(run.missing,[])
+ })
+ return run.page
+}
+const click=(p,op,scope='#panel')=>p.locator(scope+' [data-op="'+op+'"]:visible').first().tap({timeout:7000})
+const tab=(p,i)=>click(p,'hall:'+i,'#hallRail')
+test('the single entry switches all six tabs in the same touch viewport and the squad controls affect real teammates',async t=>{
+ const p=await session(t)
+ const initial=await p.evaluate(()=>{
+  if(menu)close();G.cancel()
+  window.sameWorld=G
+  return [G.hero.x,G.hero.y,S.n,S.k]
+ })
+ assert.equal(await p.locator('#shortcuts button:visible').count(),0)
+ await p.locator('#settings').tap()
+ for(const [width,height] of [[393,659],[844,390],[320,568]]){
+  await p.setViewportSize({width,height})
+  for(const i of [0,1,2,3,4,5]){
+   await tab(p,i)
+   const v=await p.evaluate(()=>{
+    const rail=$('hallRail'),panel=$('panel'),active=rail.querySelector('[aria-current=page]')
+    const r=rail.getBoundingClientRect(),a=panel.getBoundingClientRect()
+    return [active?.textContent,Math.ceil(r.bottom)<=innerHeight+1,(innerWidth>innerHeight?a.right<=r.left+1:a.bottom<=r.top+1)&&
+     r.left>=-1&&r.right<=innerWidth+1&&a.left>=-1&&a.right<=innerWidth+1,
+     panel.scrollWidth<=panel.clientWidth+1,rail.scrollWidth<=rail.clientWidth+1,
+     [...rail.children].every(b=>b.offsetHeight>=44&&b.offsetWidth>=44)]
+   })
+   assert.deepEqual(v,[['總覽','裝備','掛機','隊伍','世界','設定'][i],true,true,true,true,true],width+'x'+height+' · '+i)
+  }
+ }
+ await tab(p,3)
+ await click(p,'hFill')
+ const ids=await p.evaluate(()=>G.social.data.team)
+ assert.equal(ids.length,4)
+ await click(p,'hOrder:1')
+ await click(p,'member:'+ids[1])
+ assert.deepEqual(await p.evaluate(()=>[G.social.data.team.length,G.social.data.order]),[3,1])
+ await click(p,'member:'+ids[1])
+ assert.equal(await p.evaluate(()=>G.social.list.filter(v=>v.side===1).length),4)
+ await tab(p,1)
+ await click(p,'bag')
+ await tab(p,2)
+ await click(p,'focusLoot:3')
+ await click(p,'huntMode:1')
+ assert.deepEqual(await p.evaluate(()=>[G===sameWorld,G.growth.huntSlot,S.mode,G.hero.x,G.hero.y,S.n,S.k]),[true,3,1,...initial])
+ await click(p,'close')
+ assert.equal(await p.evaluate(()=>!menu&&$('shade').hidden),true)
+})
+test('forging and tempering from the dashboard increase combat strength and keep an exact 24.2.2 backup',async t=>{
+ const source=load({commit:'9401145',seed:790})
+ const {s}=hero(source,opts)
+ const save=JSON.stringify({...s,gold:40000,jade:400,build:'24.2.2',muted:true,hasSeenForms:true})
+ const p=await session(t,{save})
+ assert.equal(await p.evaluate(()=>localStorage.getItem(key+'-up-24.2.2')),save)
+ const base=await p.evaluate(()=>{
+  if(menu)close()
+  G.cancel()
+  return {rating:G.rating,forge:S.forge[0],gold:S.gold,blade:S.equipped[0].uid}
+ })
+ await p.locator('#settings').tap()
+ await click(p,'bladeForge')
+ assert(await p.evaluate(a=>G.rating>a.rating&&S.forge[0]===a.forge+1&&S.gold<a.gold&&S.equipped[0].uid===a.blade,base))
+ assert(await p.locator('[data-op=hone]').isDisabled())
+ await tab(p,2);await click(p,'focusLoot:0');await click(p,'huntMode:2');await click(p,'hallRun')
+ await p.waitForFunction(()=>G.auto===2&&!menu)
+ // Acceleration advances the live combat engine without awarding any drops directly.
+ const report=await p.evaluate(()=>{
+  for(let i=0;i<36000&&(G.growth.idleDivine||0)<2;i++)G.update(.05)
+  return [G.growth.bladeKills,G.growth.idleDivine,G.atk,G.kit.power]
+ })
+ assert(report[0]>=30&&report[1]>=2,JSON.stringify(report))
+ await p.locator('#auto').tap()
+ await p.locator('#settings').tap()
+ await click(p,'hone')
+ assert(await p.evaluate(([,,atk,power])=>G.atk>atk&&G.kit.power>power&&G.growth.temper===1,report))
+ await click(p,'close')
+ await p.reload()
+ await p.waitForFunction(()=>typeof ready!=='undefined'&&ready)
+ assert.deepEqual(await p.evaluate(()=>[G.growth.temper,S.forge[0],G.growth.huntSlot,S.equipped[0].uid]),[1,base.forge+1,0,base.blade])
+})
+for(const fallback of [false,true])test((fallback?'main-thread fallback':'idle worker')+' credits targeted physical items once with a full locked bag, including recovery after a reload',async t=>{
+ const job=fallback?2:1,save=veteran(true,job)
+ const p=await session(t,{save,record:p=>p.addInitScript(fallback=>{
+  const Native=Worker
+  window.createdWorker=false
+  window.Worker=class extends Native{
+   constructor(...args){
+    window.createdWorker=true
+    if(fallback)throw Error('Worker unavailable')
+    super(...args)
+   }
+  }
+  let s=790
+  Math.random=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/2**32)
+ },fallback)})
+ assert.equal(await p.evaluate(()=>menu),'away')
+ await click(p,'settle')
+ await p.waitForFunction(()=>menu==='reward',null,{timeout:60000})
+ const a=await p.evaluate(async()=>{
+  const p=G.growth,items=divineStock(S),ids=items.map(v=>v.uid),backup=await HeroArchive.pack(snapshot())
+  const s=HeroArchive.validate(await HeroArchive.unpack(backup))
+  const copy=new Adventure(s)
+  return {worker:window.createdWorker,k:S.k,idle:(p.idleDivine||0)+(p.idleSupreme||0),bag:S.bag.filter(v=>v.lock).length,ids,
+   right:items.every(v=>v.job===S.job&&(v.uid<=6||v.slot===0)),same:JSON.stringify(items)===JSON.stringify(divineStock(copy.s))}
+ })
+ assert(a.worker&&a.k>=save.k+150&&a.idle>=1&&a.right&&a.same,JSON.stringify(a))
+ assert.equal(a.ids.length,6+a.idle)
+ assert.equal(a.bag,40)
+ assert.match(await p.locator('#panel').innerText(),/神裝 \+\d+.*至尊 \+\d+/)
+ await click(p,'stock')
+ const uid=a.ids[0]
+ await click(p,'hPick:'+uid);await click(p,'hLock:'+uid)
+ assert(await p.evaluate(id=>divineStock(S).some(v=>v.uid===id&&v.lock),uid))
+ await tab(p,2);await click(p,'hRecent:'+uid)
+ assert.equal(await p.locator('#panel .stockList .picked').getAttribute('data-op'),'hPick:'+uid)
+ assert.equal(await p.locator('[data-op="hLock:'+uid+'"]').innerText(),'解鎖')
+ await tab(p,2);await click(p,'hallRun')
+ await p.reload()
+ await p.waitForFunction(()=>typeof ready!=='undefined'&&ready)
+ assert.deepEqual(await p.evaluate(()=>[G.auto,G.growth.huntSlot,divineStock(S).map(v=>v.uid),!!divineStock(S)[0].lock]),[0,0,a.ids,true])
+})
+test('a stock item can be worn, locked, sold only after explicit confirmation, and recovered with the same ID',async t=>{
+ const save=veteran()
+ const samples=[{slot:0,uid:88,power:120},{slot:4,uid:89,power:101}].map(v=>({grade:4,set:1,rank:30,job:0,mod:4,...v}))
+ save.vaultGear=samples;save.gearSeq=89
+ const p=await session(t,{save})
+ await p.evaluate(()=>{if(menu)close();G.cancel()})
+ await p.locator('#settings').tap();await click(p,'stock')
+ await click(p,'hPick:89');await click(p,'hLock:89')
+ assert(await p.locator('[data-op="hSell:89"]').isDisabled())
+ await click(p,'hLock:89')
+ await click(p,'hSell:89')
+ assert.equal(await p.evaluate(()=>S.gold),save.gold)
+ await click(p,'hConfirm:89')
+ assert.equal(await p.evaluate(()=>S.gold),save.gold+101)
+ await click(p,'bag');await click(p,'recycleUndo')
+ assert.deepEqual(await p.evaluate(()=>[S.gold,S.bag.some(v=>v.uid===89)]),[save.gold,true])
+ await tab(p,1);await click(p,'stock');await click(p,'hPick:88');await click(p,'hEquip:88')
+ assert.deepEqual(await p.evaluate(()=>[S.equipped[0].uid,S.vaultGear.length,divineStock(S).length]),[88,0,8])
+})
+
+test('a small phone can close both books, recruit and equip without leaving the dashboard, and measure its own real frames',async t=>{
+ const p=await session(t,{size:[320,568],dsf:2})
+ await p.evaluate(()=>{if(menu)close();G.cancel()})
+ await p.locator('#settings').tap()
+ const seats=await p.locator('.hParty .chip').boundingBox()
+ assert.ok(seats.width>=44&&seats.height>=44)
+ await click(p,'hFill')
+ await click(p,'best')
+ assert.deepEqual(await p.evaluate(()=>[menu,document.querySelectorAll('.hParty img').length,$('hallRail').hidden]),['hall',4,false])
+ assert.match(await p.locator('.hallNote').textContent(),/戰力/)
+ for(const [width,height,name,idx] of [[320,568,'codex',1],[844,390,'bestiary',4]]){
+  await p.setViewportSize({width,height})
+  await tab(p,idx)
+  await click(p,name)
+  const close=p.locator('#panel .close'),box=await close.boundingBox()
+  assert(box&&box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height)
+  assert(box.width>=44&&box.height>=44)
+  await close.tap()
+  assert.equal(await p.evaluate(()=>menu),'')
+  await p.locator('#settings').tap()
+ }
+ for(const [width,height] of [[320,568],[430,932],[768,1024],[393,659]]){
+  await p.setViewportSize({width,height})
+  const gap=await p.evaluate(()=>Math.min(...['auto','redDoor'].map(k=>$('joystick').getBoundingClientRect().top-$(k).getBoundingClientRect().bottom)))
+  assert.ok(gap>=8,width+' · '+gap)
+ }
+ await tab(p,5);await click(p,'showRate')
+ await click(p,'close')
+ await p.locator('#auto').tap()
+ await p.waitForFunction(()=>/FPS · P95 \d+ ms/.test($('frameStats').textContent))
+ const result=await p.evaluate(()=>[FrameMeter.active,!$('frameStats').hidden,$('autoGrabs').textContent,!JSON.parse(snapshot()).frameStats])
+ assert.deepEqual(result.slice(0,2),[true,true]);assert(result[3])
+ assert.match(result[2],/保底 \d+\/150/)
+ await p.locator('#auto').tap()
+ await p.locator('#settings').tap()
+ await tab(p,5);await click(p,'showRate')
+ assert.deepEqual(await p.evaluate(()=>[FrameMeter.active,$('frameStats').hidden]),[false,true])
+})
+
+test('a phone reuses the scenery atlas after walking past many near-identical tree widths',async t=>{
+ const p=await session(t)
+ const result=await p.evaluate(()=>{
+  if(menu)close()
+  G.cancel()
+  const sizes=new Set(),list=Array.from({length:140},(_,n)=>({kind:0,x:n%14+G.hero.x-7,y:Math.floor(n/14)+G.hero.y-5,w:1.52+1.039*n/139,flip:!!(n%2)}))
+  const original=JSON.stringify(list),draw=Object.create(P)
+  let made=0
+  const create=document.createElement
+  document.createElement=function(tag,...args){
+   if(tag==='canvas')made++
+   return create.call(this,tag,...args)
+  }
+  try{
+   draw.busy=true;draw.armyArt=new WeakMap()
+   const batch=()=>{
+    for(const o of list){
+     const w=draw.sceneryWidth(o)
+     sizes.add(w)
+     draw.img('a0',-44,-44,w,o.flip)
+    }
+   }
+   batch()
+   const cold=made
+   for(let i=0;i<8;i++)batch()
+   draw.busy=false
+   return {widths:sizes.size,cold,warm:made-cold,unchanged:original===JSON.stringify(list)&&list.every(v=>draw.sceneryWidth(v)===v.w*P.u)}
+  }finally{document.createElement=create}
+ })
+ assert.deepEqual(result,{widths:4,cold:8,warm:0,unchanged:true})
+})
+
+test('sharper high-density mobile characters use the same feet, camera, controls and world state',async t=>{
+ const p=await session(t)
+ await p.locator('#settings').tap()
+ await p.waitForFunction(()=>P.assets.companions?.width&&P.assets.imperial?.width)
+ const data=await p.evaluate(()=>{
+  const state=()=>{
+   const box=$('hit').getBoundingClientRect()
+   return [P.w,P.h,P.u,P.v,G.hero.x,G.hero.y,box.left,box.top,box.width,box.height,G.clock,JSON.stringify(S)]
+  }
+  P.budget=new TravelBudget();fit()
+  const before=state(),a=March.tile(P,'companions',2,78),width=$('game').width
+  for(let i=0;i<220;i++)crowdResolution(1/60)
+  const high=$('game').width,b=March.tile(P,'companions',2,78)
+  P.draw(0)
+  const promoted=state(),stamp=P.actorLayer?.width
+  for(let i=0;i<40;i++)crowdResolution(1/35)
+  P.draw(0)
+  return {before,promoted,after:state(),width,high,normal:$('game').width,stamp,base:P.actorLayer?.width,ah:a.height,bh:b.height,raw:b.source?.height}
+ })
+ assert.equal(data.width,data.normal)
+ assert.equal(data.high,Math.round(data.width*1.5))
+ assert.deepEqual(data.before,data.promoted)
+ assert.deepEqual(data.before,data.after)
+ assert.ok(data.stamp>data.base)
+ assert.equal(data.ah,data.bh)
+ assert.equal(data.raw,Math.round(data.ah*1.5))
+})
+
+test('the same overview button keeps phone performance controls usable even during a locked guild siege',async t=>{
+ const p=await session(t)
+ await p.evaluate(()=>{
+  const F=G.social
+  F.join(0);F.fill();F.siege(2,false,true)
+  hud(0)
+ })
+ await p.locator('#settings').tap()
+ const state=()=>p.evaluate(()=>[G.clock,!!G.social.war,G.hp,G.hero.x,G.hero.y,JSON.stringify(S),menu])
+ const before=await state()
+ assert(before[1]&&before[6])
+ await click(p,'fastDisplay')
+ assert.equal(await p.evaluate(()=>$('game').width<P.w),true)
+ await click(p,'showRate')
+ assert.equal(await p.locator('#frameStats').getAttribute('hidden'),null)
+ assert.equal(await p.locator('[data-op="bladeForge"]').count(),0)
+ await click(p,'fastDisplay')
+ await click(p,'showRate')
+ assert.deepEqual(await state(),before)
+ await p.locator('#panel .close').tap()
+ await p.waitForFunction(t=>G.clock>t&&!!G.social.war,before[0])
+})

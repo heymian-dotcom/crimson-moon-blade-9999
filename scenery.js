@@ -17,7 +17,7 @@ const Scenery=(()=>{
   c.beginPath()
   points.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y))
  }
- function stonePath(c,L,war,tile,ink){
+ function stonePath(c,L,war,tile,ink,inside){
   const points=war?[{x:L.start.x,y:41},{x:L.start.x,y:5}]:route(L)
   c.save();c.lineCap='round';c.lineJoin='round'
   line(c,points)
@@ -37,9 +37,11 @@ const Scenery=(()=>{
    c.strokeStyle=c.createPattern(tile,'repeat');c.stroke()
    c.restore()
   }
-  const rand=rng(L.seed+25)
   for(let i=1;i<points.length;i++){
-   const p=points[i-1],q=points[i],len=dist(p,q)
+   const p=points[i-1],q=points[i]
+   if(!war&&!inside(p)&&!inside(q))continue
+   // Per-segment randomness keeps the same stones when the camera returns.
+   const len=dist(p,q),rand=rng(L.seed+25+i*71)
    c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(q.y-p.y,q.x-p.x))
    const n=Math.ceil(len*1.8),s=len/n,b=width/2-.145
    for(let k=0;k<n;k++){
@@ -108,8 +110,8 @@ const Scenery=(()=>{
    }
    seal(c,5.4,ink,fire,dark,true);seal(c,2.65,ink,fire,dark)
   }else{
-   stonePath(c,L,war,p.assets['t'+L.theme],ink)
    const inView=a=>x+a.x*u>=-4*u&&x+a.x*u<=w+4*u&&y+a.y*v>=-4*v&&y+a.y*v<=h+4*v
+   if(war||route(L).some(inView))stonePath(c,L,war,p.terrainTile||p.assets['t'+L.theme],ink,inView)
    if(war){
     for(const a of [war.flag,war.throne,{x:war.c,y:36}]){
      if(!inView(a))continue
@@ -136,26 +138,28 @@ const Scenery=(()=>{
   c.restore()
  }
  function weather(p){
-  const {c,g,w,h,u}=p,[ink,fire,dark]=palette(g),n=g.region,t=g.clock
+  const {c,g,w,h,u}=p,town=g.roads?.city,[ink,fire,dark]=town?colors[0]:palette(g),n=town?0:g.region,t=g.clock+g.timer.left
   if(p.budget?.level===2)return
   c.save()
+  if(!p.busy){
   const sky=c.createLinearGradient(0,0,0,h)
   sky.addColorStop(0,dark+'90');sky.addColorStop(.14,fire+'0e');sky.addColorStop(.45,ink+'00')
   sky.addColorStop(.75,dark+'00');sky.addColorStop(1,dark+'64')
   c.fillStyle=sky;c.fillRect(0,0,w,h)
+  }
   const drift=n===1?1.8:n===4?1.36:.85,up=n===3||n===2||g.social.war
-  for(let i=0;i<(p.busy?16:46);i++){
+  for(let i=0;i<(p.busy?(p.dense?7:14):46);i++){
    let q=t*(.028+i%6*.006)*drift,x=(1+(i*.618+Math.sin(q*4+i)*.082+q*.096)%1)%1*w
    let y=((i*.179+q)%1)*h
    if(up)y=h-y
    c.save();c.translate(x,y);c.rotate(i+q*8)
-   const petal=(n===0||n===4)&&i%3===0
+   const petal=(n===0||n===4)&&i%(town?2:3)===0
    const r=(1+i%4)*clamp(u/60,.73,1.12)
    if(petal){
     c.scale(r*1.7,r*1.1);c.fillStyle=n===4?'#ffafd5cd':'#f25425b7';c.beginPath()
     c.moveTo(-1,0);c.quadraticCurveTo(-.25,-1.12,1,0);c.quadraticCurveTo(.1,1.04,-1,0);c.fill()
    }else{
-    if(i%6===0)p.light(0,0,8,fire)
+    if(i%6===0&&!p.busy)p.light(0,0,8,fire)
     p.ellipse(0,0,r*.53,r*.76,i%2||n===1?ink+'ce':fire+'c9')
    }
    c.restore()

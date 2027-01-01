@@ -9,6 +9,8 @@ const allyPoses={
 }
 class Painter{
  constructor(game,ctx,assets){
+ // Cosmetic randomness must not move the loot or combat sequence at 30 vs 60 Hz.
+ this.spark=rng(0x30fcc85)
  this.g=game;this.c=ctx;this.strikes=new HuntFX(this);this.assets=assets;this.fx=[];this.particles=[];this.shake=0;this.pet=null;this.k=0;this.mark=null
  }
  resize(w,h){
@@ -82,7 +84,7 @@ class Painter{
  case 'finishMove':{
   if(g.s.hideCinema)break
   const calm=this.strikes.calm
-  if(!g.s.noCinema&&!calm){
+  if(!g.s.noCinema&&!calm&&!(g.roads?.d.stars>=4)){
    this.pauseHit=(this.pauseHit||0)+g.freeze(.12);this.shake=8
   }
   add(z.m,'finisher',calm?.18:z.seconds,{job:z.job})
@@ -102,6 +104,10 @@ class Painter{
    this.strikes.burst(l.b,[0,1,3][z.job],.88)
   }
   add(h,'rivalArt',.24,{art:z});this.shake=3;break
+ case 'fieldWave':
+ add(z,'ring',this.strikes.calm?.22:.32,{col:g.palette.shine,radius:z.radius})
+ if(!this.strikes.calm)add(z,'ring',.25,{col:g.palette.hue,radius:z.radius*.82})
+ break
  case 'warCry':add(z,'ring',.9,{col:'#ffde77'});add(h,'ring',.76,{col:'#66ffcf'});break
  case 'attire':add(h,'ring',.75,{col:z.tint});add(h,'burst',.6,{tone:z.art,level:Math.floor(z.level*.48),radius:1.7});break
  case 'gift':{
@@ -193,6 +199,7 @@ class Painter{
  }break
  case 'blizzard':case 'poison':add(z,k,1.25,{radius:skillRange(g.s.job,level)});break
  case 'cleave':
+ if(g.roads?.d.red)break
  for(const angle of z.angles||[z.a])add(z,k,.39+level*.024,{a:angle,core:angle===z.a,reach:z.reach||5.6})
  break
  case 'hurt':{
@@ -204,6 +211,7 @@ class Painter{
  }
  case 'heal':case 'level':add(h,'word',1.1,{text:k==='level'?'升級！':'回春',col:'#71ffbf'});add(h,'ring',.63,{col:'#6fffc2'});break
  case 'cut':case 'ultimate':{
+ if(g.roads?.blade?.at===g.clock&&g.roads.d.red)break
  let side=this.g.face
  if(k==='ultimate'){this.shake=7;add(h,'burst',.8,{radius:skillRange(0,level)})}
  let count=g.roads?.d.stars?(k==='cut'?1:3):k==='cut'?(level>=2?2:1):5+level
@@ -211,22 +219,27 @@ class Painter{
  break}
  case 'damage':{
  if(z.crit&&!g.roads?.active&&!g.auto&&!this.strikes.calm)this.pauseHit=(this.pauseHit||0)+g.freeze(.035)
- if(z.m.dead||z.m.life<=0)add(z.m,'fall',.39,{body:z.m,sprite:z.m.sprite||'m'+z.m.id,dir:z.m.x>h.x?1:-1,variant:z.m.uid%4})
- const crowd=!!(z.m.hunter||g.social.war?.large)
+ const crowd=!!(this.busy||z.m.hunter||g.social.war?.large)
  const prev=!z.instant&&fx.find(f=>f.mode==='word'&&f.uid===z.m.uid&&f.hits&&f.age<(crowd?.32:.18))
  if(prev){
  prev.hits+=z.d;prev.text=impactText(prev.hits,crowd)
  if(z.crit){prev.big=true;prev.col='#ffd453'}
  }else{
- add(z.m,'word',crowd?.61:.78,{uid:z.m.uid,crowd,hits:z.instant?0:z.d,text:(z.instant?'秒殺 ':'')+impactText(z.d,crowd),col:z.crit?'#ffd453':'#ffefcf',big:z.crit,dx:rnd()-.5})
+ add(z.m,'word',crowd?.61:.78,{uid:z.m.uid,crowd,hits:z.instant?0:z.d,text:(z.instant?'秒殺 ':'')+impactText(z.d,crowd),col:z.crit?'#ffd453':'#ffefcf',big:z.crit,dx:this.spark()-.5})
  }
  if(z.crit)this.shake=Math.max(this.shake,2.6)
- if(fx.length<100)for(let j=0;j<5;j++)add(z.m,'spark',.3+rnd()*.15,{dx:rnd()*2-1,dy:rnd()*1.8-1.3})
+ if(fx.length<100)for(let j=0;j<5;j++)add(z.m,'spark',.3+this.spark()*.15,{dx:this.spark()*2-1,dy:this.spark()*1.8-1.3})
  break}
  case 'lightning':add(z,'bolt',.4);break
  case 'dash':add(z,'wake',.52,{sx:z.from?.x??z.x,sy:z.from?.y??z.y,side:g.face,look:g.costume,form:g.form,job:g.s.job});add(z,'ring',.4,{col:tone.hue});break
  case 'explode':add(z,'ring',.4,{col:'#ff6746'});break
- case 'rivalDown':case 'down':add(z,'dead',.4,{key:(z.wild?'w':z.boss?'b':'m')+z.id,w:z.boss?3:z.elite?1.9:1.3});break
+ case 'down':
+ if(!z.wild&&!z.boss&&!z.elite&&!z.player){
+  add(z,'fall',.4,{body:z,sprite:z.sprite||'m'+z.id,dir:z.x>h.x?1:-1,variant:z.uid%4})
+  break
+ }
+ // fall through — elite and boss defeat animations retain their own scale
+ case 'rivalDown':add(z,'dead',.4,{key:(z.wild?'w':z.boss?'b':'m')+z.id,w:z.boss?3:z.elite?1.9:1.3});break
  case 'pet':add(z,'spark',.21,{dx:0,dy:1});break
  }
  }
@@ -259,14 +272,41 @@ class Painter{
  ellipse(x,y,w,h,color,stroke='',width=1){
  const c=this.c;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);if(color){c.fillStyle=color;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
  }
+ // Dense woodland can contain dozens of versions of the same prop
+ // differing by a single pixel. Four widths per asset and both directions
+ // fit in the tile cache. The world geometry is never rounded.
+ sceneryWidth(o){
+  return this.busy&&typeof o.kind==='number'&&o.w>=1.52&&o.w<=2.56?
+   (1.65+Math.min(3,Math.floor((o.w-1.52)/.26))*.26)*this.u:o.w*this.u
+ }
+ visibleProps(land,add){
+  // The terrain is immutable between rebuilds. Keep only row references,
+  // and invalidate them on entering a duel, a siege or a neighbouring map.
+  const props=land.props
+  let table=this.decorRows
+  if(table?.props!==props||table.length!==props.length){
+   const rows=[]
+   let pad=5
+   for(const o of props){
+    const at=Math.max(0,Math.floor(o.y/4))
+    ;(rows[at]??=[]).push(o)
+    pad=Math.max(pad,o.w*1.45)
+   }
+   this.decorRows=table={props,length:props.length,rows,pad}
+  }
+  const from=Math.max(0,Math.floor((-this.u-this.y)/this.v/4))
+  const to=Math.min(table.rows.length-1,Math.floor((this.h+table.pad*this.u-this.y)/this.v/4))
+  for(let i=from;i<=to;i++)if(table.rows[i])for(const o of table.rows[i])add(o,0)
+ }
  img(key,x,y,w,flip=false,alpha=1,center=false){
  const im=this.assets[key];if(!im||!im.width)return
  let c=this.c,h=w*im.height/im.width
  if(this.busy&&w>2&&w<=350){
   const a=RoadPaint.sprite(this,im,w,flip)
-  if(alpha!==1)c.save(),c.globalAlpha*=alpha
+  const opacity=c.globalAlpha
+  if(alpha!==1)c.globalAlpha=opacity*alpha
   c.drawImage(a,Math.round(x-a.width/2),Math.round(y-a.height*(center?.5:.91)))
-  if(alpha!==1)c.restore()
+  if(alpha!==1)c.globalAlpha=opacity
   return
  }
  c.save();c.globalAlpha*=alpha;c.translate(x,y);if(flip)c.scale(-1,1)
@@ -277,12 +317,12 @@ class Painter{
  let img=this.assets[action]
  if(!img?.width){this.img('hero'+o.icon,x,y,width,o.face<0,alpha);return}
  const c=this.c,pose=allyPoses[action][o.icon]
- const height=width*(action==='swing'?.79:action==='stride'?.82:.89)
+ const height=width*(action==='swing'?.92:action==='stride'?.95:1)
  if(this.busy&&height>2&&height<=220){
   const tile=RoadPaint.sprite(this,img,height,o.face<0,pose,o.icon)
   const opacity=c.globalAlpha
   if(alpha!==1)c.globalAlpha=opacity*alpha
-  c.drawImage(tile,Math.round(x-tile.width*.5),Math.round(y-tile.height*.968))
+  RoadPaint.blit(c,tile,Math.round(x-tile.width*.5),Math.round(y-tile.height*.968))
   if(alpha!==1)c.globalAlpha=opacity
   return
  }
@@ -300,7 +340,7 @@ class Painter{
    let back
    if(cache.size<24&&typeof document!=='undefined'&&document.createElement){
     tile=document.createElement('canvas');tile.width=tile.height=128
-    back=tile.getContext('2d')
+    back=tile.getContext('2d',{willReadFrequently:typeof rasterCanvas!=='undefined'&&rasterCanvas})
    }
    const p=back||c
    if(!back){p.save();p.translate(x,y);p.scale(w/63,h/63);p.translate(-64,-64)}
@@ -313,7 +353,10 @@ class Painter{
   }
   c.drawImage(tile,1,1,126,126,x-w,y-h,2*w,2*h)
  }
- shadow(x,y,w){this.radial(x,y,w,w*.33,null)}
+ shadow(x,y,w){
+  if(this.busy&&w<=this.u*1.32&&typeof document!=='undefined')return RoadPaint.shadow(this,x,y,w*2.3)
+  this.radial(x,y,w,w*.33,null)
+ }
  light(x,y,r,col){
   const c=this.c;c.save();c.globalCompositeOperation='lighter'
   this.radial(x,y,r,r,col);c.restore()
@@ -322,6 +365,16 @@ class Painter{
  const {c,g,u,v,w,h,x,y}=this,L=g.land
  let t=this.assets['t'+L.theme],a=u*7,b=v*7
  c.fillStyle='#262729';c.fillRect(0,0,w,h)
+ if(t?.width&&this.busy&&typeof document!=='undefined'){
+  const W=Math.ceil(a)+1,H=Math.ceil(b)+1
+  let cache=this.terrainTile
+  if(cache?.width!==W||cache.height!==H||cache.source!==t){
+   cache=document.createElement('canvas');cache.width=W;cache.height=H;cache.source=t
+   const ctx=cache.getContext('2d',{alpha:false,willReadFrequently:true})
+   ctx.drawImage(t,0,0,W,H);this.terrainTile=cache
+  }
+  t=cache
+ }
  if(t&&t.width)for(let i=Math.floor(-x/a);i<=(w-x)/a;i++)for(let j=Math.floor(-y/b);j<=(h-y)/b;j++){
  c.save();c.translate(Math.round(x+i*a)+(i%2?Math.ceil(a):0),Math.round(y+j*b)+(j%2?Math.ceil(b):0));c.scale(i%2?-1:1,j%2?-1:1);c.drawImage(t,0,0,Math.ceil(a)+1,Math.ceil(b)+1);c.restore()
  }
@@ -360,6 +413,8 @@ class Painter{
    back.setTransform(canvas.width/width,0,0,canvas.height/height,0,0)
    const copy=Object.assign(Object.create(this),{c:back,x:x+mx,y:y+my,w:width,h:height})
    copy.landscape()
+   this.terrainTile=copy.terrainTile
+   if(copy.glows)this.glows=copy.glows
    this.tileStamp=stamp={canvas,tile,land:g.land,x,y,width,height}
   }
   if(this.busy&&stamp.width===stamp.canvas.width)return c.drawImage(stamp.canvas,Math.round(x-stamp.x-mx),Math.round(y-stamp.y-my))
@@ -367,8 +422,9 @@ class Painter{
  }
  ground(){
  const {g,u,v,c}=this
- this.landscapeWindow()
+ if(!RoadPaint.covered(this))this.landscapeWindow()
  if(g.roads?.pendingTiles.size)RoadPaint.borders(this)
+ if(g.roads?.visible)RoadPaint.town(this)
  const war=g.social.war
  if(g.social.street?.battle)for(const m of g.social.street.enemies)if(m.street.tell)Scenery.tell(this,m.street.tell)
  if(g.social.duel?.tell)Scenery.tell(this,g.social.duel.tell)
@@ -412,6 +468,14 @@ class Painter{
  if(!rect)return false
  let {img,sx,sy,sw,sh}=rect,c=this.c
  let dh=height*[1,.92,.94,.80][pose],dw=dh*sw/sh
+ if(this.busy&&typeof document!=='undefined'){
+  const tile=RoadPaint.sprite(this,img,dh,face<0,[sx,sy,sw,sh],job*4+pose,img.width)
+  const pivot=pose===3?face<0?.58:.42:.5,a=c.globalAlpha
+  if(alpha!==1)c.globalAlpha=a*alpha
+  RoadPaint.blit(c,tile,Math.round(x-tile.width*pivot),Math.round(y-tile.height*.976))
+  if(alpha!==1)c.globalAlpha=a
+  return true
+ }
  c.save();c.globalAlpha*=alpha;c.translate(x,y);c.scale(face,1)
  c.drawImage(img,sx,sy,sw,sh,-dw*(pose===3?.42:.5),-dh*.976,dw,dh)
  c.restore();return true
@@ -453,16 +517,23 @@ class Painter{
  }
  dress(x,y,u,time,job,look,form,pose,face,wing,charge,alpha=1,ghost=false){
  const {c}=this,run=pose===1||pose===2,action=pose===3,street=!!this.g.roads?.d.stars
- const tone=allLooks[look],wave=Math.sin(time*2.5),h=u*(1.65+form*.021)
+ const tone=allLooks[look],wave=Math.sin(time*2.5),h=u*((street?1.935:1.79)+form*.021)
  let sway=action?-.08*u:run?-.052*u*Math.abs(Math.sin(time*12)):.023*u*wave
  c.save();c.globalAlpha*=alpha
  if(!ghost){
  this.shadow(x,y,1.06*u)
  this.ellipse(x,y,.78*u,.29*u,tone.hue+'1c',tone.hue+'b8',1.3)
- if(form>=2)this.seal(x,y,u*(.81+form*.034),.36,time*.4,tone,6+(form>=5?4:0),form>=5?2:1)
- if(form>=3&&!street){
+ if(this.busy&&form>=3){
+  this.ellipse(x,y,u*.91,u*.354,'',tone.edge+'a1',1.4)
+  if(!street)for(let k=0;k<3;k++){
+   const a=k*2.094+time*.8
+   this.flare(x+Math.cos(a)*u*.91,y+Math.sin(a)*u*.354,u*.094,tone.shine)
+  }
+ }
+ if(form>=2&&(!this.busy||!this.g.divine?.active))this.seal(x,y,u*(.81+form*.034),.36,time*.4,tone,6+(form>=5?4:0),form>=5?2:1)
+ if(form>=3&&!street&&!this.inMelee&&!this.busy){
  this.light(x,y-.84*u,u*1.31,tone.edge)
- const count=Math.min(17,3+form+Math.floor(charge/3))
+ const count=Math.min(this.busy?5:17,3+form+Math.floor(charge/3))
  for(let j=0;j<count;j++){
  let phase=(time*.44+j*.673)%1,a=j*97+time*.7
  this.flare(x+Math.sin(a)*u*(.85+.36*phase),y-u*(phase*1.95+.2*Math.cos(a)),u*(.018+.03*Math.sin(phase*3.14)),j%2?tone.hue:tone.shine)
@@ -472,17 +543,18 @@ class Painter{
  if(wing){
  let size=u*(1.75+form*.195+Math.min(.3,charge*.009))
  c.save()
- if(street){size*=.69;c.globalAlpha*=.32}
+ if(street||this.inMelee){size*=.64;c.globalAlpha*=.29}
+ else if(this.g.roads?.city||this.busy){size*=.79;c.globalAlpha*=.72}
  if(!DivineFX.wings(this,x,y-.96*u+sway,size,time,run))this.wingPair(look>=9?[2,6,5][look-9]:look,x-face*.12*u,y+sway-u*(action?.68:run?.87:.96),size,time,run)
  c.restore()
  }
- if(form>=6&&!street){
+ if(form>=6&&!street&&!this.busy){
  c.save();c.globalAlpha*=.74
  this.seal(x-face*.06*u,y-.98*u,u*(.77+form*.024),.98,-time*.32,tone,12,1)
  c.restore()
  }
  }
- if(wing&&!ghost){
+ if(wing&&!ghost&&!this.busy){
  let shadow=c.createRadialGradient(x,y-.97*u,0,x,y-.97*u,u*.84)
  shadow.addColorStop(0,'#0b0511e0');shadow.addColorStop(.63,'#0c091a94');shadow.addColorStop(1,'#0c091a00')
  c.fillStyle=shadow;c.fillRect(x-u,y-u*1.92,2*u,2*u)
@@ -497,8 +569,8 @@ class Painter{
   c.save();if(street)c.globalAlpha*=.58
   DivineFX.front(this,x,y+sway,u,time,face,action);c.restore()
  }
- if(!ghost&&charge&&form>0){
- let n=Math.min(5,1+Math.floor(charge/9))
+ if(!ghost&&charge&&form>0&&!street&&!this.busy){
+ let n=Math.min(this.busy?2:5,1+Math.floor(charge/9))
  for(let i=0;i<n;i++){
  let a=time*1.83+i*6.283/n
  const px=x+u*(.73+form*.027)*Math.cos(a),py=y-u*(.45+.09*i)-u*.29*Math.sin(a)
@@ -508,12 +580,44 @@ class Painter{
  }
  c.restore()
  }
+ // Authoritative poses change on world steps. Keep the last composite at
+ // the current zoom, but move it on each display frame using interpolation.
+ // A real change of costume, weapon or animation invalidates it immediately.
+ heroPose(x,y,u,t,pose,face){
+  const {g,c}=this,look=g.costume,form=g.form,job=g.s.job,wing=!!g.s.equipped[4]
+  const charge=g.s.equipped[0]?g.stars[0]+g.s.forge[0]+(g.growth.temper||0):0
+  const alpha=g.stun?.32:1
+  if(!this.busy||typeof document==='undefined')return this.dress(x,y,u,t,job,look,form,pose,face,wing,charge,alpha)
+  const stamp=this.actorLayer??=document.createElement('canvas')
+  const w=2*Math.ceil(u*2.31),h=Math.ceil(u*4.1),oy=Math.ceil(u*3.16)
+  const frame=Math.floor(t*(pose===3?20:14)+1e-5)
+  const density=this.density||1
+  const key=[density,u,frame,pose,face,look,form,job,wing,charge,g.classic,g.combo%3,g.s.equipped[0]?.uid,g.s.equipped[4]?.uid,
+   this.inMelee,!!g.roads?.city,!!g.roads?.d.stars,g.divine?.active?.level,!!this.assets['form'+atlasFor(look)]].join('/')
+  if(this.actorKey!==key){
+   const sw=Math.ceil(w*density),sh=Math.ceil(h*density)
+   if(stamp.width!==sw||stamp.height!==sh){stamp.width=sw;stamp.height=sh}
+   const ctx=stamp.getContext('2d',{willReadFrequently:typeof rasterCanvas!=='undefined'&&rasterCanvas})
+   ctx.setTransform(density,0,0,density,0,0);ctx.clearRect(0,0,w+1,h+1)
+   const layer=Object.assign(Object.create(this),{c:ctx})
+   layer.dress(w/2,oy,u,t,job,look,form,pose,face,wing,charge)
+   if(layer.lastLook!==undefined)this.lastLook=layer.lastLook
+   if(layer.glows)this.glows=layer.glows
+   if(layer.armyArt)this.armyArt=layer.armyArt
+   this.actorKey=key
+  }
+  const a=c.globalAlpha
+  if(alpha!==1)c.globalAlpha=a*alpha
+  if(density>1)c.drawImage(stamp,Math.round(x-w/2),Math.round(y-oy),w,h)
+  else c.drawImage(stamp,Math.round(x-w/2),Math.round(y-oy))
+  if(alpha!==1)c.globalAlpha=a
+ }
  barrier(x,y,u,t){
  const g=this.g
  if(!(g.guard>0||g.invul>0))return
  let hue=g.guard?g.palette.hue:'#80e9ff'
  this.ellipse(x,y-u*.82,u*1.08,u*1.17,hue+'21',hue+'b8',1.8)
- if(g.guard&&g.artLevel(1)>=1){
+ if(g.guard&&g.artLevel(1)>=1&&!this.busy){
  this.seal(x,y,u*1.28,.42,t*1.6,g.palette,8,2)
  for(let i=0;i<g.artLevel(1)+1;i++){
  let a=t*2.5+i*6.283/(g.artLevel(1)+1)
@@ -576,7 +680,7 @@ class Painter{
   c.translate(w/2,h/2);c.scale(zoom,zoom);c.translate(-w/2,-h/2)
  }
  if(this.strikes.calm)this.shake=0
- if(this.shake>0){c.translate(Math.round((rnd()-.5)*this.shake),Math.round((rnd()-.5)*this.shake));this.shake=Math.max(0,this.shake-40*dt)}
+ if(this.shake>0){c.translate(Math.round((this.spark()-.5)*this.shake),Math.round((this.spark()-.5)*this.shake));this.shake=Math.max(0,this.shake-40*dt)}
  this.ground();if(g.roads?.enabled)RoadPaint.signs(this);if(g.roads?.visible)RoadPaint.draw(this);if(g.realm)Realm.paint(this);DivineFX.terrain(this);this.strikes.floor(dt);this.magic();this.paintFX(dt,true)
  if(g.contest)fieldGround(this,g.contest)
  if(!g.social.war&&!g.social.duel&&(g.contest||g.roamer||g.campKing))guildGround(this)
@@ -586,8 +690,19 @@ class Painter{
  let tw=font*(name.length+.55),bh=font+6
  tags.push({x,y,color,name,ratio,selected,friend,tw,bh})
  }
- const add=(o,type)=>{let x=this.x+this.interpolate(o,'x')*u,y=this.y+this.interpolate(o,'y')*v-(o.lift||0)*u;if(x>-u*(o.w||3)&&x<w+u*(o.w||3)&&y>-u&&y<h+(o.w||5)*u)list.push({o,x,y,type})}
- for(let a of L.props)add(a,0)
+ // Test world bounds first, then interpolate visible objects. Large bosses,
+ // flags and portals retain their full offsets. Preserve moving feet and
+ // protruding blades on all four screen edges.
+ const add=(o,type)=>{
+  const span=type===0?o.w:type===11?1.95:type===1&&!o.elite&&!o.boss?1.36:type===3&&!o.artifact?1.7:3
+  const margin=span*u
+  const x=this.x+(type?this.interpolate(o,'x'):o.x)*u
+  if(x< -margin||x>w+margin)return
+  const y=this.y+(type?this.interpolate(o,'y'):o.y)*v-(o.lift||0)*u
+  const height=type===0?o.w*1.45:type===11?3.24:type===1&&!o.elite&&!o.boss?2.66:type===3?2.66:5
+  if(y>=-u&&y<h+height*u)list.push({o,x,y,type})
+ }
+ this.visibleProps(L,add)
  for(let m of g.mobs)if(!m.dead&&!m.player&&!m.structure)add(m,1)
  for(let z of g.social.list)if(!z.dead&&!(g.roads?.city&&g.roads.roll.peers?.[z.id])&&(!g.s.raid||z.side||war||z.invader)&&(!duel||duel.v===z))add(z,11)
  for(const z of g.social.street?.visiblePatrol||[])if(!z.dead)add(z,11)
@@ -615,8 +730,11 @@ class Painter{
  if(type===0){
  let alpha=o.y>hero.y&&o.y-hero.y<o.w*1.1&&Math.abs(o.x-hero.x)<o.w*.49?.34:1
  if(g.contest?.expedition&&dist(o,g.contest.boss)<o.w*.9+2)alpha=.18
- this.shadow(x,y-u*.13,o.w*u*.53)
- this.img(typeof o.kind==='string'?o.kind:'a'+o.kind,x,y,o.w*u,o.flip,alpha)
+ const propWidth=this.sceneryWidth(o)
+ this.shadow(x,y-u*.13,propWidth*.53)
+ const landmark=o===L.props[1]&&o.w===3.6&&!g.s.raid&&!war&&!duel
+ if(!(landmark&&March.prop(this,g.region,x,y+u*.18,propWidth*.97,alpha,false,'landmarks')))
+ this.img(typeof o.kind==='string'?o.kind:'a'+o.kind,x,y,propWidth,o.flip,alpha)
  if([0,1,8,21,23,25].includes(o.kind))this.light(x,y-.53*u,u*.8,'#ff7618')
  }else if(type===11){
  const selected=g.target===o,party=war?o.party:o.side===1
@@ -624,6 +742,7 @@ class Painter{
  const wave=o.moving?Math.abs(Math.sin(t*10+o.uid))*.093*u:bob
  const chief=o.hunter?.leader||o.street?.role==='首領',scout=o.scout&&!o.hunter
  const width=u*(chief?1.95:scout?1.22:war?1.4:1.56),by=y-width*.92-font*.44
+ const far=this.busy&&!selected&&!chief&&!party&&depth>3.6
  const dash=o.attacking>0?o.face*u*Math.sin(o.attacking/.34*3.14)*.26:0
  if(scout){
   this.ellipse(x,y,u*.43,u*.14,'#08060988')
@@ -632,13 +751,20 @@ class Painter{
   continue
  }
  this.shadow(x,y,.67*u)
- this.ellipse(x,y,u*.54,u*.19,color+'21',color+(selected?'ff':'b5'),selected?2:1.2)
+ if(selected||party||o.side<0||!far&&!this.busy)this.ellipse(x,y,u*.54,u*.19,color+'21',color+(selected?'ff':'b5'),selected?2:1.2)
  const nearBoss=g.contest?.expedition&&g.contest.alive&&!selected&&dist(o,g.contest.boss)<2.15
- this.peerSprite(o,x+dash,y-wave,width,nearBoss?.47:depth<.8?.64:1,t)
- if(o.flash>0)this.light(x,y-width*.51,u*.62,'#ffbb6f')
+ const friendly=party||o.side===1
+ if(friendly&&this.assets.companions){
+  const a=c.globalAlpha
+  if(nearBoss||depth<1.4)c.globalAlpha*=.48
+  March.actor(this,o,x,y,width*1.04,true)
+  c.globalAlpha=a
+ }else this.peerSprite(o,x+dash,y-wave,width,nearBoss?.47:depth<.8?.64:1,t)
+ if(o.flash>0&&!far)this.light(x,y-width*.51,u*.62,'#ffbb6f')
  if(o.poison>0)this.light(x,y-width*.38,u*.75,'#43fa73')
  if(o.stopped>0)this.ellipse(x,y-.66*u,.64*u,.78*u,'#83cfff55','#beefff',1)
  if(chief)this.light(x,y-width*.77,u*.91,'#ff4812')
+ if(far&&!o.invader&&o.life>.54*o.max&&!o.hunter&&!o.outpost)continue
  if(o.hunter){
   const caster=g.social.squad?.tell?.v===o
   const text=chief?'主將 · '+o.name:o.name
@@ -646,6 +772,14 @@ class Painter{
   continue
  }
  const title=o.street?(o.side<0?o.street.role==='首領'?'首領 · ':'敵 · ':'援 · '):o.reinforcement?'援 · ':o.outpost?guildTag(g.s,o.guild).slice(0,2)+' · ':o.invader?(o.pack.length?'寶 · ':o.side===-1?'PK · ':guildTag(g.s,o.guild).slice(0,2)+' · '):!war&&!duel&&(g.social.data.claims[o.id]||g.social.parcel(o.id))?'奪寶 · ':party?'◆':!o.side&&o.guild===g.social.clan?'盟 · ':''
+ if(party&&(combat||!war&&!duel&&g.social.data.team.length>=3)&&!selected&&o.life>.52*o.max){
+  if(depth>1.22){
+   const py=y-width*1.12,r=Math.max(3,u*.087)
+   c.beginPath();c.moveTo(x,py-r);c.lineTo(x+r,py);c.lineTo(x,py+r);c.lineTo(x-r,py);c.closePath()
+   c.fillStyle='#8af6d9';c.fill();c.lineWidth=1;c.strokeStyle='#052f35';c.stroke()
+  }
+  continue
+ }
  if(!nearBoss&&(!o.invader||!o.pack.length&&!o.hold))tag(x,by,color,title+o.name,o.outpost?.life??o.life/o.max,selected,party)
  }else if(type===12){
  this.shadow(x,y,u*2.9)
@@ -737,7 +871,7 @@ class Painter{
  this.img('n'+g.s.pet,x,y-u*.12+bob*2,(combat?.64:.84)*u,g.face===1,combat?.7:1)
  }else{
  let move=g.moving&&!g.stun,pose=g.strike>0?3:move?1+Math.floor(t*9)%2:0
- if(g.traits?.tone&&!combat){
+ if(g.traits?.tone&&!combat&&!this.busy){
   const hue=g.traits.tone.hue
   this.ellipse(x,y,u*1.24,v*.83,hue+'1a',hue+'bf',2)
   for(let k=0;k<3;k++){
@@ -746,6 +880,16 @@ class Painter{
   }
  }
  const burst=g.roads?.d.burst
+ const stroke=g.roads?.blade
+ let facing=g.face
+ if(stroke&&t-stroke.at<.26&&g.roads.active){
+  facing=Math.cos(stroke.a)<0?-1:1
+  if(!this.strikes.calm&&!move){
+   const weight=Math.sin(Math.min(1,(t+g.timer.left-stroke.at)/.26)*Math.PI)
+   x+=Math.cos(stroke.a)*weight*u*(stroke.heavy?.28:.18)
+   y+=Math.sin(stroke.a)*weight*v*.17+weight*u*.035
+  }
+ }
  if(burst&&!burst.job&&!this.strikes.calm){
   const lift=Math.sin(Math.PI*clamp(burst.age/.45,0,1))
   this.shadow(x,y,u*.8)
@@ -753,8 +897,8 @@ class Painter{
   this.dress(x-g.face*lift*u*.65,y+lift*u*.23,u,t,g.s.job,g.costume,g.form,2,g.face,false,0,.32*lift,true)
   pose=3
  }
- this.dress(x,y,u,t,g.s.job,g.costume,g.form,pose,g.face,!!g.s.equipped[4],g.s.equipped[0]?g.stars[0]+g.s.forge[0]:0,g.stun?.32:1)
- if(g.attuned?.length&&!combat){
+ this.heroPose(x,y,u,t,pose,facing)
+ if(g.attuned?.length&&!combat&&!this.busy){
   for(let i=0;i<g.attuned.length;i++){
    const id=g.attuned[i],level=g.s.journey.artifacts[id],angle=t*(2+i)+id
    const color=['#ff445d','#ffbe4a','#ffe4a1','#ff603a','#32efff','#9cbaff','#6affcc','#b480ff','#ff3275'][Relics.family(id)]
@@ -763,24 +907,31 @@ class Painter{
   }
  }
  this.barrier(x,y,u,t)
- names.push(()=>{const ny=y-u*(1.96+g.form*.035)
+ names.push(()=>{const ny=y-u*((combat?2.265:2.08)+g.form*.035)
  const clan=g.social.clan,crowned=clan!==-1&&clan===g.social.data.owner
- this.label((crowned?'城主 · ':'')+g.job.hero,x,ny,crowned?'#ffe387':'#a8ffcf',font*1.07)
- if(!combat&&clan!==-1&&!war&&!duel)this.label('〈'+guildTag(g.s,clan)+'〉',x,ny-1.16*font,GuildColors[clan]||'#ffcd66',font*.92)
+ const champion=!!g.roads?.d.invincible
+ this.label((champion?'天下無敵 · ':crowned?'城主 · ':'')+g.job.hero,x,ny,champion?'#ffdf89':crowned?'#ffe387':'#a8ffcf',font*(champion?.97:1.07))
+ if(!combat&&clan!==-1&&!war&&!duel&&!this.busy)this.label('〈'+guildTag(g.s,clan)+'〉',x,ny-1.16*font,GuildColors[clan]||'#ffcd66',font*.92)
  let width=u*1.1;c.fillStyle='#130909';c.fillRect(x-width/2-1,ny+font*.72,width+2,6);c.fillStyle='#4cdd8c';c.fillRect(x-width/2,ny+font*.72+1,width*g.hp/g.max,4)})
  }
  }
+ if(g.roads?.visible)RoadPaint.sword(this)
  this.strikes.projectiles(g.zones);this.strikes.shower()
  if(g.contest)fieldFront(this,g.contest)
  // Keep the player's name and target readable when the battlefield is crowded.
  const center=this.screen(hero)
+ if(g.roads?.visible&&this.streetLabels)for(const b of this.streetLabels)mobTags.push({x:b.x,y:b.y,tw:b.rx*2,bh:b.ry*2})
  mobTags.push({x:center.x,y:center.y-2*u,tw:font*8,bh:font*2.2})
  tags.sort((a,b)=>Number(!!b.selected)-Number(!!a.selected)||Number(!!b.friend)-Number(!!a.friend)||a.y-b.y)
+ let paintedTags=0
  for(let t of tags){
  let {x,y,color,name,ratio,selected,friend,tw,bh}=t
+ if(!selected&&this.busy&&paintedTags>=(w>h?9:5)&&!friend)continue
+ if(x<-tw*.5||x>w+tw*.5||y<0||y>h+bh)continue
  let conflict=()=>mobTags.some(q=>Math.abs(x-q.x)<(tw+q.tw)*.5&&Math.abs(y-q.y)<(bh+q.bh)*.5)
  for(let j=0;j<(selected?4:2)&&conflict();j++)y-=bh*.82
  if(conflict()&&!selected)continue
+ paintedTags++
  mobTags.push({x,y,tw,bh})
  this.label(name,x,y,color,font*(selected?1:.89),!!selected)
  if(ratio<1||selected||friend){
@@ -791,14 +942,15 @@ class Painter{
  }
  for(let fn of names)fn()
  if(g.blizzard>0){
- c.fillStyle='#7bbded25';c.fillRect(0,0,w,h)
- for(let i=0;i<120;i++)this.ellipse((i*.61+t*.25)%1*w,(i*.27+t*.57)%1*h,2,2,'#fff9')
+ if(!g.s.lowFlash){c.fillStyle='#7bbded1d';c.fillRect(0,0,w,h)}
+ for(let i=0;i<(this.busy?28:120);i++)this.ellipse((i*.61+t*.25)%1*w,(i*.27+t*.57)%1*h,2,2,'#fff9')
  }
  this.paintFX(dt,false)
  if(g.contest)fieldPrizes(this,g.contest,mobTags)
  if(!g.roads?.visible)this.compass()
  Scenery.weather(this)
  if(g.roads?.visible)RoadPaint.front(this)
+ else if(g.roads?.d.firstCrown&&g.roads.d.chain)RoadPaint.combo(this)
  const squad=g.social.squad,wind=duel?.tell||squad?.tell
  if(wind||duel?.open>0||squad?.open>0){
   const x=this.w/2,y=this.h*(this.w<this.h?.318:.22),k=wind?wind.left/wind.total:squad?squad.open/2:duel.open/1.28
@@ -842,13 +994,10 @@ class Painter{
  if(f.mode==='silhouette')this.dress(0,0,u,g.clock,g.s.job,g.costume,g.form,0,g.face,false,0,.75*(1-p),true)
  else if(f.mode==='finisher')this.finale(f,p)
  else if(f.mode==='fall'){
-  c.globalAlpha*=1-p
-  for(const dir of [-1,1]){
-   c.save();c.translate(u*p*(f.variant===0?f.dir*2:f.variant===1?dir*.6:0),-u*Math.sin(p*3.14)*(f.variant===2?1.5:.4))
-   c.rotate(p*(f.variant===3?4:1)*dir)
-   c.beginPath();c.rect(dir<0?-u:0,-2*u,u,2*u);c.clip()
-   this.img(f.sprite,0,0,u*1.37*(1-p*.4),false);c.restore()
-  }
+  const lift=this.strikes.calm?.18:.74+f.variant*.13
+  c.translate(0,-u*(.55+Math.sin(p*Math.PI)*lift))
+  c.rotate(f.dir*p*(this.strikes.calm?.52:1.56))
+  this.img(f.sprite,0,u*.49,u*1.32,false)
  }
  else if(f.mode==='divine')DivineFX.burst(this,f.art,p)
  else if(f.mode==='edge')Scenery.edge(this,f,p)
@@ -919,7 +1068,7 @@ class Painter{
   labels.push({x:a.x+x,y:a.y+y,half,sz})
  }
  c.translate(x,y);c.rotate(-.10)
- if(f.big){let z=1+.22*Math.sin(Math.min(1,p*4)*Math.PI);c.scale(z,z);this.halo(f.text,0,0,sz,'#c02900')}
+ if(f.big){let z=1+.22*Math.sin(Math.min(1,p*4)*Math.PI);c.scale(z,z);if(!this.busy)this.halo(f.text,0,0,sz,'#c02900')}
  this.label(f.text,0,0,f.col,sz)
  }else if(f.mode==='breath'){
  const dx=(f.sx-f.x)*u,dy=(f.sy-f.y)*this.v,len=Math.hypot(dx,dy)
@@ -1040,10 +1189,13 @@ class Painter{
  for(let color of [tone.edge,tone.hue,tone.shine]){
  c.fillStyle=color;c.beginPath();c.moveTo(0,-r*.79);c.bezierCurveTo(1.36*r,-r*.6,1.31*r,r*.65,-.65*r,r*.75);c.bezierCurveTo(.98*r,r*.49,1.23*r,-r*.51,0,-r*.79);c.fill();c.scale(.95,1)
  }
- }else if(f.mode==='ring')this.ellipse(0,0,u*2.6*p,u*1.8*p,'',f.col,u*.108*(1-p))
+ }else if(f.mode==='ring'){
+  const radius=f.radius||2.6
+  this.ellipse(0,0,u*radius*p,(f.radius?this.v*radius:1.8*u)*p,'',f.col,u*.108*(1-p))
+ }
  else if(f.mode==='bolt'){
  c.beginPath();c.moveTo(0,0)
- for(let i=1;i<24;i++)c.lineTo((rnd()-.5)*u*1.4,-i*u*.8)
+ for(let i=1;i<24;i++)c.lineTo((this.spark()-.5)*u*1.4,-i*u*.8)
  for(const [w,color] of [[24,'#bd71ff30'],[12,'#bd71ff66'],[4,'#f6ecff']]){c.lineWidth=w;c.strokeStyle=color;c.stroke()}
  }else if(f.mode==='dead')this.img(f.key,0,0,f.w*u,false,1-p)
  c.restore()

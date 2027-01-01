@@ -106,7 +106,7 @@ const Jobs=[
  set:'神獸傷害提升 50%，每次噴火都會回復主人氣血。',names:['青陽','寒玉','陰陽','朱砂','靈狐','太清'],parts:['道劍','道冠','道袍','靈戒','仙翼','道符']}
 ]
 const gearTitle=g=>{let j=Jobs[g.job||0];return (g.futureSet!=null?"封存 #"+g.futureSet+" ":j.names[g.set])+j.parts[g.slot]}
-const loadoutFields=['equipped','library','bag','recycled','forge','practice','autoSkills','wear','jobKills','pity','first']
+const loadoutFields=['equipped','library','bag','vaultGear','recycled','forge','practice','autoSkills','wear','jobKills','pity','first']
 const skillRank=n=>1+[20,100,400,1200].filter(t=>n>=t).length
 
 // A form comes from the six pieces currently worn. Cosmetic overrides only affect the costume.
@@ -142,6 +142,18 @@ function initGrowth(s){
  }
  return s.growth[s.job]
 }
+// The blade is trained per profession. Like forge and souls, it follows
+// the slot. An empty slot grants no bonus, including after a PK loss.
+const TemperKills=[30,100,260,600,1200],idleGuarantee=150
+function bladeGain(growth,item,rank=growth.temper||0){
+ return item?Math.floor(item.power*rank*.08):0
+}
+function temperOffer(s){
+ const p=initGrowth(s),n=p.temper||0,weapon=s.equipped[0],hits=p.bladeKills||0
+ const cost=900*(n+1),jade=6*(n+1),need=TemperKills[n]||0
+ return {n,cost,jade,need,hits,weapon,gain:bladeGain(p,weapon),
+  next:bladeGain(p,weapon,need?n+1:n),ready:!!(weapon&&need&&hits>=need&&s.gold>=cost&&s.jade>=jade)}
+}
 function gearState(s,items=s.equipped){
  const growth=initGrowth(s)
  const stars=growth.soul.map(soulRank)
@@ -149,7 +161,7 @@ function gearState(s,items=s.equipped){
  items.forEach((item,i)=>{
  if(!item)return
  total+=stars[i];forge+=s.forge[i]
- resolve+=item.power+stars[i]*22+s.forge[i]*40
+ resolve+=item.power+stars[i]*22+s.forge[i]*40+(i===0?bladeGain(growth,item):0)
  })
  const limit=s.journey?Math.min(8,2+s.journey.chapter):8
  return {resolve,total,stars,forge,form:Math.max(growth.inherited||0,Math.min(formOf(resolve),limit))}
@@ -234,7 +246,7 @@ function catalogGear(s){
  s.codex??=Jobs.map(()=>({}))
  for(const j of [0,1,2]){
   const kit=j===s.job?s:s.loadouts[j]
-  if(kit)for(const g of [...Object.values(kit.library||{}),...kit.equipped,...kit.bag])rememberGear(s,g,j)
+  if(kit)for(const g of [...Object.values(kit.library||{}),...kit.equipped,...kit.bag,...(kit.vaultGear||[])])rememberGear(s,g,j)
  }
  for(const v of s.company?.loot||[])rememberGear(s,v.gear,v.job)
 }

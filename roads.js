@@ -16,7 +16,7 @@ class Roads{
   this.d={version:1,id:0,stars:0,heat:0,red:false,seconds:0,chain:0,total:0,best:0,lifeKills:0,
    chainLeft:0,unseen:0,rise:false,starAge:0,counters:0,cuffs:0,why:'和平',broken:{},paid:{},...saved}
   this.army=[];this.friends=[];this.civilians=[];this.shots=[];this.fx=[];this.events=[]
-  this.blocks=new Map();this.props=[];this.bins=new Map();this.cadence=0;this.changes=0;this.step=0;this.nextTell=0
+  this.blocks=new Map();this.props=[];this.bins=new Map();this.cadence=0;this.changes=0;this.masonry=0;this.step=0;this.nextTell=0
   this.landmarks=[cityPoint(-8,41,'東城門'),cityPoint(-15,41,'赤沙市集'),cityPoint(-21,41,'醉月樓')]
   const nextId=this.d.id
   this.town();this.palace();this.districts()
@@ -343,6 +343,11 @@ class Roads{
  advanceFronts(dt){
   const {g,d}=this,c=d.city
   // Keep the fractional remainder in the save. One command tick per 10 world steps.
+  const local=this.front
+  if(local&&!this.city)for(const a of local.column){
+   if(a.attack>0)a.attack=Math.max(0,a.attack-dt)
+   if(a.stride>0)a.stride=Math.max(0,a.stride-dt)
+  }
   c.frontClock=(c.frontClock||0)+dt
   if(c.frontClock<.5-1e-8)return
   c.frontClock=Math.max(0,c.frontClock-.5)
@@ -372,12 +377,13 @@ class Roads{
     if(r>1.65){
      const length=Math.min(1.15,r)
      if(local){
+      a.stride=.5;a.startX=a.x;a.startY=a.y
       const path=g.land.clear(a,m)?m:g.land.path(a,m)[0]||m
       g.move(a,path.x-a.x,path.y-a.y,Math.min(length,dist(a,path)))
      }else{a.x+=(m.x-a.x)*length/r;a.y+=(m.y-a.y)*length/r}
      a.face=Math.sign(m.x-a.x)||1
     }else{
-     a.attack=.23
+     a.attack=.27;a.stride=0;a.face=m.x<a.x?-1:1
      this.hit(m,(wall?3500:attack?7500:6000)*(1+.04*c.regions.length),true)
      if(m.dead)f.morale=Math.max(0,f.morale-(m.captain?48:5))
     }
@@ -475,7 +481,9 @@ class Roads{
     const x=v.home.x+(patrol?Math.sin(d.seconds*.4+v.uid)*2:Math.sin(d.seconds*.33+v.uid)*.45)
     const y=v.home.y+Math.cos(d.seconds*.37+v.uid)*(patrol?1.8:.5)
     v.task=patrol?'巡街':'值守'
-    if(dist(v,g.hero)>2.6)g.move(v,x-v.x,y-v.y,Math.min(.65,Math.hypot(x-v.x,y-v.y)))
+    // Planning can run at 2 Hz. Travel and facing advance on each 20 Hz
+    // world step so pedestrians do not visibly jump between waypoints.
+    v.errand=point(x,y)
     if(b.fear>0)b.fear=Math.max(0,b.fear-.08)
    }
    if(!d.crowned)v.sworn=false
@@ -629,19 +637,23 @@ class Roads{
   let index=0
   for(let f of this.friends){
    if(f.dead)continue
+   f.attack=Math.max(0,(f.attack||0)-dt)
    if(f.role==='ghost'&&f.raid>d.seconds){f.cd=Math.min(f.cd,.22);this.fxAt(f,'rush',.7)}
    if(f.until&&f.until<=d.seconds){f.dead=true;continue}
    const goal=w?.order===2||!w?h:w.order===1?this.mark&&!this.mark.dead?this.mark:h:w.flag?this.throne:this.standard
    let m=g.nearest(this.civilians,goal,v=>this.here(v)&&v.hostile&&!v.dead&&dist(v,f)<5)
-   if(!m)m=this.bins.get(cityKey(f.x,f.y))||this.closestEnemy
+   if(!m)m=g.nearest(this.vanguard||[],f,v=>!v.dead&&dist(v,f)<4.4)||this.closestEnemy
    if(m?.dead)m=null
    const slot=index++
    const flank=goal===h?radialPoint(h,slot*2.4,3.15+slot%4*.93):goal
-   const p=m&&dist(m,f)<4?m:flank
-   f.walking=dist(f,p)>1.2&&g.move(f,p.x-f.x,p.y-f.y,dt*(f.role==='ghost'?8:4))
+   const near=m&&dist(m,f)<4,p=near?m:flank
+   const gap=dist(f,p),speed=f.role==='ghost'?8:3.7+(f.uid%6)*.17
+   f.walking=gap>(near?1.58:.84)&&g.move(f,p.x-f.x,p.y-f.y,Math.min(dt*speed,gap-.6))
+   if(!f.walking||near)f.face=p.x>=f.x?1:-1
    if(dist(f,h)<10)this.separate(f)
    if((f.cd-=dt)<=0&&m&&dist(f,m)<2.5&&g.land.clear(f,m)){
-    f.cd=.85;this.hit(m,f.role==='ghost'?g.atk*(f.raid>d.seconds?8900:4600):24600,true)
+    f.cd=.85;f.attack=.27;f.face=m.x>=f.x?1:-1
+    this.hit(m,f.role==='ghost'?g.atk*(f.raid>d.seconds?8900:4600):24600,true)
     if(w)w.merit++
     f.life-=m.captain?23000:4800;if(f.life<=0)f.dead=true
    }
@@ -679,7 +691,7 @@ class Roads{
   this.log('rout',{fled:d.routed,surrendered:d.surrendered})
   this.withdraw()
   this.roll.disbanded=true;this.roll.rest.length=0;this.roll.off=this.roll.posted-this.roll.lost
-  this.army.length=0
+  this.army.length=0;this.vanguard=this.closestEnemy=null
   this.star(0);this.fill();this.shots=[];g.social.log(d.owner+' 接管赤沙城 · '+d.why)
   this.landmarks.find(a=>a.name==='戰旗').art='fort7'
   this.log('crown',{owner:d.owner,id:w.id});this.finishCity()
@@ -736,15 +748,18 @@ class Roads{
   if(!k.dead){
    if(d.stars>=6||w){
     // The emperor and his escort have keys to the imperial gate.
-    const outbound=!w&&k.y<28&&h.y>28
-    if(outbound||w&&!w.flag&&k.y>24){
+    // A wounded emperor falls back before the seven-star recall. Use
+    // the same body and gate route. There is no heal or damage immunity.
+    const defend=w?!w.flag:k.life<=k.max*.35
+    const outbound=!w&&!defend&&k.y<28&&h.y>28
+    if(outbound||defend&&k.y>24){
      const dir=outbound?1:-1
      k.x+=clamp(-15-k.x,-dt*5,dt*5)
      if(Math.abs(k.x+15)<.5)k.y+=dt*5*dir
      k.recall=true;k.hostile=true
     }else{
     k.hostile=true
-    if(w&&!w.flag){
+    if(defend){
      k.recall=true;g.move(k,k.home.x-k.x,k.home.y-k.y,dt*6)
     }else k.recall=false
     }
@@ -824,7 +839,7 @@ class Roads{
   const h=g.hero,j=b.job
   const times=[[.05,.45,.75],[.05,.25,.5,.75,1,1.3],[.05,.35,.7,1.05]][j]
   if((b.age+=dt)<times[b.beat])return
-  const beat=b.beat++,last=b.beat===times.length
+  const beat=b.beat++,last=b.beat===times.length,start=d.total
   const p=j===1&&!last&&beat>=2?radialPoint(b.origin,beat*2.1,2.7):h
   const r=last?9:beat===0?7:4.6
   if(!j&&beat===1){
@@ -881,9 +896,17 @@ class Roads{
    this.hit(v,g.atk*g.factor(3)*g.divine.skillBonus*(last?39000:14500)*(d.chain>=1000?1.4:1))
    if(last)this.knock(v,aimAngle(p,v),j===2?10:14)
   }
+  this.pulse={...posePoint(p),at:g.clock,j,r,last,beat}
+  if(d.total-start>1)this.volley={kills:d.total-start,at:g.clock}
   if(last)d.burst=null
  }
  get onFoot(){return this.d.walked||this.active||this.city}
+ // The current wound limits all healing in pursuit. In particular, a
+ // late assist or siphon must not refill the bar for one rendered frame.
+ limitHealing(){
+  const {d,g}=this
+  if(d.wound&&d.stars)g.hp=Math.min(g.hp,Math.max(1,g.max-d.wound))
+ }
  get active(){const d=this.d;return d.stars||d.red||d.cuffs||d.rising||d.war}
  get city(){return this.g.hero.x<0&&!this.g.s.raid&&!this.g.expedition}
  get enabled(){const g=this.g;return !g.social.war&&!g.social.duel&&!g.social.street?.red}
@@ -1284,9 +1307,12 @@ class Roads{
    if(solid&&!g.land.pass(o.x,o.y))Object.assign(o,this.closest(o))
   }
   shift(g.hero,true);g.emit('scrollWorld',{dx,dy});shift(g.beast,true);if(g.beast)g.beast.path=[]
-  for(const o of [...this.civilians.filter(m=>m.role!=='provinceGuard'&&m.hostile&&dist(m,old)<8),...this.army,...this.shots,...this.fx,...this.friends,this.tell,d.last,g.ember,g.departure,g.divine.pool])shift(o,o?.world)
+  for(const o of [...this.civilians.filter(m=>m.role!=='provinceGuard'&&m.hostile&&dist(m,old)<8),...this.army,...this.shots,...this.fx,...this.friends,this.blade,this.pulse,this.tell,d.last,g.ember,g.departure,g.divine.pool])shift(o,o?.world)
   for(const w of g.walls)for(const p of w.segments)shift(p)
   for(const v of this.fx)shift(v.from)
+  for(const v of this.blade?.contacts||[])shift(v)
+  for(const v of this.blade?.flank?.points||[])shift(v)
+  for(const v of this.pincer?.points||[])shift(v)
   for(const a of this.pending.values())shift(a)
   shift(d.burst?.origin);shift(g.divine.pool?.at)
   for(const z of g.zones){shift(z);shift(z.from);shift(z.to);shift(z.path?.from);shift(z.path?.to)}
@@ -1374,7 +1400,7 @@ class Roads{
   const {d,g}=this
   this.arrivals=n>d.stars
   d.stars=n;d.starAge=0
-  if(!n){this.pending.clear();this.closestEnemy=null;d.rallied=false;d.wound=0;this.shots=[];d.burst=null;d.heat=0;d.red=false;d.unseen=0;d.chain=0;this.tell=null}
+  if(!n){this.pending.clear();this.pincer=null;this.closestEnemy=null;this.vanguard=null;d.rallied=false;d.wound=0;this.shots=[];d.burst=null;d.heat=0;d.red=false;d.unseen=0;d.chain=0;this.tell=null}
   this.flow=null
   this.log('stars',{stars:n,why:d.why})
   this.say((n?'★'.repeat(n)+' ':'')+Pursuit.names[n]+' · '+d.why)
@@ -1386,7 +1412,10 @@ class Roads{
  near(p,r){
   if(!this.d.red)return []
   const list=[]
-  for(let m of this.army)if(!m.dead&&dist(m,p)<=r)list.push(m)
+  for(let m of this.army)if(!m.dead){
+   const x=m.x-p.x,y=m.y-p.y
+   if(x*x+y*y<=r*r)list.push(m)
+  }
   for(let m of this.civilians)if(this.targetable(m)&&dist(m,p)<=r)list.push(m)
   return list
  }
@@ -1402,7 +1431,10 @@ class Roads{
    m=this.citizen(m.x,m.y,m.name,m.scout?'guard':'peer',m.scout?360000:180000,m.icon)
    m.peer=peer.id;peer.dead=45
   }
-  if(!d.stars&&!d.war){d.total=0;d.rise=false;d.counters=0;d.chain=0}
+  if(!d.stars&&!d.war){
+   d.total=0;d.rise=false;d.counters=0
+   if(!d.firstCrown||!(d.chainLeft>0))d.chain=0
+  }
   const held=g.press;g.cancel();g.press=held
   if(m.home){
    // Only the explicit guild service is a non-lethal challenge. Drawing a blade is lethal.
@@ -1447,7 +1479,7 @@ class Roads{
   o.life=Math.max(0,o.life-damage)
   this.d.broken[o.key]={life:o.life,until:this.d.seconds+120}
   if(!o.life){
-   o.dead=true;this.changes++;this.flow=null
+   o.dead=true;this.changes++;this.masonry++;this.flow=null
    this.fxAt(o,'wood',1)
    this.log('break',{name:o.name})
    // A delayed collision after sheathing cannot reveal the player's new location.
@@ -1494,13 +1526,30 @@ class Roads{
   }else if(m.rank!=null)this.roll.lost++
   this.fallen(m,ally)
   if(ally||m.role==='provinceGuard'||m.subFor)return
-  d.total++;d.lifeKills++;d.chain++;d.chainLeft=8;d.best=Math.max(d.best,d.chain)
-  if(d.chain===10000)d.invincible=true
-  const index=Pursuit.bonus.indexOf(d.chain)
-  if(index>=0){this.say(d.chain+' 連斬 · '+Pursuit.gifts[index]);g.emit('lightning',g.hero)}
+  g.trainBlade()
+  d.total++;d.lifeKills++;this.advanceStreak(8)
   this.crime(m.rank>=0?5:m.home?3:1,m.rank>=0?'斬將':'斬殺')
   g.rage=Math.min(100,g.rage+2);g.divine.kill()
   this.reward(m)
+ }
+ // After the first coronation, live monsters on the six outdoor roads
+ // can sustain the same streak. This never touches the city census,
+ // the siege totals, experience, gear or crime.
+ get openField(){
+  const g=this.g
+  return !!this.d.firstCrown&&this.enabled&&!this.city&&!g.auto&&!g.stun&&!g.s.raid&&
+   !g.expedition&&!g.contest&&!this.d.cuffs&&!this.d.rising
+ }
+ advanceStreak(span){
+  const {d,g}=this
+  d.chain++;d.chainLeft=span;d.chainWindow=span
+  d.best=Math.max(d.best,d.chain)
+  if(d.chain===10000)d.invincible=true
+  const index=Pursuit.bonus.indexOf(d.chain)
+  if(index>=0){
+   if(d.firstCrown)this.log('streak',{count:d.chain,gift:Pursuit.gifts[index]})
+   this.say(d.chain+' 連斬 · '+Pursuit.gifts[index]);g.emit('lightning',g.hero)
+  }
  }
  reward(m){
   const {d,g}=this,F=g.social
@@ -1552,7 +1601,8 @@ class Roads{
  knock(m,a,force){
   if(m.structure||m.armour>0||m.role==='emperor')return
   m.vx=Math.cos(a)*force;m.vy=Math.sin(a)*force;m.air=force>8?.44:0
-  if(m.dead&&this.fx.length<32)this.fx.push({...posePoint(m),kind:'body',icon:m.icon,vx:m.vx,vy:m.vy,age:0})
+  if(m.dead&&this.fx.length<32)this.fx.push({...posePoint(m),kind:'body',icon:m.icon,role:m.role,rank:m.rank,
+   uid:m.uid,home:!!m.home,face:m.face,force,vx:m.vx,vy:m.vy,age:0})
  }
  fly(m,dt){
   const x=m.x+m.vx*dt,y=m.y+m.vy*dt,L=this.g.land
@@ -1581,7 +1631,8 @@ class Roads{
   const power=(charge||[sweep?17600:[10600,9900,9280][j],0,27000,67500,12200][i])*g.atk*mult
   const crit=rnd()<.17+g.traits.crit+g.mods[4]*.04
   const scale=(1+d.city.lessons*.04)*(this.identity==='魔頭'?1.09:this.identity==='劍客'&&!i?1.04:1)*(1+Math.min(.32,Math.max(0,g.s.level-180)*.0004))*(d.war?.drum>0?1.42:1)*(d.seal?1.18:1)*(crit?1.6:1)*(d.chain>=500?1.48:1)*(d.invincible?1.08:1)*(g.counterUntil>=g.clock?2.45:1)
-  let hits=0,executed=false,pursued=false
+  const start=d.total,contacts=[]
+  let hits=0,executed=false,pursued=false,flank
   const victims=this.near(h,r)
   // Only a deliberate directional swipe in red stance can catch bystanders.
   // A standing attack, an ally, an auto attack or a passive aura cannot do so.
@@ -1596,7 +1647,8 @@ class Roads{
   for(const v of victims){
    if(!heavy&&!i&&Math.cos(aimAngle(h,v)-a)<-.14)continue
    if(!g.land.clear(h,v))continue
-   let damage=power*scale
+   if(sweep&&!flank&&g.social.data.team.length>=2)flank=g.social.flanks(v)
+   let damage=power*scale*(flank&&v.uid===flank.uid?1.28:1)
    if(g.bonuses)damage=Relics.strike(g,v,damage,crit,i)
    const finisher=(sweep||charge)&&v.life<=v.max*.18&&!v.armour&&(!v.battle||!v.captain||v.broken>g.clock)
    if(finisher&&v.role!=='emperor'){
@@ -1617,6 +1669,7 @@ class Roads{
    }
    if(j===1&&i===2)v.stopped=1.25
    if(j===2){v.poison=4;v.dot=.3}
+   if(contacts.length<7)contacts.push(posePoint(v))
    this.hit(v,damage);hits++
    if(aerial&&!v.dead){
     v.vx*=.22;v.vy*=.22;v.air=.25
@@ -1637,6 +1690,12 @@ class Roads{
   for(const o of this.props)if(!o.dead&&dist(h,o)<Math.min(r,3.2)&&(o===this.mark||/門|貨攤|椅|桌/.test(o.name))){
    this.smash(o,power*scale);hits++
   }
+  // The artist uses this resolution record only. It cannot re-run a hit,
+  // supply an out-of-range victim, advance the simulation or enter a save.
+  this.blade={...posePoint(h),at:g.clock,j,i,a,r,heavy,crit,hits,contacts,flank,charged:!!charge,
+   kills:d.total-start,side:this.cadence%2?1:-1,tempered:g.s.equipped[0]?g.growth.temper||0:0}
+  if(flank)this.pincer={at:g.clock,points:[posePoint(h),...flank.points]}
+  if(this.blade.kills>1)this.volley={kills:this.blade.kills,at:g.clock}
   if(!i)g.cds[0]*=d.chain>=50?.6:.8
   if(d.chain>=300&&i)g.cds[i]*=.72
   if(i===3)g.cds[3]=Math.max(2.5,g.cds[3])
@@ -1644,7 +1703,7 @@ class Roads{
   g.rage=Math.min(100,g.rage+8);g.strike=.24;g.combo++;g.lastHit=g.clock
   g.hp=Math.min(g.max,g.hp+Math.min(g.max*.032,power*g.vamp*hits))
   if(heavy||pursued||executed)this.impact(i===3?7:r,crit)
-  if(!i)g.emit('cut',h)
+  if(!i&&(j||charge))g.emit('cut',h)
  }
  impact(r,crit){
   const g=this.g
@@ -1674,15 +1733,18 @@ class Roads{
  // troops go off duty, retaining their identities, wounds and cooldowns.
  fill(){
   const {d,army,roll}=this,n=d.stars,limit=Pursuit.strength[n]
-  let count=0
+  let count=0,stoodDown=false
   for(const m of army){
    if(m.dead)continue
    if(count>=limit){
+    stoodDown=true
+    if(this.mark===m)this.mark=null
     this.pending.delete(m.uid)
     if(!roll.disbanded)roll.rest.push(Roads.pack(m))
    }else army[count++]=m
   }
   army.length=count
+  if(stoodDown){this.vanguard=this.closestEnemy=null;this.nextRanks=0}
   const arrived=this.arrivals
   this.arrivals=false
   if(!n||roll.disbanded||d.unseen>=2)return
@@ -1712,7 +1774,7 @@ class Roads{
  entryPoints(n){
   const {g}=this,h=g.hero
   // Reachable tiles, staggered by lane. No polar spawn band that moves with the hero.
-  this.flow=this.flood(h,this.flow||undefined)
+  this.flow=this.flood(h,this.flow||undefined);this.flowCell=cityKey(h.x,h.y)
   const lanes=Array.from({length:8},()=>[]),back=[],open=[],taken=new Set()
   for(const a of [this.army,this.civilians,this.friends])
    for(const v of a)if(!v.dead)taken.add(cityKey(v.x,v.y))
@@ -1754,15 +1816,38 @@ class Roads{
  ranks(){
   const {g,d}=this,h=g.hero,ready=[]
   for(const m of this.army){
-   const r=Math.hypot(m.x-h.x,m.y-h.y)
-   if(m.dead||r>13){m.line=3;continue}
-   m.priority=r-(m.line===0?2.3:0)-(m.rank>=0?3.6:0)-(this.tell?.uid===m.uid?20:0)
+   const dx=m.x-h.x,dy=m.y-h.y,r=Math.sqrt(dx*dx+dy*dy)
+   const steps=this.flow?.[cityKey(m.x,m.y)]??0
+   if(m.dead||steps<0||r>26){m.line=3;m.relief=false;continue}
+   // A soldier on the opposite side of a wall must queue by walking
+   // distance. Otherwise all the melee slots can be stuck in a building.
+   m.priority=r+Math.max(0,steps-1.4*r)-(m.line===0?2.3:0)-(m.rank>=0?3.6:0)-(this.tell?.uid===m.uid?20:0)
    ready.push(m)
   }
+  // A packed reserve can still be outside the 26-tile tactical radius.
+  // When the advance runs short of files, release the closest reachable
+  // ones by walking distance. They still march through the gate and join
+  // the normal formations on approach. No new soldier, warp or free hit.
+  if(ready.length<16&&this.army.length>=40&&this.flow){
+   const rear=[]
+   for(const m of this.army)if(m.line===3&&!m.dead){
+    const steps=this.flow[cityKey(m.x,m.y)]
+    if(steps<0)continue
+    m.priority=steps
+    rear.push(m)
+   }
+   rear.sort((a,b)=>a.priority-b.priority||a.uid-b.uid)
+   for(let i=0;i<rear.length&&i<16-ready.length;i++)rear[i].relief=true
+  }
   ready.sort((a,b)=>a.priority-b.priority||a.uid-b.uid)
+  this.vanguard=ready.slice(0,28)
   let melee=2+Math.min(3,Math.floor(d.stars/2)),ranged=d.stars<5?1:2,next=3+Math.min(5,d.stars)
   const used=new Set()
+  // Let the nearest files reach vacancies even when a narrow doorway is
+  // occupied by another file. They still yield to people in front at contact.
+  let relief=56
   for(const m of ready){
+   m.relief=relief-->0
    const bow=m.role==='bow'||m.role==='engine'
    if(bow?ranged>0:melee>0){
     if(bow)ranged--;else melee--
@@ -1778,6 +1863,41 @@ class Roads{
    }else m.line=next-->0?1:2
   }
   this.nextRanks=g.clock+.25
+ }
+ // Reserve space at the start of the step, including troops whose turn is
+ // later and columns waiting outside the camera. This is distinct from the
+ // contact hash below. Separation after movement alone lets a long queue
+ // force everyone at a doorway into the same position.
+ indexMarch(){
+  const first=this.marchHead??=new Int16Array(64*32)
+  if(!this.marchNext||this.marchNext.length<this.army.length)this.marchNext=new Int16Array(Math.max(1000,this.army.length))
+  const next=this.marchNext
+  first.fill(-1)
+  for(let i=0;i<this.army.length;i++){
+   const a=this.army[i]
+   if(a.dead||a.down>0||a.air>0)continue
+   const k=Math.floor(a.x/3)+24+(Math.floor(a.y/3)+4)*64
+   next[i]=first[k];first[k]=i
+  }
+ }
+ static marchCells=[-65,-64,-63,-1,0,1,63,64,65]
+ yieldLane(m,x,y){
+  const first=this.marchHead,next=this.marchNext
+  const key=Math.floor(m.x/3)+24+(Math.floor(m.y/3)+4)*64
+  const space=m.line===1?1.36:1.48,limit=space*space
+  for(const off of Roads.marchCells){
+   for(let i=first[key+off];i>=0;i=next[i]){
+    const b=this.army[i]
+    if(b===m)continue
+    const dx=m.x-b.x,dy=(m.y-b.y)*.78,d=dx*dx+dy*dy
+    if(d>=limit)continue
+    const ox=x-b.x,oy=(y-b.y)*.78
+    // Existing tight groups, e.g. an old save, may always spread out.
+    if(d+.000001>=ox*ox+oy*oy)continue
+    m.x=x;m.y=y
+    return
+   }
+  }
  }
  // A local spatial hash separates actual feet, including actors passing through
  // a gate. Resolve in world space; the painter never moves a hit box.
@@ -1939,28 +2059,30 @@ class Roads{
  tick(dt){
   const {g,d}=this,h=g.hero
   d.seconds+=dt
+  if(d.chain&&((d.chainLeft-=dt)<=0||d.firstCrown&&(g.stun||g.auto||!this.enabled||g.contest||g.s.raid||g.expedition))){
+   d.chain=d.chainLeft=0
+  }
   if(!this.enabled)return
   if(this.parked.size||this.pendingTiles.size)this.remote(dt)
   this.crossroads()
   const area=this.place()
   if(area!==this.area){if(this.area)this.log('cross',{from:this.area,to:area});this.area=area}
-  if(d.wound&&d.stars)g.hp=Math.min(g.hp,g.max-d.wound)
+  this.limitHealing()
   if(d.crowned&&d.city.front)this.advanceFronts(dt)
   if(!this.active&&!this.city&&!this.army.length&&!this.fx.length&&!d.crowned){
    if(!g.auto&&d.walked){this.citizens();this.grudge(dt)}
    return
   }
   if(this.buffer&&g.clock<=this.buffer&&!g.cds[0]){this.buffer=0;g.manualSkill(0)}
-  if(d.chain&&(d.chainLeft-=dt)<=0)d.chain=0
   for(let i=this.fx.length-1;i>=0;i--){
    const o=this.fx[i];o.age+=dt
    if(o.vx||o.vy)this.fly(o,dt)
-   if(o.age>(o.kind==='scorch'?3:o.kind==='crack'?1.6:.42))this.fx.splice(i,1)
+   if(o.age>(o.kind==='scorch'?3:o.kind==='crack'?1.6:o.kind==='body'?.52:.42))this.fx.splice(i,1)
   }
   if(++this.step%20===0)for(const key in d.broken){
    const o=this.blocks.get(+key)
    if(o&&d.broken[key].until<=d.seconds&&dist(o,h)>2){
-    o.life=o.max;o.dead=false;this.changes++;delete d.broken[key];this.flow=null
+    o.life=o.max;o.dead=false;this.changes++;this.masonry++;delete d.broken[key];this.flow=null
    }
   }
   this.bins.clear()
@@ -1990,13 +2112,26 @@ class Roads{
     }
     if(v.alarm>0&&d.seconds>=v.alarm){this.crime(2,'目擊報官');v.alarm=-1}
     if(v.flee&&dist(v,v.home)<5.4)g.move(v,v.x-h.x,v.y-h.y,dt*2.3)
-   }else if(!d.stars){v.challenge=false;v.alarm=0;v.flee=false;v.hostile=false;if(!v.hunterAI&&dist(v,v.home)>2.8)g.move(v,v.home.x-v.x,v.home.y-v.y,dt)}
+   }else if(!d.stars){
+    v.challenge=false;v.alarm=0;v.flee=false;v.hostile=false
+    if(v.hunterAI)continue
+    const far=dist(v,v.home)>2.8
+    if(far)g.move(v,v.home.x-v.x,v.home.y-v.y,dt)
+    else if(this.city&&v.errand&&dist(v,h)>2.6){
+     const dx=v.errand.x-v.x,dy=v.errand.y-v.y,step=Math.hypot(dx,dy)
+     if(step>.025)g.move(v,dx,dy,Math.min(dt*1.3,step))
+    }
+   }
   }
   this.finishCity()
   if(!d.stars){if(this.army.length)this.fill();return}
   d.starAge+=dt
   if(!this.roll.disbanded&&d.heat>=Pursuit.heat[d.stars+1]&&d.starAge>[0,4,5,5,9,6,7][d.stars])this.star(d.stars+1)
-  if(!this.flow||this.step%6===0)this.flow=this.flood(d.unseen>1?d.last:h,this.flow||undefined)
+  const tracked=d.unseen>1?d.last:h,targetCell=cityKey(tracked.x,tracked.y)
+  // Doors, walls, star transitions and crossings invalidate flow at source.
+  if(!this.flow||this.step%6===0&&targetCell!==this.flowCell){
+   this.flow=this.flood(tracked,this.flow||undefined);this.flowCell=targetCell
+  }
   let seen=false,nearest=Infinity,close=0
   this.closestEnemy=null
   if(this.legacyRanks){
@@ -2013,15 +2148,18 @@ class Roads{
   }
   if(!this.nextRanks||this.nextRanks<=g.clock)this.ranks()
   this.resolve(dt)
+  if(this.army.length>=40)this.indexMarch()
   for(const m of this.army){
    if(m.dead)continue
-   const r=dist(m,h)
+   const dx=m.x-h.x,dy=m.y-h.y,r=Math.sqrt(dx*dx+dy*dy)
    if(r<nearest){nearest=r;this.closestEnemy=m}
    if(r<3)close++
    if(!seen&&r<(d.city.intel>d.seconds?3:7.8)&&g.land.clear(m,h))seen=true
    if(r>12&&this.step%4!==m.uid%4)continue
    const x=m.x,y=m.y
+   const queue=m.line>0&&!m.relief&&this.army.length>=40&&!m.vx&&!m.vy&&!m.down&&!m.air
    this.unit(m,r>12?dt*4:dt,d.unseen>1?d.last:h)
+   if(queue&&(m.x!==x||m.y!==y))this.yieldLane(m,x,y)
    m.walking=Math.abs(x-m.x)+Math.abs(y-m.y)>.025
    if(r<=13)this.separate(m)
    if(d.rising||d.cuffs){this.fill();return}

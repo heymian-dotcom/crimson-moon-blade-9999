@@ -22,12 +22,70 @@ class FrameBudget{
   this.frames++
   this.time+=Math.min(.12,dt)
   if(this.time<.55)return false
-  const slow=this.frames/this.time<(this.level?20:36)
+  const slow=this.frames/this.time<(this.level?27:36)
   this.frames=this.time=0
   this.slowSamples=slow?this.slowSamples+1:0
   if(this.slowSamples<(this.level?2:1))return false
   this.slowSamples=0
   this.level++
   return true
+ }
+}
+
+// The phone always opens at 1x. Only peaceful travel can earn a single
+// higher-resolution pass, and only after a sustained fast sample. Leave
+// room for combat. A large delay cannot cause a down/up allocation loop.
+class TravelBudget extends FrameBudget{
+ constructor(){
+  super(false)
+  this.detail=1;this.open=true;this.restart()
+ }
+ restart(){this.testFrames=this.late=this.span=0}
+ scale(w,h,limit){
+  if(this.detail===1)return super.scale(w,h,limit)
+  return Math.max(super.scale(w,h,limit),Math.min(devicePixelRatio,this.detail,Math.sqrt(800000/(w*h))))
+ }
+ sample(dt){
+  if(!this.open||this.level!==1||dt<=0||devicePixelRatio<1.25)return super.sample(dt)
+  if(this.detail===1&&super.sample(dt)){this.open=false;return true}
+  this.testFrames++;this.span+=Math.min(.12,dt)
+  if(dt>.025)this.late++
+  if(this.span<(this.detail===1?3:.9))return false
+  const rate=this.testFrames/this.span,slow=this.late/this.testFrames
+  this.restart()
+  if(this.detail===1){
+   if(rate<56||slow>.035)return false
+   this.detail=1.5
+  }else{
+   if(rate>=50&&slow<.16)return false
+   this.open=false;this.detail=1
+  }
+  this.frames=this.time=this.slowSamples=0
+  return true
+ }
+}
+
+// Optional live measurements for the player's own device. A menu, loss of
+// focus or a suspended tab ends the sample. No timers or network reporting.
+const FrameMeter={
+ active:false,last:null,
+ reset(){this.last=null;this.span=0;this.gaps=[]},
+ label(){return '實時幀率 · '+(this.active?'開':'關')},
+ toggle(output){
+  this.active=!this.active;this.reset()
+  output.hidden=!this.active
+  output.textContent=this.active?'FPS …':''
+ },
+ mark(now,output){
+  if(this.last===null){this.last=now;return}
+  const dt=now-this.last;this.last=now
+  if(dt<=0)return
+  this.span+=dt;this.gaps.push(dt)
+  if(this.span<1000)return
+  const n=this.gaps.length
+  this.gaps.sort((a,b)=>a-b)
+  const p95=Math.round(this.gaps[Math.ceil(n*.95)-1])
+  output.textContent=Math.round(1000*n/this.span)+' FPS · P95 '+p95+' ms'
+  this.span=0;this.gaps.length=0
  }
 }

@@ -1,0 +1,225 @@
+/* Only commands that matter right now stay in the world. */
+#shortcuts[data-mode=field]{display:none}
+#play #settings{
+ display:flex;align-items:center;justify-content:center;gap:5px;width:max(77px,5.55em);height:44px;
+ background:linear-gradient(160deg,#493324ee,#171722ee 80%);border:1px solid #d7a662;
+ border-radius:8px;color:#ffebba;font-size:max(13px,.93em);letter-spacing:.06em
+}
+#settings svg{width:20px;height:20px;stroke-width:2.5;stroke-linecap:round}
+#settings #cloudDoor{position:absolute;inset:0;width:auto;min-height:0;background:none;border:0;pointer-events:none}
+#play #right{gap:12px}
+#play #mini{width:clamp(64px,18.2vw,98px)}
+#play.streetFight #mini{margin:0;width:clamp(64px,18.2vw,88px)}
+#play #right:has(#dailyDoor:not([hidden])){gap:6px}
+#play #right:has(#dailyDoor:not([hidden])) .icons{margin-top:4px}
+#identity{text-shadow:0 1px 2px #050606}
+#play #top{width:clamp(184px,52.5vw,278px)}
+#play #portrait{width:3.85em}
+#play #bars .name{letter-spacing:0;gap:4px}
+#play #mission{font-size:max(12px,.94em);line-height:1.44;margin-top:1em}
+#play:not(.inFieldHunt) #mission{background:linear-gradient(90deg,#0b1018db,#101320a6 66%,transparent);border-color:#e2b066}
+#play.streetFight #mission{border-color:#ff8156}
+#play.streetFight #chapter{color:#ffcf80}
+#play #right :is(#dailyDoor,#fieldDoor){margin:0}
+@media(orientation:portrait){
+ /* The stick occupies 7.6em above its 1.25em inset. Base both command
+    positions on the stick's units, not the smaller type on a button. */
+ #play{--field-action-floor:calc(var(--bottom) + 8.85 * var(--em) + 9px)}
+ #play:not(.inFieldHunt,.showdown):has(#shortcuts[data-mode=field]) #controls{bottom:calc(var(--bottom) + 1.35em)}
+ #play:not(.inFieldHunt,.showdown):has(#shortcuts[data-mode=field]) #joystick{bottom:calc(var(--bottom) + 1.25em)}
+ #play:not(.inFieldHunt,.showdown):has(#shortcuts[data-mode=field]) :is(#auto,#redDoor){
+  bottom:var(--field-action-floor);font-size:clamp(12px,3.28vw,16px);
+  padding:.22em .62em .22em .32em;gap:.28em;left:var(--side)
+ }
+ #play:not(.inFieldHunt,.showdown):has(#shortcuts[data-mode=field]) #redDoor{left:calc(var(--side) + max(98px,7.95em))}
+ #play:not(.inFieldHunt,.showdown):has(#shortcuts[data-mode=field]) :is(#feed,#toast){
+  bottom:calc(var(--field-action-floor) + 50px);left:var(--side);max-width:52vw
+ }
+ #play.streetFight:not(.inFieldHunt) #toast{font-family:system-ui;font-size:clamp(12px,3.2vw,16px)}
+ #play:not(.showdown) #focus{width:auto;max-width:55vw;left:var(--side);transform:none;top:calc(var(--top) + 11em);text-align:left}
+ #play #target{font-size:.94em}
+ #play #focus .gauge{min-width:126px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #play #right{gap:7px}
+ #play #mini{width:61px}
+ #play #portrait{width:3.4em}
+ #play #top{width:min(30vw,242px)}
+ #play #mission{line-height:1.36;margin-top:.8em;padding:4px 7px}
+ #play #right .icons{margin-top:3px}
+ #play #settings{font-size:13px}
+ #play #right :is(#dailyDoor,#fieldDoor){position:absolute;left:auto;right:84px;width:74px}
+ #play #right #dailyDoor{top:0}
+ #play #right #fieldDoor{top:48px}
+ #play:not(.inFieldHunt) #feed{max-width:27vw}
+}
+/* The contents scroll independently of the six permanent navigation targets. */
+#shade.inHall{
+ --width:min(100%,628px);flex-direction:column;justify-content:center;gap:0;
+ background:#05090fc9;backdrop-filter:none;padding:var(--top) max(8px,env(safe-area-inset-left),env(safe-area-inset-right)) var(--bottom)
+}
+#shade.inHall #panel{min-height:0;min-width:0;max-height:calc(100% - 52px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#shade.inHall:not(.journal,.outlands,.fitting,.vault,.royal) #panel{
+ width:var(--width);border:1px solid #a78053;outline:none;border-bottom:0;border-radius:12px 12px 0 0;
+ background:linear-gradient(160deg,#292327,#10161f 56%,#16171e);box-shadow:0 10px 36px #0008;
+}
+#shade.inHall:not(.journal,.outlands,.fitting,.vault,.royal) #panel .close{background:#120f14b8;border-radius:50%;color:#ffdb9c;z-index:3}
+#shade.inHall #panel.hallPage{padding:12px clamp(10px,3.2vw,18px) 14px;scrollbar-color:#956944 #151519}
+#shade.inHall #panel.hallPage h1{font-size:21px;line-height:1.42;letter-spacing:.12em;margin:0 40px 9px;text-align:center}
+#hallRail{
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:var(--width);height:52px;flex:none;overflow:hidden;
+ border-radius:0 0 12px 12px;border:1px solid #a78053;background:#0e121b;position:relative;z-index:4
+}
+#hallRail button{font-size:clamp(14px,3.8vw,16px);color:#e6d6bd;min-width:44px;min-height:44px;touch-action:manipulation}
+#hallRail button[aria-current=page]{color:#ffe3a1;background:linear-gradient(#9950278f,#40241d63);border-top:3px solid #efaf55}
+#panel.hallPage small{font:500 13px/1.46 system-ui;letter-spacing:0;color:#dccdb7}
+.hallHead,.hallHint,.hStats{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:5px;flex-wrap:wrap}
+.hallHead{margin:7px 0;color:#f8d294;font-size:16px}
+.hallHead span,.hallHint,.hStats{font:600 clamp(12px,3.1vw,14px)/1.46 system-ui;color:#cbc3b8;font-variant-numeric:tabular-nums}
+.hStats{padding:3px 0 7px;justify-content:space-around}
+.hStats b{color:#f8d294}
+.hallPage .choices{display:flex;align-items:stretch;gap:6px;margin:8px 0}
+.hallPage .choices>*{flex:1;min-width:0;align-content:center}
+#panel.hallPage button.chip{
+ font-size:clamp(13px,3.6vw,16px);padding:5px;border-radius:6px;color:#f1dbb3;border-color:#795f43;background:#302727;min-height:44px
+}
+#panel.hallPage .chip.active{background:linear-gradient(#ac4726,#762617);border-color:#dd9956;color:#fff2ca}
+#panel.hallPage .chip small{display:block;font:500 12px/1.3 system-ui;color:#f2debe}
+#panel.hallPage .chip:disabled{opacity:.68}
+#panel.hallPage .hallBlade,#panel.hallPage .hallAuto{
+ padding:9px 10px;border-radius:8px;border:1px solid #91633f;background:linear-gradient(105deg,#3d1d1dce,#191921de),url(small/bg.webp) center/cover;
+ margin-bottom:9px;text-align:left
+}
+#panel.hallPage .hallAuto{background:linear-gradient(98deg,#1c3132,#131f2d);border-color:#466665}
+#panel.hallPage section :last-child{margin-bottom:0}
+#panel.hallPage .hallAuto .hallHead:first-child{margin-top:0}
+.bladeTitle,.hFound>button,.mate{display:flex;align-items:center;gap:10px}
+.bladeTitle img{height:54px;width:54px;object-fit:contain}
+.bladeTitle>span,.mate span,.hFound span{flex:1;min-width:0;text-align:left}
+.bladeTitle strong,.stockList strong{color:#ffce86;text-align:right;font:700 17px Georgia,serif}
+#panel .bladeTitle small,.mate small{display:block}
+.hMeter{background:#080f18;height:5px;overflow:hidden;border-radius:9px;margin:5px 0}
+.hMeter i{display:block;height:100%;background:linear-gradient(90deg,#29a37e,#a9f8c4)}
+.hallHint{color:#ace1d0;margin-bottom:6px}
+.hallGrid,.hallSlots,.stockList,.hallRoutes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:9px 0}
+.hallRoutes{grid-template-columns:repeat(3,minmax(0,1fr))}
+#panel.hallPage button.entryIcon{border-radius:7px;padding:6px 1px;font-size:14px;line-height:1.4;background:#ffffff04;border:1px solid #85694477;color:#f7e6c4}
+.entryIcon img{width:clamp(32px,7vh,48px);height:clamp(32px,7vh,48px);object-fit:contain;display:block;margin:0 auto 4px}
+.hallPage .entryIcon span{display:block;white-space:nowrap}
+.hallEdition{display:block;text-align:center}
+#panel .hFound>button{width:100%;min-height:44px;border:0;border-top:1px solid #5c837a66;background:transparent;color:#ffdf8e;padding:3px 6px}
+#panel .hFound>button:active{background:#48775f47}
+.hFound img{width:30px;height:30px;object-fit:contain}
+.hFound span{font-size:14px}
+.mate{padding:6px 0;border-bottom:1px solid #a06d3b50}
+.mate img{width:52px;height:52px;object-fit:contain}
+.mate button{min-width:62px}
+.stockList{grid-template-columns:repeat(2,minmax(0,1fr))}
+#panel .stockList button{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:space-around;text-align:left;padding:6px;background:#15171a;border-radius:5px;border-color:#94714d}
+#panel .stockList button.picked{background:#3f2a21;border-color:#ffe0a2}
+.stockList img{width:34px;height:34px;object-fit:contain}
+.stockList b,.stockList small{display:block;font-size:13px}
+.stockList span{flex:1;min-width:92px}
+#panel .stockList strong{font-size:15px}
+@media(max-height:704px) and (orientation:portrait){
+ #shade.inHall{padding-top:max(5px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+ #panel.hallPage .entryIcon img{width:32px;height:32px;margin-bottom:1px}
+ #panel.hallPage .bladeTitle img{height:42px;width:42px}
+ #panel.hallPage .entryIcon span{font-size:13px}
+ #shade.inHall #panel.hallPage h1{margin-bottom:2px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #shade.inHall{--width:min(100%,780px);flex-direction:row}
+ #shade.inHall #panel{max-width:calc(100% - 70px);max-height:100%;height:100%}
+ #shade.inHall:not(.journal,.outlands,.fitting,.vault,.royal) #panel{border-bottom:1px solid #a78053;border-radius:10px 0 0 10px}
+ #hallRail{width:70px;height:100%;grid-template-columns:1fr;grid-template-rows:repeat(6,1fr);border-radius:0 10px 10px 0;overflow-y:auto}
+ #hallRail button[aria-current=page]{border-top:0;border-left:3px solid #efaf55}
+ .hallGrid{grid-template-columns:repeat(4,1fr)}
+ #panel.hallPage button.entryIcon{display:flex;align-items:center;justify-content:center;gap:6px}
+ .entryIcon img{width:28px;height:28px;margin:0}
+}
+/* The rail stays under the same thumb when a longer tab opens. */
+#shade.inHall #panel{height:min(748px,calc(100% - 52px))}
+#shade.inHall #panel .close{position:sticky;float:right;right:0;top:0;margin:-3px -3px -41px -41px;z-index:8}
+#shade.inHall #panel.hallPage .close{margin-top:-5px}
+@media(orientation:landscape) and (max-height:540px){
+ #shade.inHall #panel{height:100%}
+ #shade.inHall #panel.hallPage:has(.hallEdition){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;align-content:start;padding:8px 12px
+ }
+ #shade.inHall #panel:has(.hallEdition) .close{position:absolute;top:3px;right:5px;float:none;margin:0}
+ #panel:has(.hallEdition) :is(h1,.hStats,.hallGrid,.hallEdition){grid-column:1/-1}
+ #shade.inHall #panel.hallPage:has(.hallEdition) h1{font-size:18px;line-height:1.1;margin:5px 40px 0}
+ #panel:has(.hallEdition) .hStats{padding:0;justify-content:center;gap:24px}
+ #panel:has(.hallEdition) :is(.hallBlade,.hallAuto,.hallGrid){margin:0;padding:6px}
+ #panel:has(.hallEdition) .hallGrid{padding:0}
+ #panel:has(.hallEdition) .bladeTitle img{width:40px;height:40px}
+ #panel:has(.hallEdition) .bladeTitle{font-size:14px}
+ #panel:has(.hallEdition) .chip{font-size:14px;padding:3px}
+ #panel:has(.hallEdition) .entryIcon{font-size:13px}
+ #panel:has(.hallEdition) .hallHead{font-size:14px}
+}
+@media(max-width:340px){
+ #shade.inHall #panel.hallPage{padding:8px}
+ #panel.hallPage :is(.hallBlade,.hallAuto){padding:6px 8px}
+ #panel.hallPage .chip{font-size:13px}
+ #panel.hallPage .bladeTitle{gap:6px;font-size:14px}
+ #panel.hallPage .hStats{font-size:11.6px}
+}
+/* Keep the frequently changing canvas from repainting the four HUD corners. */
+#play.roadBusy>:is(#top,#right,#controls,#joystick,#auto,#redDoor){will-change:transform;contain:layout style}
+.hParty{display:flex;align-items:center;gap:7px;justify-content:space-between;color:#f9d991;border-radius:7px;padding:5px 10px;margin:0 0 8px;background:#292327;border:1px solid #785c43;font-size:15px}
+.hParty span{display:flex;gap:3px;align-items:center;justify-content:center;flex:1}
+.hParty :is(i,img){display:block;width:clamp(22px,7.54vw,38px);aspect-ratio:1;border-radius:50%;object-fit:cover;background:#110e11;border:1px solid #9a7859}
+.hParty .resting{opacity:.42}
+.hParty i{border-style:dashed}
+.hParty button{min-width:80px}
+.hallNote{color:#90ffcf;font-weight:bold;line-height:1.55;margin:-3px 0 6px;text-align:center;font-size:14px}
+#shade.inHall #panel:not(.hallPage) h1{padding:0 40px}
+@media(max-width:350px){
+ .hParty{font-size:13px;padding:3px 6px}
+ .hParty span{gap:1px}
+ .hParty button{min-width:74px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #panel:has(.hallEdition) :is(.hParty,.hallNote){grid-column:1/-1}
+ #panel:has(.hallEdition) .hParty{gap:12px;margin:0;justify-content:center;padding:1px}
+ #panel:has(.hallEdition) .hParty span{flex:0}
+ #panel:has(.hallEdition) .hParty :is(i,img){width:29px}
+}
+#autoGrabs{display:block;font:600 11.5px/1.5 system-ui;color:#8ff7d2;font-variant-numeric:tabular-nums}
+#autoGrabs:empty{display:none}
+#play #frameStats{position:absolute;pointer-events:none;z-index:4;top:var(--top);left:50%;transform:translateX(-50%);font:600 11px/1.5 system-ui;font-variant-numeric:tabular-nums;color:#cfffea;background:#051317dc;border-radius:5px;padding:2px 6px;white-space:nowrap}
+#shade.inHall #panel.hallPage .close{margin-top:-10px}
+@media(orientation:portrait){
+ #play #frameStats{top:auto;bottom:max(env(safe-area-inset-bottom),1px)}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #play.streetFight #mini{width:64px}
+ #play #right :is(#dailyDoor,#fieldDoor){right:85px}
+}
+@media(max-height:610px) and (orientation:portrait){
+ #shade.inHall #panel.hallPage{padding:10px 8px 5px}
+ #shade.inHall #panel.hallPage h1{font-size:18px;margin-bottom:6px}
+ #panel.hallPage .hStats{padding:2px 0 5px}
+ #panel.hallPage :is(.hallBlade,.hallAuto){padding:5px 7px;margin-bottom:6px}
+ #panel.hallPage .choices{margin:4px 0}
+ #panel.hallPage .hallGrid{gap:4px}
+ #panel.hallPage .entryIcon{padding:2px 0;font-size:13px}
+ #panel.hallPage .entryIcon img{width:27px;height:27px}
+ #panel.hallPage .bladeTitle img{height:37px;width:37px}
+ #panel.hallPage .hParty{margin-bottom:6px;padding:1px 6px}
+ #panel.hallPage .hallHead{margin:4px 0}
+ #panel.hallPage .hallEdition{font-size:11px}
+}
+/* The book is a flex spread. Its close button must not consume a row. */
+#shade.inHall.journal #panel{position:relative}
+#shade.inHall.journal #panel .close{position:absolute;inset:0 2px auto auto;margin:0;width:44px;height:44px}
+#shade.inHall.journal .bookTabs{flex-basis:44px;padding-right:46px}
+#shade.inHall #panel.hallPage .close{top:-10px}
+@media(max-width:350px){#shade.inHall.journal .bookTabs button{padding:0 8px}}
+
+/* These two visual settings also stay within reach when the battle
+   report temporarily replaces out-of-combat management. */
+#panel .battleScreen{display:grid;grid-template-columns:1fr 1.2fr;gap:7px;margin:8px 0 12px}
+#panel .battleScreen button{min-height:44px;margin:0;padding:6px;font-size:clamp(12px,3.4vw,15px)}
