@@ -497,7 +497,9 @@ function skillHUD(g){
  $('hit').classList.toggle('primed',counter||combo===2)
 }
 let buffered=null
+const orderTouches=new Map(),orderClicks=new WeakSet()
 function resetInputs(){
+ orderTouches.clear()
  if(heldPerson){clearTimeout(heldPerson.timer);heldPerson=null}
  if(drill)TouchTrial.stick(false)
  buffered=null
@@ -924,8 +926,34 @@ function action(op){
  case 'settle':settle();break
  }
 }
+// A secondary contact on a phone often has no click event while another
+// finger holds the stick or attack. Commit an in-world command on release,
+// only if it still points to the same order and hasn't slid off the button.
+function fieldCommand(b){
+ const r=G.roads
+ if(!r||menu||G.contest||SaveDesk.locked||!ready||b.hidden||b.disabled)return
+ if(b.id==='mission')return (r.city||r.d.crowned&&dist(G.hero,G.land.gate)<3)&&r.serviceName()
+ if(b.id==='fieldDoor')return r.siege
+ if(b.id==='dailyDoor')return r.siege||r.d.stars===6||r.d.crowned&&r.d.city.front
+}
+for(const id of ['mission','dailyDoor','fieldDoor']){
+ const b=$(id)
+ b.addEventListener('pointerdown',e=>{
+  orderClicks.delete(b)
+  if(e.pointerType!=='touch'||e.button!==0||e.isPrimary&&joyId===null&&downId===null)return
+  const order=fieldCommand(b)
+  if(!order)return
+  e.preventDefault()
+  orderClicks.add(b)
+  orderTouches.set(e.pointerId,{b,order})
+  capture(b,e.pointerId)
+ })
+}
 $('play').addEventListener('click',e=>{
  let b=e.target.closest('[data-op]')
+ // Ignore only the compatibility click. A fresh press clears the marker,
+ // and keyboard or assistive activation (detail 0) works as before.
+ if(e.detail&&orderClicks.has(b))return
  if(b&&ready)action(b.dataset.op)
 })
 const controlled=()=>crownFight?.g||G
@@ -975,6 +1003,12 @@ $('joystick').onpointerdown=e=>{
 }
 $('joystick').onpointermove=e=>{if(e.pointerId===joyId)moveStick(e)}
 function release(e){
+ const press=orderTouches.get(e.pointerId)
+ if(press){
+  orderTouches.delete(e.pointerId)
+  const b=press.b
+  if(e.type==='pointerup'&&fieldCommand(b)===press.order&&b.contains(document.elementFromPoint(e.clientX,e.clientY)))action(b.dataset.op)
+ }
  if(heldPerson?.id===e.pointerId){
   const {m,timer}=heldPerson;clearTimeout(timer);heldPerson=null
   if(e.type==='pointerup'&&!menu){

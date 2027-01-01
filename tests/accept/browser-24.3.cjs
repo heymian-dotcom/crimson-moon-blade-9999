@@ -336,3 +336,78 @@ test('fractional rage fits the phone ultimate without rounding up a premature ca
  }))
  assert.deepEqual(rows,[['0%',false,true],['56%',false,true],['99%',false,true],['',true,true]])
 })
+
+test('a second thumb can strike the drum, change orders and fire once without letting go of the stick',async t=>{
+ const save=character({...opts,n:0},(s,E,g)=>{
+  s.hasSeenForms=true
+  Object.assign(g.hero,g.roads.drum)
+  Object.assign(g.roads.d,{walked:true,crowned:true,owner:'赤月義軍',nextRaid:180})
+  s.roads=g.roads.save()
+ })
+ const p=await session(t,{save})
+ await p.waitForFunction(()=>ready&&!menu)
+ const cdp=process.env.WEBKIT?null:await p.context().newCDPSession(p)
+ const point=async(selector,id)=>{
+  const box=await p.locator(selector).boundingBox()
+  assert(box,selector)
+  return {x:box.x+box.width/2,y:box.y+box.height/2,id}
+ }
+ const stick=await point('#joystick',1)
+ // CDP sends concurrent, trusted contacts. WebKit supports only a single
+ // native tap through Playwright, so exercise its pointer path separately.
+ const send=async(type,pnt,selector)=>{
+  if(cdp){
+   const both=type==='Start'&&pnt.id===2
+   return cdp.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:both?[stick,pnt]:[pnt]})
+  }
+  await p.evaluate(({type,pnt,selector})=>{
+   const b=document.querySelector(selector)
+   b.dispatchEvent(new PointerEvent(type==='Start'?'pointerdown':'pointerup',{
+    pointerType:'touch',isPrimary:pnt.id===1,pointerId:pnt.id,clientX:pnt.x,clientY:pnt.y,
+    bubbles:true,cancelable:true,button:0,buttons:type==='Start'?1:0}))
+  },{type,pnt,selector})
+ }
+ const tap=async selector=>{
+  const pt=await point(selector,2)
+  await send('Start',pt,selector)
+  await send('End',pt,selector)
+  assert(await p.evaluate(()=>joyId!==null&&!menu))
+ }
+ await send('Start',stick,'#joystick')
+ await tap('#mission')
+ assert.equal(await p.evaluate(()=>G.roads.theatres.length),6)
+ await p.locator('#dailyDoor').waitFor({state:'visible'})
+ await tap('#dailyDoor')
+ assert.deepEqual(await p.evaluate(()=>G.roads.theatres.map(v=>v.order)),[1,1,1,1,1,1])
+ await p.evaluate(()=>{
+  G.roads.startWar(true)
+  const stone=G.roads.stone
+  window.shots=0
+  G.roads.stone=function(){window.shots++;return stone.call(this)}
+ })
+ await p.locator('#fieldDoor').waitFor({state:'visible'})
+ await tap('#fieldDoor')
+ assert.deepEqual(await p.evaluate(()=>[shots,G.roads.siege.cannon>0]),[1,true])
+ // A synthesized compatibility click must not submit a second order.
+ await p.evaluate(()=>$('fieldDoor').dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1})))
+ await send('End',stick,'#joystick')
+ await p.locator('#dailyDoor').tap()
+ assert.deepEqual(await p.evaluate(()=>[joyId,G.roads.siege.order,shots,menu]),[null,1,1,''])
+ // Losing a pointer, slipping off the button or hiding the window cancels.
+ const orders=await p.evaluate(()=>{
+  const b=$('dailyDoor'),r=b.getBoundingClientRect(),log=[]
+  const fire=(type,x=r.left+8)=>b.dispatchEvent(new PointerEvent(type,{
+   pointerType:'touch',isPrimary:false,pointerId:42,clientX:x,clientY:r.top+10,
+   bubbles:true,cancelable:true,button:0,buttons:type==='pointerdown'?1:0}))
+  for(const type of ['pointercancel','lostpointercapture','outside','blur']){
+   fire('pointerdown')
+   if(type==='blur')window.dispatchEvent(new Event(type))
+   else if(type!=='outside')fire(type)
+   fire('pointerup',type==='outside'?1:undefined)
+   log.push(G.roads.siege.order)
+  }
+  b.click() // keyboard-style activation after cancellation
+  return [...log,G.roads.siege.order]
+ })
+ assert.deepEqual(orders,[1,1,1,1,2])
+})
