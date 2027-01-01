@@ -90,4 +90,5 @@ async function bench(size){
   assert.ok(!data.menu&&data.unchanged&&data.unique===z.alive&&a.every(q=>q.posted===size&&q.alive+q.lost+q.off===size)&&data.delay!=null)
  }finally{await run.close()}
 }
-;(async()=>{for(const s of process.argv[3]?[Number(process.argv[3])]:[160,300,500,1000])await bench(s)})().catch(e=>{console.error(e);process.exitCode=1})
+module.exports={contentRSS}
+if(require.main===module)(async()=>{for(const s of process.argv[3]?[Number(process.argv[3])]:[160,300,500,1000])await bench(s)})().catch(e=>{console.error(e);process.exitCode=1})

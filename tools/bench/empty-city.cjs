@@ -36,7 +36,7 @@ const raw=fs.readFileSync(process.env.POST_SAVE||process.argv[2],'utf8')
   return {t:G.clock,p:[h.x,h.y],crowned:d.crowned,red:d.red,star:d.stars,locals:R.locals.length,alive:people.length,army:R.army.length,
    king:R.king.dead,cleared:!!d.city.cleared,target,menu,way:G.way?.length,act:active,cd:G.cds[0],alerts:faults,roll:d.id,battle:R.civilians.filter(m=>m.battle&&!m.dead).length}
  },{uid,steps})
- const go=async()=>{await p.waitForFunction('ready && !menu',null,{timeout:15000});await p.evaluate(()=>document.fonts.ready)}
+ const go=async()=>{await p.waitForFunction(()=>typeof ready!=='undefined'&&ready&&!menu,null,{timeout:15000});await p.evaluate(()=>document.fonts.ready)}
  try{
  await p.goto(process.env.URL||'http://127.0.0.1:3121/')
  await go()
@@ -87,7 +87,7 @@ const raw=fs.readFileSync(process.env.POST_SAVE||process.argv[2],'utf8')
  await photo('roster');await capture(9)
  await p.keyboard.press('Escape')
  await state(null,100)
- await p.waitForFunction('JSON.parse(localStorage.getItem(key)).roads?.city?.cleared',null,{timeout:3000})
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem(key)).roads?.city?.cleared,null,{timeout:3000})
  await p.reload();await go()
  await state(null,5);await capture(7)
  const after=await state(null,2300)
@@ -96,6 +96,9 @@ const raw=fs.readFileSync(process.env.POST_SAVE||process.argv[2],'utf8')
  assert.deepEqual(after.p,s.p);assert.equal(after.roll,s.roll)
  assert.deepEqual(errors,[])
  await photo('after');await capture(10)
+ // Optional continuation for the post-coronation endurance test. Read
+ // the game's own persisted record, never a manually composed state.
+ if(process.env.CLEARED_SAVE)fs.writeFileSync(process.env.CLEARED_SAVE,await p.evaluate(()=>localStorage.getItem(key)))
  fs.writeFileSync(out+'/result.json',JSON.stringify({s,after},null,2))
  }catch(e){await photo('failure');console.error(String(e).slice(0,675));process.exitCode=1}
  finally{await b.close()}

@@ -3,19 +3,49 @@
 // two crossings are peaceful arrival and the last two are after the coronation.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
 function audit(log,events){
- const crosses=[],paid=new Set()
+ const crosses=[],paid=new Set(),fallen=new Set()
+ const finite=!!log[0]?.roster
+ if(finite){
+  const enlist=events.filter(e=>e.type==='muster')
+  assert.deepEqual(enlist.map(e=>e.star),[1,2,3,4,5,6,7])
+  assert.deepEqual(enlist.slice(3).map(e=>e.fielded),[160,300,500,1000])
+  assert(log.some(a=>a.stars===4&&a.alive===160&&new Set(a.generals.map(m=>m[1])).size===8))
+  assert(log.some(a=>a.stars===4&&a.counters>0))
+ }
  assert.deepEqual(events.filter(e=>e.type==='stars').map(e=>e.stars),[1,2,3,4,5,6,7,0])
  for(const k of ['flag','emperor','crown'])assert.equal(events.filter(e=>e.type===k).length,1)
  for(const e of events)if(e.type==='loot'){assert(!paid.has(e.id),'double payment');paid.add(e.id)}
  assert(paid.has('jade-seal'))
  for(const gate of ['木門','皇城門'])assert.ok(events.some(e=>e.type==='break'&&e.name===gate),gate)
- assert(log.some(a=>a.stars===4&&a.alive===160&&a.counters>0))
+ if(!finite)assert(log.some(a=>a.stars===4&&a.alive===160&&a.counters>0))
  assert(log.some(a=>a.stars===7&&a.alive===1000))
  assert(events.some(e=>e.type==='burst'))
  for(const [i,v] of log.entries()){
   assert(!v.tide&&!v.menu&&!v.fail,'left main world')
   assert.equal(v.alive,new Set(v.pursuers).size,'pursuer count')
-  if(v.stars===4&&v.generals){
+  if(finite){
+   const {posted,lost,off,rest}=v.roster
+   assert(v.same,'hero, camera or world replaced')
+   assert.equal(v.alive+lost+off+rest,posted,'invalid population')
+   assert(v.visible<=v.alive&&v.fighting<=v.alive)
+   const ids=new Set(v.pursuers),prev=log[i-1]
+   if(prev){
+    assert(lost>=prev.roster.lost)
+    if(posted!==prev.roster.posted){
+     // At 30+ frames/s the player may draw a weapon in the frame between
+     // the promotion and the subsequent 20 Hz muster. Require the matching
+     // order, exactly once, in the frame in which the roll actually changed.
+     const order=v.events.filter(e=>e.type==='muster'&&e.star===v.stars)
+     assert.equal(order.length,1,'replenished without a promotion')
+     assert.equal(order[0].posted,posted)
+     assert(posted>prev.roster.posted)
+    }
+    if(v.stars>0)for(const id of prev.pursuers)if(!ids.has(id))fallen.add(id)
+   }
+   for(const id of ids)assert(!fallen.has(id),'dead soldier returned')
+   assert.equal(new Set(v.generals.map(m=>m[1])).size,v.generals.length)
+   for(const [uid] of v.generals)assert(ids.has(uid))
+  }else if(v.stars===4&&v.generals){
    assert.equal(v.alive,160)
    assert.equal(new Set(v.generals.map(m=>m[1])).size,8)
    for(const [uid] of v.generals)assert(v.pursuers.includes(uid))
@@ -46,7 +76,7 @@ function audit(log,events){
  assert(end.seal&&end.crowned&&end.area==='赤沙市集')
  return {kills:end.kills,combo:end.best,sim:end.time,frames:log.length,counters:end.counters,paid:paid.size,crosses}
 }
-if(require.main===module)for(let i=0;i<3;i++){
+if(require.main===module)for(const i of process.argv.length>2?process.argv.slice(2).map(Number):[0,1,2]){
  const dir=path.resolve(process.env.MOON_OUT||'../evidence','campaign-'+i)
  const log=require(dir+'/log.json'),events=require(dir+'/events.json')
  const inputs=require(dir+'/inputs.json')
@@ -64,12 +94,12 @@ if(require.main===module)for(let i=0;i<3;i++){
   let contact=0,inFrame=0
   const casualties=new Set(),onScreen=new Set()
   for(const a of atWar){
-   const [x,y,u,v]=a.camera
+   const [x,y,u,v]=a.camera,[width,height]=a.size||[490,800]
    assert.deepEqual(a.palace.map(v=>v[0]),ids)
    for(const [uid,leader,life,targetable,here,X,Y,max,hit] of a.palace){
     assert(here&&(!life||targetable),'palace soldier hidden or invulnerable')
     if(!life)casualties.add(uid)
-    if(life&&x+X*u>=0&&x+X*u<490&&y+Y*v>=0&&y+Y*v<800){inFrame++;onScreen.add(uid)}
+    if(life&&x+X*u>=0&&x+X*u<width&&y+Y*v>=0&&y+Y*v<height){inFrame++;onScreen.add(uid)}
     if(life<max||hit!=null)contact++
    }
   }

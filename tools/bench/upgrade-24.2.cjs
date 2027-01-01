@@ -3,7 +3,7 @@
 // saved games. No access to user storage, saved games on disk or remote APIs.
 const {load,hero}=require('../../docs/review-v24-final/evidence/lib.cjs')
 const assert=require('node:assert/strict')
-const base='79a155f',seed=790,now=1798430400000
+const base=process.argv[2]||'79a155f',seed=790,now=1798430400000
 const old=load({commit:base,seed,now}),current=load({seed,now})
 const snapshot=g=>JSON.stringify({...g.s,roads:g.roads.save()})
 const state=g=>({
