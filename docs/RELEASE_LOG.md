@@ -1,5 +1,10 @@
 # 赤月斬魂 · 上線紀錄
 
+## V24.2.2　2026-12-30　赤沙空城
+
+- 兩條正式分支上次同步至 [9401145](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/9401145c410b51182c8af5de3302d655d09b2f45)。GitHub Pages 首頁同清單共 694 項通過。當時 Netlify 原站仍係 V18。
+- [永久傷亡、守軍名冊同重播說明](review-v24-final/WORLD-24.2.2.md)。之後嘅手機流暢修訂位於工作分支 156df4d 至 eb0435c，今版已經納入。
+
 ## V24.2.1　2026-12-30　六境戰線，GitHub Pages 已上線
 
 - 擁有者已指示上線。19:22 UTC 將 `main` 同 `gh-pages` 由 `80ba674` 一次過快轉至 [`f642fd2`](https://github.com/heymian-dotcom/crimson-moon-blade-9999/commit/f642fd2f94cac400a75308fd3f0409416d4ccb0e)。[工作分支測試](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52821815508)、[Pages 部署](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52822621026)同 [main 測試](https://github.com/heymian-dotcom/crimson-moon-blade-9999/actions/runs/52822624887)全部成功。

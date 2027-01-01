@@ -1,0 +1,109 @@
+# V24.3.0　覆核方法
+
+本機單機版。所有測試都用獨立瀏覽器同測試角色。唔會讀玩家嘅瀏覽器資料。數據定義、分批結果同限制見 [驗收報告](../../WORLD-24.3.0.md)。需要完整 Git 歷史、Node.js ≥22.16、Playwright 1.66.1 同兩款瀏覽器，安裝方法見 [V24.1.2](../v24.1.2/README.md)。由倉庫根目錄執行，每輪用獨立輸出目錄。
+
+```sh
+export MOON_ROOT="$PWD"
+export MOON_OUT="$(mktemp -d)"
+export MOON_SHOTS="$MOON_OUT/shots"
+export NODE_PATH="$PWD/node_modules"
+mkdir -p "$MOON_SHOTS"
+npm ci
+npm install --no-save --package-lock=false playwright@1.66.1
+npx playwright install chromium webkit
+npm test
+npm run accept
+WEBKIT=1 npm run accept
+npm run net
+npm run conservation
+node tools/bench/saves-v24.cjs
+node docs/review-v17/evidence/save-compat.cjs
+node docs/review-v24-final/evidence/14-saves.cjs
+node docs/review-v24-final/evidence/verify-24.1.mjs --jobs=3
+for id in 79a155f 9401145 eb0435c
+do
+  node tools/bench/upgrade-24.2.cjs "$id"
+done
+```
+
+## 由赤沙市集行入皇宮
+
+另一個終端機執行 `python3 -m http.server 3121 --bind 127.0.0.1`。或者先用 `node tools/pack-world.cjs "$MOON_OUT/game"` 打包，執行 `node "$MOON_OUT/game/local.cjs"`，將下面 URL 改做 `http://127.0.0.1:24202/`。裝置模擬尺寸為 393 × 659，DPR 2。呢組用倉庫三份自然成長兩小時 Lv.60 角色。測試喺開局前固定時間、亂數同取樣幀，第一幀起只靠輸入。隊伍組用總覽撳「一鍵組滿」。雙指組只用 Chromium 嘅觸控輸入，左手搖桿、右手長按敵人拔刀，出招時放開普攻再接返。每幀取樣世界同鏡頭，另存意圖同實際接觸點。影片長度同實時 FPS 分開計。
+
+```sh
+export URL=http://127.0.0.1:3121/
+out="$MOON_OUT"
+for j in 0 1 2
+do
+  export MOON_OUT="$out/job-$j"
+  mkdir -p "$MOON_OUT"
+  parry=1
+  if [ "$j" = 0 ]; then parry=''; fi
+  PHONE=1 TOUCH=1 RATE=30 WAIT_PARRY="$parry" POST_SAVE="$MOON_OUT/king.json" node tools/bench/campaign.cjs "$j"
+  node tools/bench/check-campaign.cjs "$j"
+done
+export MOON_OUT="$out/team"
+mkdir -p "$MOON_OUT"
+PHONE=1 TOUCH=1 PARTY=1 RATE=30 POST_SAVE="$MOON_OUT/king.json" node tools/bench/campaign.cjs 0
+node tools/bench/check-campaign.cjs 0
+MOON_OUT="$out/replay" PHONE=1 TOUCH=1 PARTY=1 RATE=30 REPLAY="$MOON_OUT/campaign-0/inputs.json" node tools/bench/campaign.cjs 0
+cmp "$MOON_OUT/campaign-0/log.json" "$out/replay/campaign-0/log.json"
+node tools/bench/street-negative.cjs
+export MOON_OUT="$out"
+```
+
+鍵盤組唔設 `TOUCH`，用 WASD、Z、空白、Q、E、R 同 T。法師同道士用 `WAIT_PARRY=1`，戰士唔設。每條片按自己嘅 `config.json` 同 `inputs.json` 重播，組隊組先跑畫面內嘅四下操作。錄影加 `CAPTURE=1`，全部 JPG 依照檔名順序以每秒 30 格封裝。清城片每秒 10 格。重播驗收包括同一個主角、世界、鏡頭、七個星級、八將實數、單一皇帝、門、旗、龍璽、戰利品及返到市集。兩次和平進城同兩次登基後返市集以外，過界逐次核對血量、冷卻、掉落物、同一批追兵、按住移動同出刀。用下面指令接住王座後存檔清城，再由同一存檔喺野外挑戰萬斬。
+
+```sh
+POST_SAVE="$out/team/king.json" CLEARED_SAVE="$out/empty.json" node tools/bench/empty-city.cjs
+TITLE_SAVE="$out/title.json" node tools/bench/crown-streak.cjs "$out/empty.json"
+```
+
+## 裝備、存檔、戰線
+
+```sh
+for t in world-chain junctions world-rules loadout economy seals temper vault-limit
+do
+  node "tools/bench/$t.cjs"
+done
+node tools/bench/idle-loot.cjs 7200
+node tools/bench/hall-touch.cjs
+WEBKIT=1 MOON_OUT="$out/wk" node tools/bench/hall-touch.cjs
+LAYOUT=1 node tools/bench/fronts.cjs
+WEBKIT=1 LAYOUT=1 node tools/bench/fronts.cjs
+node tools/bench/roads.cjs ttk
+for seed in 790 33 2026
+do
+  node tools/bench/roads.cjs maps "$seed"
+done
+```
+
+`idle-loot` 由兩個舊提交各開三職，行囊裝滿四十件鎖定物品，每十分鐘存讀一次。每件神裝都要有實物 UID。相同數值同圖鑑紀錄唔會頂替實物。瀏覽器測試將離開時間推前一小時，實際由 Worker 逐步計算戰鬥。另有主執行緒回退測試。資源上限測試只用人造資料，唔代表正常一小時會打出咁多件。
+
+## 手機效能
+
+```sh
+for star in 4 5 6 7
+do
+  node tools/bench/spacing.cjs "$star"
+done
+for n in 160 300 500 1000
+do
+  node tools/bench/roads.cjs "$n" 1200
+done
+for WEBKIT in '' 1
+do
+  export WEBKIT
+  node tools/bench/streets.cjs 24
+  node tools/bench/smooth.cjs 10000 field,hunt,war,seven,four,tide
+  node tools/bench/tide.cjs 10000 012
+  for n in 160 300 500 1000
+  do
+    node tools/bench/patrol.cjs 1200 "$n"
+    ASSAULT=1 node tools/bench/patrol.cjs 1200 "$n"
+  done
+done
+unset WEBKIT
+```
+
+測試幀率時逐個執行，唔同時轉片或跑其他重負載。將 `MOON_ROOT` 指向用 Git worktree 開嘅 `9401145` 同 `eb0435c` 可以重跑舊版對照。主世界壓測只喺開始時指定等級、配裝、位置、星級同熱度上限，唔代表普通玩家第一刀已經七星。城市人口有限，連砍會殺清追兵。為咗量持續負載，`patrol` 用手指事件不停繞街，四檔每 115／79／57／41 秒出一刀，無回血或加兵指令。`ASSAULT=1` 會一邊移動一邊按斬，睇準時機格擋、放無雙，最後一個兵倒下就停止計幀，1,200 秒係限時。另看 `streets` 全程按斬、三職自然戰役同 `roads` 每檔 24,000 步。唔好將引擎時間、拍片格數、平均同場、畫面可見、交戰、累計擊殺當成同一個數。
