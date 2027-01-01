@@ -289,12 +289,21 @@ test('the same overview button keeps phone performance controls usable even duri
 test('the six-front report leaves the hero and phone controls clear after rotating at the drum',async t=>{
  const save=character({...opts,n:0},(s,E,g)=>{
   s.hasSeenForms=true
-  Object.assign(g.hero,g.roads.drum)
+  // Position from the north approach at frame 2309 of the phone recording.
+  Object.assign(g.hero,{x:g.roads.drum.x+.26,y:g.roads.drum.y-.65})
   Object.assign(g.roads.d,{walked:true,crowned:true,owner:'赤月義軍',nextRaid:180})
   s.roads=g.roads.save()
  })
  const p=await session(t,{size:[667,375],save})
  await p.waitForFunction(()=>ready&&!menu)
+ await p.evaluate(()=>{
+  const label=P.label
+  P.label=function(text,x,y,...args){
+   if(text==='戰鼓')this.drumLabel={w:this.w,y}
+   if(text===G.job.hero)this.nameLabel={w:this.w,y}
+   return label.call(this,text,x,y,...args)
+  }
+ })
  await p.locator('#mission').tap()
  for(const [width,height] of [[667,375],[393,659],[568,320],[320,568]]){
   await p.setViewportSize({width,height})
@@ -310,6 +319,7 @@ test('the six-front report leaves the hero and phone controls clear after rotati
     return r.width&&covers((r.left-b.left)*dx,(r.top-b.top)*dy,(r.right-b.left)*dx,(r.bottom-b.top)*dy)
    })
    if(covers(a.x-1.2*u,a.y-1.85*u,a.x+1.2*u,a.y+.25*u))over.push('hero')
+   if(P.nameLabel?.w!==P.w||P.drumLabel?.w!==P.w||P.nameLabel.y-P.drumLabel.y<1.4*P.font)over.push('name')
    return {rail,over,order:!$('dailyDoor').hidden,inside:left>=0&&right<=P.w&&y>=0&&bottom<=P.h&&width>0&&boxHeight>0}
   })
   assert.deepEqual(report,{rail:width<height,over:[],order:true,inside:true})

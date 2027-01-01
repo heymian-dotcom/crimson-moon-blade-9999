@@ -385,12 +385,33 @@ const RoadPaint={
    }
    c.drawImage(b.canvas,Math.round(x-b.x)-pad,Math.round(y-b.y)-pad)
   }else this.scenery(p)
+  // A sign used to merge with the hero's name while approaching the
+  // drum from the north. Keep nearby signs above the name and clan.
+  // This runs outside the cached ground and never changes the hit area.
+  const hero=p.screen(g.hero)
+  const clan=!d.stars&&g.social.clan!==-1&&!g.social.war&&!g.social.duel&&!p.busy
+  const ceiling=hero.y-u*((d.stars?2.265:2.08)+g.form*.035)-font*(clan?2.76:1.62)
+  const margin=Math.max(1.16*u,font*(d.invincible?5.5:3.1))
   for(const a of R.landmarks){
    const X=x+a.x*u,Y=y+a.y*v
    if(X<-u||X>w+u||Y<0||Y>h+4*u)continue
    const closed=a.shop&&R.places.get(cityKey(a.x,a.y))?.dead
-   if(!d.stars||closed&&dist(a,g.hero)<2)
-    p.label(a.name+(closed?' · 停業':''),X,Y-2.8*u,closed?'#c5af93':'#ffda85',font*1.1,true)
+   if(d.stars&&(!closed||dist(a,g.hero)>=2))continue
+   const text=a.name+(closed?' · 停業':''),tag=Y-2.8*u
+   const near=clamp(1+(margin+text.length*font*.57-Math.abs(X-hero.x))/font,0,1)
+   let top=tag
+   const alpha=c.globalAlpha
+   if(near&&tag>ceiling&&tag<hero.y+2*font){
+    // Move by at most a few text lines. When the sign passes behind the
+    // body it fades out, then back in at its own location below the feet.
+    const lift=(tag-ceiling)/font
+    const opacity=clamp(Math.max(3.85-lift,(tag-hero.y)/font-1),0,1)
+    if(!opacity&&near===1)continue
+    if(lift<3.85)top-=(tag-ceiling)*near
+    c.globalAlpha=alpha*(1-near+opacity*near)
+   }
+   p.label(text,X,top,closed?'#c5af93':'#ffda85',font*1.1,true)
+   if(c.globalAlpha!==alpha)c.globalAlpha=alpha
   }
  },
  shadow(p,x,y,width){
