@@ -176,6 +176,7 @@ node tools/bench/first-hour.cjs
 node tools/bench/idle-loot.cjs 7200
 node tools/bench/hall-touch.cjs
 WEBKIT=1 MOON_OUT="$out/wk" node tools/bench/hall-touch.cjs
+MOON_OUT="$out" node tools/bench/foreground.cjs
 WEBKIT=1 CAPTURE=1 MOON_OUT="$out" node tools/bench/foreground.cjs
 LAYOUT=1 node tools/bench/fronts.cjs
 WEBKIT=1 LAYOUT=1 node tools/bench/fronts.cjs
@@ -187,6 +188,8 @@ done
 ```
 
 `foreground` 用手提電話尺寸開獨立測試角色。相同裝備、種子同 40 格全鎖行囊，每次新錄嘅實際掉裝序號同時間會有差異。前台掛機一直等到角色練滿首階要求同親手打到神裝。唔會改快時間、設定掉寶或者喺遊戲內直接執行指令。由總覽揀優先部位、上鎖、鍛造、淬刃，重開核對所有物品編號。事件寫到 `$out/foreground/webkit/events.json`。用 `CAPTURE=1` 另錄 `live.webm`，需要 Playwright 隨附嘅 FFmpeg。錄屏嘅取樣頻率唔代表實際幀率。
+
+`awardedAt` 用首次收穫時嘅擊殺數減去出貨後重新累計嘅保底斬數。`collectedAt` 係首次輪詢到實物嗰刻，`kills` 就係打開收穫頁嗰刻。出貨、執起同開選單之間都仲會繼續打。另對照 `events.json` 嘅 `collected`、`lock` 同 `reload`，要係同一件、冇換走原本手上嘅武器，之前所有鎖裝同隊友都要繼續喺度。
 
 `first-hour` 由 Lv.1 空裝新檔開始，只揀武器優先同啟動一次掛機。種子 790、791、792。驗三職推圖同留圖，檢查每十分鐘嘅收穫，再由最後一次備份讀返每個實物編號。
 

@@ -32,6 +32,7 @@ async function run(){
    level:S.level,role:S.job,clock:G.clock,menu,mode:G.auto,focus:G.growth.huntSlot,n:S.n,
    forge:S.forge[0],temper:G.growth.temper||0,weapon:S.equipped[0]?.uid,atk:G.atk,rating:G.rating,
    blade:G.growth.bladeKills||0,divine:G.growth.idleDivine||0,supreme:G.growth.idleSupreme||0,
+   dry:G.growth.idleDry||0,
    stock:divineStock(S).map(v=>[v.uid,v.slot,v.grade,!!v.lock]),locks:S.bag.filter(v=>v.lock).map(v=>v.uid),
    team:G.social.data.team,kills:S.k,errors:Rescue.log,build:appBuild
   }))
@@ -80,6 +81,12 @@ async function run(){
    }
   }
   assert(await p.evaluate(first),'no foreground loot in nine minutes')
+  // Collection, opening the panel, and generating the drop can all fall
+  // on different kills. The dry counter resets when the prize is rolled.
+  const collected=await at('collected')
+  const awardedAt=collected.kills-before.kills-collected.dry
+  assert(collected.mode===2&&collected.stock.length>before.stock.length)
+  if(collected.divine+collected.supreme===1)assert(awardedAt>0&&awardedAt<=150)
   await wait(1750)
   await tap('#settings');await tab(2)
   const loot=await at('loot'),gains=loot.stock.filter(([id])=>!before.stock.some(v=>v[0]===id))
@@ -121,7 +128,8 @@ async function run(){
   assert.deepEqual(end.locks,before.locks)
   await wait(1500)
   console.log(JSON.stringify({vm,seed,capture,from:save.build,seconds:now()/1000,viewport,
-   secondsFarming:loot.clock-before.clock,kills:loot.kills-before.kills,locked:id,gains,
+   secondsFarming:loot.clock-before.clock,kills:loot.kills-before.kills,awardedAt,
+   collectedAt:collected.kills-before.kills,locked:id,gains,
    attack:[weapon.atk,forged.atk,honed.atk],rating:[weapon.rating,forged.rating,honed.rating],
    taps:events.filter(v=>v.tap).length,passed:true}))
  }finally{
